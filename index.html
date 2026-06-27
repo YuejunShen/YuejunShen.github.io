@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yuejun Shen</title>
+  <meta name="description" content="Yuejun Shen — Ph.D. Student in Materials Science and Engineering at Stanford University" />
+  <style>
+    :root {
+      --primary: #34495e;
+      --accent: #2980b9;
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #e5e7eb;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --radius: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 56px;
+    }
+    nav .brand { font-weight: 600; font-size: 1.1rem; text-decoration: none; color: #fff; }
+    nav ul { list-style: none; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    nav ul a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+    nav ul a:hover { color: #fff; }
+
+    /* ── Layout ── */
+    .page { max-width: 1100px; margin: 0 auto; padding: 3rem 1.5rem; display: flex; gap: 3rem; align-items: flex-start; }
+
+    /* ── Sidebar ── */
+    .sidebar { flex: 0 0 240px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.1rem; position: sticky; top: 72px; }
+
+    .avatar-wrap {
+      width: 200px; height: 200px; border-radius: 50%; overflow: hidden;
+      border: 4px solid var(--border); background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-wrap svg { width: 90px; height: 90px; color: #9ca3af; }
+
+    .sidebar h1 { font-size: 1.35rem; font-weight: 700; }
+    .sidebar .role { font-size: 0.9rem; color: var(--muted); }
+    .sidebar .inst { font-size: 0.9rem; font-weight: 600; color: var(--primary); }
+
+    .social-links { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 0.25rem; }
+    .social-links a {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--primary); text-decoration: none; transition: background 0.2s, color 0.2s;
+    }
+    .social-links a:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .social-links svg { width: 16px; height: 16px; }
+
+    /* ── Main ── */
+    main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3rem; }
+
+    /* ── Bio ── */
+    .bio { font-size: 1rem; }
+    .bio p + p { margin-top: 0.85rem; }
+    .bio a { color: var(--accent); text-decoration: none; }
+    .bio a:hover { text-decoration: underline; }
+
+    /* ── Two-col: Interests + Education ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+    /* ── Sections ── */
+    section h2 {
+      font-size: 1.3rem; font-weight: 700;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--accent);
+      margin-bottom: 1.25rem;
+      color: var(--primary);
+    }
+
+    /* ── Interests ── */
+    .interests ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .interests li { display: flex; align-items: flex-start; gap: 0.55rem; font-size: 0.95rem; }
+    .interests li::before { content: "◈"; color: var(--accent); flex-shrink: 0; margin-top: 1px; font-size: 0.8rem; }
+
+    /* ── Education ── */
+    .edu-list { display: flex; flex-direction: column; gap: 1.25rem; }
+    .edu-item { display: flex; gap: 0.75rem; align-items: flex-start; }
+    .edu-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .edu-icon svg { width: 18px; height: 18px; color: var(--accent); }
+    .edu-body .school { font-weight: 600; font-size: 0.95rem; }
+    .edu-body .degree { font-size: 0.88rem; color: var(--muted); }
+    .edu-body .years  { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── Publications ── */
+    .pub-list { display: flex; flex-direction: column; gap: 1.5rem; }
+    .pub-item {
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 0.93rem;
+    }
+    .pub-item .pub-title { font-weight: 600; margin-bottom: 0.3rem; }
+    .pub-item .pub-authors { color: var(--muted); margin-bottom: 0.25rem; }
+    .pub-item .pub-venue { font-style: italic; }
+    .pub-item .pub-venue em { font-style: normal; font-weight: 600; color: var(--accent); }
+    .pub-item .pub-note { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; }
+    .pub-more {
+      display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;
+      background: var(--accent); color: #fff; text-decoration: none;
+      padding: 0.5rem 1.2rem; border-radius: 999px;
+      font-weight: 600; font-size: 0.9rem; transition: background 0.2s;
+    }
+    .pub-more:hover { background: #1a6fa8; }
+    .pub-more svg { width: 15px; height: 15px; }
+
+    /* ── Conferences ── */
+    .conf-list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .conf-item { display: flex; gap: 0.75rem; align-items: flex-start; font-size: 0.93rem; }
+    .conf-item::before { content: "▸"; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+    .conf-item .conf-venue { color: var(--muted); font-size: 0.88rem; }
+
+    /* ── Research Experience ── */
+    .research-list { display: flex; flex-direction: column; gap: 2rem; }
+    .research-item {}
+    .research-item .res-title { font-weight: 700; font-size: 0.97rem; margin-bottom: 0.2rem; }
+    .research-item .res-period { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; font-style: italic; }
+    .research-item ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .research-item li { font-size: 0.92rem; }
+    .res-tag {
+      display: inline-block; font-size: 0.75rem; font-weight: 600;
+      background: #dbeafe; color: #1d4ed8;
+      border-radius: 999px; padding: 0.1rem 0.55rem;
+      margin-left: 0.4rem; vertical-align: middle;
+    }
+
+    /* ── Contact ── */
+    .contact-grid { display: flex; flex-direction: column; gap: 0.6rem; }
+    .contact-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; }
+    .contact-row svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+    .contact-row a { color: var(--accent); text-decoration: none; }
+    .contact-row a:hover { text-decoration: underline; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 4rem; text-align: center; font-size: 0.8rem; color: var(--muted);
+      border-top: 1px solid var(--border); padding: 1.5rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .page { flex-direction: column; align-items: center; }
+      .sidebar { position: static; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav>
+  <a class="brand" href="#about">Yuejun Shen</a>
+  <ul>
+    <li><a href="#about">Home</a></li>
+    <li><a href="#publications">Publications</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<div class="page" id="about">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Photo placeholder -->
+    <div class="avatar-wrap" title="Photo coming soon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+      </svg>
+    </div>
+
+    <h1>Yuejun Shen</h1>
+    <div class="role">Ph.D. Student</div>
+    <div class="inst">Stanford University</div>
+
+    <!-- Social icons -->
+    <div class="social-links">
+      <!-- Google Scholar -->
+      <a href="https://urldefense.com/v3/__https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en__;!!G92We9drHetJ8EofZw!YTMnxvJvO1PfZ91pdg5zJgmvcjky-xg_Vx8OhrZgX2F8n8tIYgQL3kwjGn-A1m8jgxy1GI3zqEZWGmn0Tg$" target="_blank" title="Google Scholar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M17 12h-5v4m0-8a4 4 0 1 0 0 8"/>
+        </svg>
+      </a>
+      <!-- Email -->
+      <a href="mailto:yjshen@stanford.edu" title="Email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <polyline points="2,4 12,13 22,4"/>
+        </svg>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- ── Main content ── -->
+  <main>
+
+    <!-- About -->
+    <section>
+      <h2>About</h2>
+      <div class="bio">
+        <p>
+          I am a Ph.D. student in the
+          <a href="https://mse.stanford.edu/" target="_blank">Department of Materials Science and Engineering</a>
+          at <a href="https://www.stanford.edu/" target="_blank">Stanford University</a> (with a minor in Physics),
+          working in the
+          <a href="https://lindenberglab.stanford.edu/" target="_blank">Lindenberg Lab</a>
+          advised by
+          <a href="https://lindenberglab.stanford.edu/" target="_blank">Prof. Aaron M. Lindenberg</a>.
+          I received my B.Eng. in Materials Engineering (Highest Distinction) with a Minor in Mathematics from
+          Nanyang Technological University in 2022.
+        </p>
+        <p>
+          My research focuses on quantifying non-equilibrium dissipation via optical and electrical measurements.
+          I develop femtosecond spectroscopic and electrical techniques to probe energy flow in quantum emitters
+          and condensed-matter systems far from equilibrium, combining experiment with statistical mechanics
+          and machine learning frameworks.
+        </p>
+      </div>
+    </section>
+
+    <!-- Interests + Education -->
+    <div class="two-col">
+
+      <section class="interests">
+        <h2>Interests</h2>
+        <ul>
+          <li>Non-equilibrium Statistical Mechanics</li>
+          <li>Ultrafast Optics &amp; Spectroscopy</li>
+          <li>Quantum Emitters &amp; Photonics</li>
+          <li>Machine Learning for Physical Systems</li>
+          <li>2D Materials &amp; Light-driven Phase Transitions</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Education</h2>
+        <div class="edu-list">
+
+          <div class="edu-item">
+            <div class="edu-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3.33 2 8.67 2 12 0v-5"/>
+              </svg>
+            </div>
+            <div class="edu-body">
+              <div class="school">Stanford University</div>
+              <div class="degree">Ph.D., Materials Science &amp; Engineering<br>Minor in Physics</div>
+              <div class="years">2022 – 2027 (Expected)</div>
+            </div>
+          </div>
+
+          <div class="edu-item">
+            <div class="edu-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3.33 2 8.67 2 12 0v-5"/>
+              </svg>
+            </div>
+            <div class="edu-body">
+              <div class="school">Nanyang Technological University</div>
+              <div class="degree">B.Eng., Materials Engineering (Highest Distinction)<br>Minor in Mathematics</div>
+              <div class="years">2018 – 2022</div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Publications -->
+    <section id="publications">
+      <h2>Selected Publications</h2>
+      <div class="pub-list">
+
+        <div class="pub-item">
+          <div class="pub-title">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</div>
+          <div class="pub-authors"><strong>Y. Shen</strong>*, C. Chen*, H. Ma, A. P. Saunders, C. Heide, F. Liu, G. M. Rotskoff, J. Shi, A. M. Lindenberg</div>
+          <div class="pub-venue"><em>Nature Physics</em>, 2026 (in press)</div>
+          <div class="pub-note">*Equal contribution</div>
+        </div>
+
+        <div class="pub-item">
+          <div class="pub-title">Quantifying and minimizing dissipation in a nonequilibrium phase transition</div>
+          <div class="pub-authors"><strong>Y. Shen</strong>, Z. Jiang*, Y. Huang*, B. M. Cleary, Y. Jiang, G. M. Rotskoff, A. M. Lindenberg</div>
+          <div class="pub-venue">arXiv:2511.12814, 2025</div>
+          <div class="pub-note">*Equal contribution</div>
+        </div>
+
+        <div class="pub-item">
+          <div class="pub-title">Solution-phase single-particle spectroscopy for probing multi-polaronic dynamics in quantum emitters at femtosecond resolution</div>
+          <div class="pub-authors">J. Shi*, <strong>Y. Shen</strong>*, F. Pan*, W. Sun, A. Mangu, C. Shi, A. McKeown-Green, P. Moradifar, M. G. Bawendi, W. E. Moerner, J. A. Dionne, F. Liu, A. M. Lindenberg</div>
+          <div class="pub-venue"><em>Nature Materials</em> 23, 1063, 2024</div>
+          <div class="pub-note">*Equal contribution</div>
+        </div>
+
+      </div>
+      <br>
+      <a class="pub-more" href="https://urldefense.com/v3/__https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en__;!!G92We9drHetJ8EofZw!YTMnxvJvO1PfZ91pdg5zJgmvcjky-xg_Vx8OhrZgX2F8n8tIYgQL3kwjGn-A1m8jgxy1GI3zqEZWGmn0Tg$" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Full list on Google Scholar
+      </a>
+    </section>
+
+    <!-- Conferences -->
+    <section id="conferences">
+      <h2>Conferences</h2>
+      <div class="conf-list">
+        <div class="conf-item">
+          <div>
+            <div>Dissipation and Defect Formation in a Non-equilibrium Phase Transition</div>
+            <div class="conf-venue">Materials Research Society (MRS) Spring Meeting &amp; Exhibit, 2026 (scheduled)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Research Experience -->
+    <section id="research">
+      <h2>Research Experience</h2>
+      <div class="research-list">
+
+        <div class="research-item">
+          <div class="res-title">
+            Electrical Measurement and Machine Learning Optimization for Dissipation Quantification in Liquid Crystal Devices
+          </div>
+          <div class="res-period">Dec 2024 – Aug 2025 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <ul>
+            <li>Developed convolutional neural network (CNN) models to automatically identify topological defects in liquid crystal systems.</li>
+            <li>Designed precise electrical measurement protocols to resolve nanokelvin-scale dissipation during device operation.</li>
+            <li>Built a fully automated closed-loop optimization framework for energy-efficient switching protocols.</li>
+            <li>Reduced device dissipation by more than ~60% through adaptive control and ML-optimized voltage protocols.</li>
+          </ul>
+        </div>
+
+        <div class="research-item">
+          <div class="res-title">
+            Optical Measurement and Time-series Data Inference for Dissipation Quantification in Quantum Dots
+            <span class="res-tag">Published in Nature Physics</span>
+          </div>
+          <div class="res-period">Jun 2024 – Aug 2025 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <ul>
+            <li>Designed and constructed a custom fluorescence microscope for single quantum dot nanoscale imaging, reaching micrometer resolution.</li>
+            <li>Developed computer vision pipelines for automated quantum dot detection and state classification.</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact">
+      <h2>Contact</h2>
+      <div class="contact-grid">
+        <div class="contact-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <polyline points="2,4 12,13 22,4"/>
+          </svg>
+          <a href="mailto:yjshen@stanford.edu">yjshen@stanford.edu</a>
+        </div>
+        <div class="contact-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l1.27-1.27a2 2 0 0 1 2.11-.45c.91.33 1.85.56 2.81.69A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span>(650) 285-7023</span>
+        </div>
+        <div class="contact-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span>Department of Materials Science and Engineering, Stanford University, Stanford, CA 94305</span>
+        </div>
+        <div class="contact-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <a href="https://lindenberglab.stanford.edu/people/yuejun-shen" target="_blank">Lindenberg Lab Profile</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  &copy; 2026 Yuejun Shen &nbsp;·&nbsp; Stanford University
+</footer>
+
+</body>
+</html>
