@@ -83,6 +83,7 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .stats div + div { padding-left: 16px; border-left: 1px solid var(--line); }
 .stats b { display: block; font-family: Spectral, Georgia, serif; font-weight: 500; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; white-space: nowrap; }
 .stats span { font-size: 14px; color: var(--muted); }
+.narrow-fig { max-width: 600px; }
 .side-fig { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px 48px; align-items: start; margin-top: 26px; }
 .side-fig figure { margin: 0; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
@@ -132,6 +133,27 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .cv li span { display: block; color: var(--muted); font-size: 14px; }
 .cv p { font-size: 15.5px; margin: 0 0 10px; }
 
+/* phase separation demo */
+.llps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sim ctl" "note ctl"; gap: 16px 44px; align-items: start; margin-bottom: 34px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2.4vw, 28px); }
+.sim { grid-area: sim; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
+.sim canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sim .hint { position: absolute; left: 10px; bottom: 10px; font-size: 13px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--ink); pointer-events: none; transition: opacity .4s; }
+.simctl { grid-area: ctl; } .simnote { grid-area: note; }
+.llps h3 { font-size: 25px; margin-bottom: 8px; }
+.llps .desc { font-size: 15.5px; color: var(--muted); }
+.ctl { display: grid; gap: 14px; margin: 18px 0; }
+.ctl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 15px; }
+.ctl output { font-variant-numeric: tabular-nums; font-weight: 500; }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btnrow button { font: inherit; font-size: 15px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.btnrow button:hover { border-color: var(--accent); color: var(--accent); }
+.btnrow button:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pd { width: 100%; height: auto; display: block; margin-top: 6px; }
+.pd text { font: 11.5px Inter, sans-serif; fill: var(--muted); }
+.state { font-size: 15.5px; margin: 0; min-height: 3.2em; }
+.eq { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+
 /* footer */
 footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40px; }
 .contact { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; }
@@ -146,6 +168,7 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   .side-fig figure { max-width: 520px; }
   .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+@media (max-width: 760px) { .llps { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sim" "note" "ctl"; } .sim { max-width: 520px; } }
 @media (max-width: 600px) {
   body { font-size: 16px; }
   .top .wrap { height: auto; padding-top: 10px; padding-bottom: 6px; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -223,24 +246,12 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
         </div>
         <div>
           <h3>Measuring, then minimizing, the energy lost in a phase transition</h3>
-        </div>
-      </div>
-      <div class="side-fig">
-        <figure>
-          <a class="plate" href="assets/fig1-liquid-crystal.jpg" aria-label="Open Figure 1 of the Physical Review Letters paper at full size">
-            <picture><source srcset="assets/fig1-liquid-crystal.webp" type="image/webp"><img src="assets/fig1-liquid-crystal.jpg" width="1200" height="1781" loading="lazy" alt="Figure 1: a liquid crystal cell between crossed polarizers with applied voltage and measured current; the Mexican-hat free-energy landscape above threshold; and polarized-microscope images and simulations showing topological defects forming and annihilating during a voltage ramp."></picture>
-          </a>
-          <figcaption><b>Figure 1.</b> (a) A 5 μm liquid crystal cell between crossed polarizers: a voltage is applied, the current measured. (b) Above threshold the free energy becomes a “Mexican hat”, and the molecules break rotational symmetry. (c) During a voltage ramp, experiment and simulation agree as topological defects form and annihilate. From Shen <i>et al.</i>, <i>Physical Review Letters</i> (2026).</figcaption>
-        </figure>
-        <div>
-          <p class="summary">When a liquid crystal is driven through its Fréedericksz transition faster than it can relax, it lags behind the field, forms topological defects and dissipates energy. I extracted that dissipated work purely from electrical measurements, with a sensitivity equivalent to a temperature rise of about 10 nanokelvin.</p>
-          <p class="summary">The dissipation follows Kibble–Zurek scaling, with an exponent close to the predicted 3/4, and the scaling breaks down at fast ramps, as theory predicts. A fully automated Markov chain Monte Carlo search, running on the experiment itself, then found voltage protocols that slow down near the critical point.</p>
-          <div class="stats">
-            <div><b>~10 nK</b><span>equivalent sensitivity</span></div>
-            <div><b>κ ≈ 0.8</b><span>scaling exponent (theory: 3/4)</span></div>
-            <div><b>3×</b><span>less dissipation than a linear ramp</span></div>
-          </div>
-          <div class="pills"><a href="https://doi.org/10.1103/z9nd-rprp">Read the paper</a><a href="https://doi.org/10.5281/zenodo.18363976">Data on Zenodo</a></div>
+          <figure class="narrow-fig">
+            <a class="plate" href="assets/fig1-liquid-crystal.jpg" aria-label="Open Figure 1 of the Physical Review Letters paper at full size">
+              <picture><source srcset="assets/fig1-liquid-crystal.webp" type="image/webp"><img src="assets/fig1-liquid-crystal.jpg" width="1200" height="1781" loading="lazy" alt="Figure 1: a liquid crystal cell between crossed polarizers with applied voltage and measured current; the Mexican-hat free-energy landscape above threshold; and polarized-microscope images and simulations showing topological defects forming and annihilating during a voltage ramp."></picture>
+            </a>
+          </figure>
+          <div class="pills" style="margin-top:0"><a href="https://doi.org/10.1103/z9nd-rprp">Read the paper</a><a href="https://doi.org/10.5281/zenodo.18363976">Data on Zenodo</a></div>
         </div>
       </div>
     </article>
@@ -321,7 +332,27 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   <div class="wrap">
     <div class="sec-head">
       <h2 id="ex-h">Interactive explainers</h2>
-      <p>Two hands-on tours I built to see how these systems really work. Both run entirely in your browser.</p>
+      <p>A live simulation and two hands-on tours I built to see how these systems really work. Everything runs in your browser.</p>
+    </div>
+    <div class="llps" id="llps">
+      <div class="sim" id="sim">
+        <canvas id="simc" width="128" height="128" aria-label="Simulation of two liquids separating. Click or drag to stir it."></canvas>
+        <span class="hint" id="hint">Click or drag to stir</span>
+      </div>
+      <div class="simnote">
+        <p class="state" id="state"></p>
+        <p class="eq">Cahn–Hilliard dynamics with thermal noise: ∂c/∂t = ∇²μ, μ = r c + c³ − κ∇²c, with r ∝ T − T<sub>c</sub>.</p>
+      </div>
+      <div class="simctl">
+        <h3>Liquid–liquid phase separation</h3>
+        <p class="desc">Like oil in water, or protein condensates in a cell, a mixture cooled below its critical temperature splits into droplets that then slowly merge and grow. Stir it locally, or heat it above the critical point and watch it mix again.</p>
+        <div class="ctl">
+          <label>Temperature <output id="tOut">0.60 T<sub>c</sub></output><input id="tIn" type="range" min="0.5" max="1.3" step="0.01" value="0.6"></label>
+          <label>Droplet material <output id="fOut">30%</output><input id="fIn" type="range" min="0.15" max="0.5" step="0.01" value="0.3"></label>
+        </div>
+        <div class="btnrow"><button id="playB" type="button">Pause</button><button id="mixB" type="button">Mix again</button></div>
+        <svg class="pd" id="pd" viewBox="0 0 320 196" role="img" aria-label="Phase diagram: temperature against composition, with the two-phase region under a dome"></svg>
+      </div>
     </div>
     <div class="cards">
       <a class="card" href="llm/">
@@ -423,5 +454,124 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   </div>
 </footer>
 
+
+<script>
+{
+  /* Liquid–liquid phase separation: Cahn–Hilliard on a 128×128 periodic grid, explicit Euler. */
+  const N = 128, NN = N * N, K = 1.0, DT = 0.015, CM = 1.25;
+  let STEPS = 40;
+  const c = new Float32Array(NN), L = new Float32Array(NN), mu = new Float32Array(NN);
+  const W = new Int32Array(NN), E = new Int32Array(NN), Nn = new Int32Array(NN), S = new Int32Array(NN);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    W[i] = y * N + (x + N - 1) % N; E[i] = y * N + (x + 1) % N;
+    Nn[i] = ((y + N - 1) % N) * N + x; S[i] = ((y + 1) % N) * N + x;
+  }
+  const $ = id => document.getElementById(id);
+  const cv = $('simc'), ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
+  const tIn = $('tIn'), fIn = $('fIn');
+  let T = +tIn.value, c0 = 2 * +fIn.value - 1, running = !matchMedia('(prefers-reduced-motion: reduce)').matches, visible = true, touched = false;
+  const r = () => 3 * (T - 1);
+  function mix() { for (let i = 0; i < NN; i++) c[i] = c0 + 0.05 * (Math.random() - 0.5); }
+  function step() {
+    const rr = r();
+    for (let i = 0; i < NN; i++) L[i] = c[W[i]] + c[E[i]] + c[Nn[i]] + c[S[i]] - 4 * c[i];
+    for (let i = 0; i < NN; i++) { const v = c[i]; mu[i] = rr * v + v * v * v - K * L[i]; }
+    for (let i = 0; i < NN; i++) { const v = c[i] + DT * (mu[W[i]] + mu[E[i]] + mu[Nn[i]] + mu[S[i]] - 4 * mu[i]); c[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
+  }
+  function noise() {
+    const a = 0.03 * Math.sqrt(T); let sum = 0;
+    for (let i = 0; i < NN; i++) { const n = a * (Math.random() - 0.5); L[i] = n; sum += n; }
+    sum /= NN; let m = 0;
+    for (let i = 0; i < NN; i++) { c[i] += L[i] - sum; m += c[i]; }
+    m = c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m;   // keep the composition exactly at the slider value
+  }
+  // colours: dilute phase -> dense phase, per theme
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let A, B;
+  const pal = () => { [A, B] = dark.matches ? [[22, 24, 44], [154, 164, 255]] : [[244, 245, 252], [29, 43, 216]]; };
+  pal(); dark.addEventListener('change', pal);
+  function draw() {
+    const d = img.data;
+    for (let i = 0; i < NN; i++) {
+      let t = (c[i] + 0.8) / 1.6; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
+      const j = 4 * i; d[j] = A[0] + (B[0] - A[0]) * t; d[j + 1] = A[1] + (B[1] - A[1]) * t; d[j + 2] = A[2] + (B[2] - A[2]) * t; d[j + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  // local stirring: replace the field in a disc by its mean plus a little noise (mass is conserved)
+  function stir(gx, gy) {
+    const R = 7, idx = []; let m = 0;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dy * dy > R * R) continue;
+      const i = ((gy + dy + N) % N) * N + (gx + dx + N) % N; idx.push(i); m += c[i];
+    }
+    m /= idx.length; let s2 = 0; const z = idx.map(() => { const v = 0.3 * (Math.random() - 0.5); s2 += v; return v; }); s2 /= idx.length;
+    idx.forEach((i, k) => { c[i] = m + z[k] - s2; });
+    if (!touched) { touched = true; $('hint').style.opacity = 0; }
+    if (!running) draw();
+  }
+  let down = false;
+  const at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * N), Math.floor((e.clientY - b.top) / b.height * N)]; };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(...at(e)); });
+  cv.addEventListener('pointermove', e => { if (down) stir(...at(e)); });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+
+  // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
+  const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
+  const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
+  const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
+  pd.innerHTML = `
+    <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
+    <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+    <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
+    <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
+    <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
+    <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
+    <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
+    <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
+    <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
+    <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
+    <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
+    <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
+    <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+  function update() {
+    T = +tIn.value; const f = +fIn.value; const nc0 = 2 * f - 1;
+    if (nc0 !== c0) { const d = nc0 - c0; for (let i = 0; i < NN; i++) c[i] += d; c0 = nc0; }
+    $('tOut').innerHTML = T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
+    $('pdDot').setAttribute('cx', px(c0)); $('pdDot').setAttribute('cy', py(T));
+    $('pdLine').setAttribute('x1', px(c0)); $('pdLine').setAttribute('x2', px(c0));
+    const bin = T < 1 ? Math.sqrt(3 * (1 - T)) : 0, sp = bin / Math.sqrt(3);
+    $('state').textContent = T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
+      : Math.abs(c0) < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
+      : Math.abs(c0) < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
+      : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
+  }
+  tIn.addEventListener('input', update); fIn.addEventListener('input', update);
+  $('playB').onclick = () => { running = !running; $('playB').textContent = running ? 'Pause' : 'Play'; if (running) loop(); };
+  $('mixB').onclick = () => { mix(); draw(); };
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && running) loop(); }).observe($('sim'));
+  let looping = false;
+  function loop() {
+    if (looping) return; looping = true;
+    requestAnimationFrame(function tick() {
+      if (!running || !visible || document.hidden) { looping = false; return; }
+      const t0 = performance.now();
+      for (let k = 0; k < STEPS; k++) { step(); if (k % 6 === 0) noise(); }
+      const ms = performance.now() - t0;
+      if (ms > 13 && STEPS > 12) STEPS -= 2; else if (ms < 7 && STEPS < 40) STEPS += 1;
+      draw(); requestAnimationFrame(tick);
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && running && visible) loop(); });
+  if (!running) $('playB').textContent = 'Play';
+  // separate once in idle time after load, so droplets are already there when the section scrolls into view
+  let warm = 0;
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
+  function warmUp() { if (looping || warm >= 1500) return; for (let k = 0; k < 100; k++) { step(); if (k % 6 === 0) noise(); } warm += 100; draw(); idle(warmUp); }
+  mix(); update(); draw(); idle(warmUp); loop();
+  window.__llps = { c, step, noise, draw, stir, get T() { return T; } };
+}
+</script>
 </body>
 </html>
