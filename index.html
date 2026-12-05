@@ -156,6 +156,36 @@
     .contact-row a { color: var(--accent); text-decoration: none; }
     .contact-row a:hover { text-decoration: underline; }
 
+    /* ── Publication links ── */
+    .pub-item a { color: var(--accent); text-decoration: none; }
+    .pub-item a:hover { text-decoration: underline; }
+    .res-tag a { color: inherit; text-decoration: none; }
+    .res-tag a:hover { text-decoration: underline; }
+
+    /* ── Interactive explainers ── */
+    .explain-intro { font-size: 0.95rem; color: var(--muted); margin-bottom: 1.1rem; }
+    .explain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .explain-card {
+      display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; text-decoration: none; color: var(--text); background: var(--bg);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .explain-card:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(41,128,185,0.15); transform: translateY(-2px); }
+    .explain-card svg { display: block; width: 100%; height: auto; }
+    .explain-body { padding: 0.9rem 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+    .explain-body h3 { font-size: 1.02rem; color: var(--primary); }
+    .explain-body p { font-size: 0.9rem; color: var(--muted); }
+    .explain-body .go { margin-top: auto; padding-top: 0.4rem; font-size: 0.88rem; font-weight: 600; color: var(--accent); }
+
+    /* ── Simple lists (internships, awards, service, skills) ── */
+    .plain-list { display: flex; flex-direction: column; gap: 0.9rem; font-size: 0.93rem; }
+    .plain-list .head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .plain-list .head b { font-weight: 600; }
+    .plain-list .meta { color: var(--muted); font-size: 0.85rem; }
+    .bullet-list { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.93rem; }
+    .skills p + p { margin-top: 0.5rem; }
+    .skills p { font-size: 0.93rem; }
+
     /* ── Footer ── */
     footer {
       margin-top: 4rem; text-align: center; font-size: 0.8rem; color: var(--muted);
@@ -167,6 +197,10 @@
       .page { flex-direction: column; align-items: center; }
       .sidebar { position: static; }
       .two-col { grid-template-columns: 1fr; }
+      .explain-grid { grid-template-columns: 1fr; }
+      nav { height: auto; padding: 0.6rem 1rem; flex-wrap: wrap; gap: 0.35rem 1rem; }
+      nav .brand { white-space: nowrap; }
+      nav ul { gap: 0.4rem 0.9rem; }
     }
   </style>
 </head>
@@ -179,6 +213,7 @@
     <li><a href="#about">Home</a></li>
     <li><a href="#publications">Publications</a></li>
     <li><a href="#research">Research</a></li>
+    <li><a href="#explainers">Explainers</a></li>
     <li><a href="#contact">Contact</a></li>
   </ul>
 </nav>
@@ -202,7 +237,7 @@
     <!-- Social icons -->
     <div class="social-links">
       <!-- Google Scholar -->
-      <a href="https://urldefense.com/v3/__https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en__;!!G92We9drHetJ8EofZw!YTMnxvJvO1PfZ91pdg5zJgmvcjky-xg_Vx8OhrZgX2F8n8tIYgQL3kwjGn-A1m8jgxy1GI3zqEZWGmn0Tg$" target="_blank" title="Google Scholar">
+      <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en" target="_blank" title="Google Scholar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/><path d="M17 12h-5v4m0-8a4 4 0 1 0 0 8"/>
         </svg>
@@ -237,10 +272,12 @@
           Nanyang Technological University in 2022.
         </p>
         <p>
-          My research focuses on quantifying non-equilibrium dissipation via optical and electrical measurements.
-          I develop femtosecond spectroscopic and electrical techniques to probe energy flow in quantum emitters
-          and condensed-matter systems far from equilibrium, combining experiment with statistical mechanics
-          and machine learning frameworks.
+          My research focuses on quantifying and minimizing non-equilibrium dissipation, from few-body to many-body systems.
+          I develop optical and electrical measurement techniques to probe energy flow in quantum emitters,
+          liquid crystals and other condensed-matter systems far from equilibrium, combining experiment with
+          statistical mechanics and machine learning to find control protocols that waste less energy.
+          Our work on entropy production in quantum dots was
+          <a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems" target="_blank">featured by Stanford News</a>.
         </p>
       </div>
     </section>
@@ -254,7 +291,9 @@
           <li>Non-equilibrium Statistical Mechanics</li>
           <li>Ultrafast Optics &amp; Spectroscopy</li>
           <li>Quantum Emitters &amp; Photonics</li>
+          <li>Optimal Control &amp; Dissipation Minimization</li>
           <li>Machine Learning for Physical Systems</li>
+          <li>Liquid Crystals &amp; Active Matter</li>
           <li>2D Materials &amp; Light-driven Phase Transitions</li>
         </ul>
       </section>
@@ -271,7 +310,7 @@
             </div>
             <div class="edu-body">
               <div class="school">Stanford University</div>
-              <div class="degree">Ph.D., Materials Science &amp; Engineering<br>Minor in Physics</div>
+              <div class="degree">Ph.D., Materials Science &amp; Engineering<br>Minor in Physics<br>M.S., Materials Science &amp; Engineering (conferred en route)</div>
               <div class="years">2022 – 2027 (Expected)</div>
             </div>
           </div>
@@ -300,29 +339,29 @@
       <div class="pub-list">
 
         <div class="pub-item">
-          <div class="pub-title">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</div>
+          <div class="pub-title"><a href="https://doi.org/10.1038/s41567-026-03177-8" target="_blank">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</a></div>
           <div class="pub-authors"><strong>Y. Shen</strong>*, C. Chen*, H. Ma, A. P. Saunders, C. Heide, F. Liu, G. M. Rotskoff, J. Shi, A. M. Lindenberg</div>
-          <div class="pub-venue"><em>Nature Physics</em>, 2026 (in press)</div>
-          <div class="pub-note">*Equal contribution</div>
+          <div class="pub-venue"><em>Nature Physics</em> 22, 374 (2026)</div>
+          <div class="pub-note">*Equal contribution · <a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems" target="_blank">Featured by Stanford News</a></div>
         </div>
 
         <div class="pub-item">
-          <div class="pub-title">Quantifying and minimizing dissipation in a nonequilibrium phase transition</div>
+          <div class="pub-title"><a href="https://doi.org/10.1103/z9nd-rprp" target="_blank">Quantifying and minimizing dissipation in a nonequilibrium phase transition</a></div>
           <div class="pub-authors"><strong>Y. Shen</strong>, Z. Jiang*, Y. Huang*, B. M. Cleary, Y. Jiang, G. M. Rotskoff, A. M. Lindenberg</div>
-          <div class="pub-venue">arXiv:2511.12814, 2025</div>
+          <div class="pub-venue"><em>Physical Review Letters</em> 137, 078101 (2026)</div>
           <div class="pub-note">*Equal contribution</div>
         </div>
 
         <div class="pub-item">
           <div class="pub-title">Solution-phase single-particle spectroscopy for probing multi-polaronic dynamics in quantum emitters at femtosecond resolution</div>
           <div class="pub-authors">J. Shi*, <strong>Y. Shen</strong>*, F. Pan*, W. Sun, A. Mangu, C. Shi, A. McKeown-Green, P. Moradifar, M. G. Bawendi, W. E. Moerner, J. A. Dionne, F. Liu, A. M. Lindenberg</div>
-          <div class="pub-venue"><em>Nature Materials</em> 23, 1063, 2024</div>
+          <div class="pub-venue"><em>Nature Materials</em> 23, 1063 (2024)</div>
           <div class="pub-note">*Equal contribution</div>
         </div>
 
       </div>
       <br>
-      <a class="pub-more" href="https://urldefense.com/v3/__https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en__;!!G92We9drHetJ8EofZw!YTMnxvJvO1PfZ91pdg5zJgmvcjky-xg_Vx8OhrZgX2F8n8tIYgQL3kwjGn-A1m8jgxy1GI3zqEZWGmn0Tg$" target="_blank">
+      <a class="pub-more" href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en" target="_blank">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
@@ -337,7 +376,7 @@
         <div class="conf-item">
           <div>
             <div>Dissipation and Defect Formation in a Non-equilibrium Phase Transition</div>
-            <div class="conf-venue">Materials Research Society (MRS) Spring Meeting &amp; Exhibit, 2026 (scheduled)</div>
+            <div class="conf-venue">Presentation · Materials Research Society (MRS) Spring Meeting &amp; Exhibit, Hawaii, 2026</div>
           </div>
         </div>
       </div>
@@ -349,31 +388,170 @@
       <div class="research-list">
 
         <div class="research-item">
-          <div class="res-title">
-            Electrical Measurement and Machine Learning Optimization for Dissipation Quantification in Liquid Crystal Devices
-          </div>
-          <div class="res-period">Dec 2024 – Aug 2025 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <div class="res-title">Closed-loop Dissipation Minimization for a Ferroelectric Device using Bayesian Optimization</div>
+          <div class="res-period">Jul 2026 – present &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
           <ul>
-            <li>Developed convolutional neural network (CNN) models to automatically identify topological defects in liquid crystal systems.</li>
-            <li>Designed precise electrical measurement protocols to resolve nanokelvin-scale dissipation during device operation.</li>
-            <li>Built a fully automated closed-loop optimization framework for energy-efficient switching protocols.</li>
-            <li>Reduced device dissipation by more than ~60% through adaptive control and ML-optimized voltage protocols.</li>
+            <li>Simulating a ferroelectric device with equivalent circuits.</li>
+            <li>Extracting the ferroelectric dissipation during switching.</li>
+            <li>Constructing a closed-loop Bayesian optimization protocol for dissipation minimization.</li>
+          </ul>
+        </div>
+
+        <div class="research-item">
+          <div class="res-title">Control of Colloidal Active Matter</div>
+          <div class="res-period">Jan 2026 – present &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <ul>
+            <li>Designed and constructed a microscopy and electrical-control setup to characterize the dynamics of Quincke rollers.</li>
+            <li>Observed and analyzed light-induced pattern formation in Quincke rollers.</li>
+            <li>Investigating electrothermal hydrodynamic effects to elucidate the mechanisms governing the dynamics.</li>
           </ul>
         </div>
 
         <div class="research-item">
           <div class="res-title">
-            Optical Measurement and Time-series Data Inference for Dissipation Quantification in Quantum Dots
-            <span class="res-tag">Published in Nature Physics</span>
+            Quantifying and Minimizing Dissipation in Liquid Crystal Devices
+            <span class="res-tag"><a href="https://doi.org/10.1103/z9nd-rprp" target="_blank">Published in Physical Review Letters</a></span>
+          </div>
+          <div class="res-period">Dec 2024 – Dec 2025 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <ul>
+            <li>Developed convolutional neural network (CNN) models to automatically identify topological defects in liquid crystal systems.</li>
+            <li>Designed precise electrical measurement protocols to resolve nanokelvin-scale temperature changes during device operation.</li>
+            <li>Provided the first experimental verification of Kibble–Zurek scaling, and its breakdown, in the dissipation generated during a continuous phase transition.</li>
+            <li>Built a fully automated closed-loop Markov chain Monte Carlo (MCMC) optimization framework for energy-efficient switching protocols.</li>
+            <li>Reduced device dissipation by more than ~60% through adaptive control and machine-learning-optimized voltage protocols.</li>
+          </ul>
+        </div>
+
+        <div class="research-item">
+          <div class="res-title">
+            Optical Measurement and Time-series Data Inference for Entropy Production Quantification in Quantum Dots
+            <span class="res-tag"><a href="https://doi.org/10.1038/s41567-026-03177-8" target="_blank">Published in Nature Physics</a></span>
+            <span class="res-tag"><a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems" target="_blank">Stanford News</a></span>
           </div>
           <div class="res-period">Jun 2024 – Aug 2025 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
           <ul>
-            <li>Designed and constructed a custom fluorescence microscope for single quantum dot nanoscale imaging, reaching micrometer resolution.</li>
+            <li>Designed and constructed a custom fluorescence microscope for single quantum dot imaging.</li>
             <li>Developed computer vision pipelines for automated quantum dot detection and state classification.</li>
+            <li>Implemented machine learning optimization of hidden Markov model (HMM) parameters for time-series blinking analysis.</li>
+            <li>Developed a novel entropy inference framework for non-stationary, non-Markovian quantum dot dynamics.</li>
+          </ul>
+        </div>
+
+        <div class="research-item">
+          <div class="res-title">
+            g<sup>(2)</sup> Correlation Measurement for Quantum Emitters
+            <span class="res-tag">Published in Nature Materials</span>
+          </div>
+          <div class="res-period">Sep 2022 – Jun 2023 &nbsp;·&nbsp; Lindenberg Lab, Stanford University</div>
+          <ul>
+            <li>Performed second-order correlation (g<sup>(2)</sup>) measurements using avalanche photodiodes (APDs) to characterize the single-photon emission statistics of quantum emitters.</li>
+            <li>Designed and built pump–probe optical setups to measure ultrafast (~100 fs) electron–phonon interaction dynamics in quantum emitters.</li>
           </ul>
         </div>
 
       </div>
+    </section>
+
+    <!-- Interactive explainers -->
+    <section id="explainers">
+      <h2>Interactive Explainers</h2>
+      <p class="explain-intro">Two hands-on tours I built to understand how these systems really work. Both run entirely in your browser.</p>
+      <div class="explain-grid">
+        <a class="explain-card" href="llm/">
+          <svg viewBox="0 0 400 170" role="img" aria-label="Tokens flowing through twelve transformer blocks">
+              <rect width="400" height="170" fill="#0c1016"/>
+              <g font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6edf3">
+                <rect x="18" y="20" width="44" height="22" rx="5" fill="#1a222d" stroke="#58a6ff"/><text x="40" y="35" text-anchor="middle">The</text>
+                <rect x="18" y="52" width="44" height="22" rx="5" fill="#1a222d" stroke="#3fb950"/><text x="40" y="67" text-anchor="middle">cat</text>
+                <rect x="18" y="84" width="44" height="22" rx="5" fill="#1a222d" stroke="#d29922"/><text x="40" y="99" text-anchor="middle">sat</text>
+                <rect x="18" y="116" width="44" height="22" rx="5" fill="#1a222d" stroke="#f778ba"/><text x="40" y="131" text-anchor="middle">on</text>
+              </g>
+              <g fill="#58a6ff">
+                <rect x="84" y="18" width="12" height="124" rx="3" opacity=".25"/><rect x="104" y="18" width="12" height="124" rx="3" opacity=".32"/>
+                <rect x="124" y="18" width="12" height="124" rx="3" opacity=".39"/><rect x="144" y="18" width="12" height="124" rx="3" opacity=".46"/>
+                <rect x="164" y="18" width="12" height="124" rx="3" opacity=".53"/><rect x="184" y="18" width="12" height="124" rx="3" opacity=".6"/>
+                <rect x="204" y="18" width="12" height="124" rx="3" opacity=".67"/><rect x="224" y="18" width="12" height="124" rx="3" opacity=".74"/>
+                <rect x="244" y="18" width="12" height="124" rx="3" opacity=".81"/><rect x="264" y="18" width="12" height="124" rx="3" opacity=".88"/>
+                <rect x="284" y="18" width="12" height="124" rx="3" opacity=".94"/><rect x="304" y="18" width="12" height="124" rx="3"/>
+              </g>
+              <path d="M62 31 C 150 60, 220 100, 316 127 M62 63 C 150 90, 220 110, 316 127 M62 95 C 160 120, 230 125, 316 127" fill="none" stroke="#f778ba" stroke-width="1.6" opacity=".8"/>
+              <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#e6edf3">
+                <rect x="330" y="52" width="58" height="12" fill="#3fb950" opacity=".85"/><text x="332" y="48" fill="#8b98a8">next token</text>
+                <rect x="330" y="68" width="34" height="12" fill="#3fb950" opacity=".55"/><rect x="330" y="84" width="20" height="12" fill="#3fb950" opacity=".35"/>
+                <text x="333" y="61.5" fill="#0c1016">the</text>
+              </g>
+              <text x="200" y="160" text-anchor="middle" font-family="-apple-system, Segoe UI, sans-serif" font-size="11" fill="#8b98a8">12 transformer blocks · 124M parameters</text>
+            </svg>
+          <div class="explain-body">
+            <h3>Inside a Large Language Model</h3>
+            <p>A 13-step animated tour through the real GPT-2 small: tokens, embeddings, attention heads, MLP neurons, the residual stream, the logit lens and next-token sampling. Every number comes from the real model, precomputed for six example sentences.</p>
+            <span class="go">Open the LLM tour →</span>
+          </div>
+        </a>
+        <a class="explain-card" href="bitcoin/">
+          <svg viewBox="0 0 400 170" role="img" aria-label="A chain of blocks linked by hashes">
+              <rect width="400" height="170" fill="#fbf7f1"/>
+              <g font-family="ui-monospace, Menlo, monospace" font-size="9.5">
+                <g transform="translate(16,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 1</text><text x="10" y="38" fill="#6b7280">prev 0000…6f</text><text x="10" y="54" fill="#6b7280">nonce 2083236893</text><text x="10" y="70" fill="#2e7d32">hash 0000…a3</text></g>
+                <g transform="translate(148,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 2</text><text x="10" y="38" fill="#6b7280">prev 0000…a3</text><text x="10" y="54" fill="#6b7280">nonce 41851</text><text x="10" y="70" fill="#2e7d32">hash 0000…9c</text></g>
+                <g transform="translate(280,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 3</text><text x="10" y="38" fill="#6b7280">prev 0000…9c</text><text x="10" y="54" fill="#6b7280">nonce 77120</text><text x="10" y="70" fill="#2e7d32">hash 0000…e1</text></g>
+              </g>
+              <path d="M120 80 H148 M252 80 H280" stroke="#f7931a" stroke-width="2.5"/>
+              <circle cx="200" cy="22" r="12" fill="#f7931a"/><text x="200" y="27" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="#fff">₿</text>
+              <text x="200" y="152" text-anchor="middle" font-family="-apple-system, Segoe UI, sans-serif" font-size="11" fill="#6b7280">SHA-256 · secp256k1 signatures · proof-of-work</text>
+            </svg>
+          <div class="explain-body">
+            <h3>Bitcoin, Inside Out</h3>
+            <p>A 12-step tour from SHA-256 to the 21-million cap, with real cryptography written from scratch: keys and addresses, ECDSA signatures, Merkle trees, live proof-of-work, forks and double-spend attacks on a small working blockchain.</p>
+            <span class="go">Open the Bitcoin tour →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Internships + Awards -->
+    <div class="two-col">
+      <section id="internships">
+        <h2>Internships</h2>
+        <div class="plain-list">
+          <div>
+            <div class="head"><b>GlobalFoundries, Singapore</b><span class="meta">Jan 2021 – May 2021</span></div>
+            <div class="meta">Automation Engineer</div>
+            <div>Developed Python tools for automated semiconductor device parameter extraction.</div>
+          </div>
+          <div>
+            <div class="head"><b>A*STAR ARTC, Singapore</b><span class="meta">Jul 2020 – Aug 2020</span></div>
+            <div class="meta">Additive Manufacturing Engineer, Advanced Remanufacturing and Technology Centre</div>
+            <div>Optimized ceramic paste formulations for 3D printing.</div>
+          </div>
+        </div>
+      </section>
+      <section id="awards">
+        <h2>Awards</h2>
+        <ul class="bullet-list">
+          <li>NTU Science &amp; Engineering Scholarship (2018 – 2022)</li>
+          <li>Dean's List, Nanyang Technological University (2018 – 2021)</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Teaching & Service -->
+    <section id="service">
+      <h2>Teaching, Mentoring &amp; Service</h2>
+      <ul class="bullet-list">
+        <li>Teaching Assistant, <em>MATSCI 142: Quantum Mechanics of Nanoscale Materials</em>, Stanford University (2025)</li>
+        <li>Mentored two first-year graduate students in the Lindenberg group in experimental principles and building optical setups (2025)</li>
+        <li>Mentor, Stanford Science Small Groups (SSG), supporting local community college students through academic mentoring and research engagement (2025)</li>
+        <li>Student Committee Member, Materials Science and Engineering Faculty Search Committee, Stanford University (2026)</li>
+      </ul>
+    </section>
+
+    <!-- Skills -->
+    <section id="skills" class="skills">
+      <h2>Skills</h2>
+      <p><strong>Programming:</strong> Python for data analysis, simulation, machine learning and hardware automation.</p>
+      <p><strong>Experimental:</strong> hardware communication; device automation and optimization; design and construction of advanced optical microscopes (fluorescence, cross-polarized); ultrafast optics; electrical transport measurements (arbitrary waveform generators, current preamplifiers, oscilloscopes).</p>
+      <p><strong>Languages:</strong> Mandarin Chinese and English.</p>
     </section>
 
     <!-- Contact -->
