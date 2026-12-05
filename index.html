@@ -51,13 +51,17 @@ p { margin: 0 0 14px; }
 
 /* hero */
 .hero { padding: clamp(36px, 5vw, 64px) 0 clamp(28px, 4vw, 44px); }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px 64px; align-items: end; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px 64px; align-items: center; }
 .role { color: var(--muted); font-size: 18px; margin: 14px 0 22px; }
 .lede { font-family: Spectral, Georgia, serif; font-size: clamp(21px, 2.3vw, 25px); line-height: 1.45; max-width: 34em; margin: 0; }
-.links { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--line); padding-left: 22px; }
+.links { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: 26px; }
 .links a { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ink); font-size: 15.5px; }
 .links a:hover { color: var(--accent); text-decoration: none; }
 .links svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.hero-sim { margin: 0; }
+.hero-canvas { position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden; cursor: crosshair; touch-action: pan-y; box-shadow: 0 30px 60px -36px rgba(29, 43, 216, .55), 0 0 0 1px var(--line); }
+.hero-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-sim figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
 
 /* sections */
 .band { padding: clamp(40px, 6vw, 76px) 0; border-top: 1px solid var(--line); }
@@ -163,7 +167,7 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 
 @media (max-width: 900px) {
   .hero .wrap, .sec-head, .meta-grid, .pubs li, .tl > li, .contact { grid-template-columns: minmax(0, 1fr); }
-  .links { border-left: 0; padding-left: 0; flex-direction: row; flex-wrap: wrap; gap: 4px 22px; }
+  .hero-sim { max-width: 460px; }
   .side-fig { grid-template-columns: minmax(0, 1fr); }
   .side-fig figure { max-width: 520px; }
   .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -201,13 +205,17 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
       <h1>Yuejun Shen</h1>
       <p class="role">Ph.D. student, Materials Science and Engineering · Stanford University · <a href="https://lindenberglab.stanford.edu/">Lindenberg Lab</a></p>
       <p class="lede">I measure the energy that is wasted when matter is pushed out of equilibrium, from a single blinking quantum dot to a liquid crystal crossing a phase transition, and I design control protocols that waste less of it.</p>
+      <div class="links">
+        <a href="mailto:yjshen@stanford.edu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>yjshen@stanford.edu</a>
+        <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 9l10 6 10-6z"/><path d="M6 11.5V16c3.5 2.7 8.5 2.7 12 0v-4.5"/></svg>Google Scholar</a>
+        <a href="https://lindenberglab.stanford.edu/people/yuejun-shen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Lab profile</a>
+        <a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>In Stanford News</a>
+      </div>
     </div>
-    <div class="links">
-      <a href="mailto:yjshen@stanford.edu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>yjshen@stanford.edu</a>
-      <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 9l10 6 10-6z"/><path d="M6 11.5V16c3.5 2.7 8.5 2.7 12 0v-4.5"/></svg>Google Scholar</a>
-      <a href="https://lindenberglab.stanford.edu/people/yuejun-shen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Lab profile</a>
-      <a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>In Stanford News</a>
-    </div>
+    <figure class="hero-sim">
+      <div class="hero-canvas"><canvas id="heroc" width="112" height="112" aria-label="Live simulation of a liquid mixture separating into droplets. Move the pointer over it to stir."></canvas></div>
+      <figcaption>Live: a mixture separating into droplets as it cools. <span id="heroHow">Hover to stir.</span> <a href="#llps">Play with it ↓</a></figcaption>
+    </figure>
   </div>
 </section>
 
@@ -457,120 +465,154 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 
 <script>
 {
-  /* Liquid–liquid phase separation: Cahn–Hilliard on a 128×128 periodic grid, explicit Euler. */
-  const N = 128, NN = N * N, K = 1.0, DT = 0.015, CM = 1.25;
-  let STEPS = 40;
-  const c = new Float32Array(NN), L = new Float32Array(NN), mu = new Float32Array(NN);
-  const W = new Int32Array(NN), E = new Int32Array(NN), Nn = new Int32Array(NN), S = new Int32Array(NN);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x;
-    W[i] = y * N + (x + N - 1) % N; E[i] = y * N + (x + 1) % N;
-    Nn[i] = ((y + N - 1) % N) * N + x; S[i] = ((y + 1) % N) * N + x;
-  }
-  const $ = id => document.getElementById(id);
-  const cv = $('simc'), ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
-  const tIn = $('tIn'), fIn = $('fIn');
-  let T = +tIn.value, c0 = 2 * +fIn.value - 1, running = !matchMedia('(prefers-reduced-motion: reduce)').matches, visible = true, touched = false;
-  const r = () => 3 * (T - 1);
-  function mix() { for (let i = 0; i < NN; i++) c[i] = c0 + 0.05 * (Math.random() - 0.5); }
-  function step() {
-    const rr = r();
-    for (let i = 0; i < NN; i++) L[i] = c[W[i]] + c[E[i]] + c[Nn[i]] + c[S[i]] - 4 * c[i];
-    for (let i = 0; i < NN; i++) { const v = c[i]; mu[i] = rr * v + v * v * v - K * L[i]; }
-    for (let i = 0; i < NN; i++) { const v = c[i] + DT * (mu[W[i]] + mu[E[i]] + mu[Nn[i]] + mu[S[i]] - 4 * mu[i]); c[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
-  }
-  function noise() {
-    const a = 0.03 * Math.sqrt(T); let sum = 0;
-    for (let i = 0; i < NN; i++) { const n = a * (Math.random() - 0.5); L[i] = n; sum += n; }
-    sum /= NN; let m = 0;
-    for (let i = 0; i < NN; i++) { c[i] += L[i] - sum; m += c[i]; }
-    m = c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m;   // keep the composition exactly at the slider value
-  }
-  // colours: dilute phase -> dense phase, per theme
-  const dark = matchMedia('(prefers-color-scheme: dark)');
+  /* Liquid–liquid phase separation: Cahn–Hilliard dynamics on a periodic grid, explicit Euler with thermal noise.
+     dc/dt = lap(mu), mu = r c + c^3 - K lap(c), r = 3 (T/Tc - 1). Two instances: the hero (automatic) and the explainer (controls). */
+  const K = 1.0, DT = 0.015, CM = 1.25;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, dark = matchMedia('(prefers-color-scheme: dark)');
   let A, B;
   const pal = () => { [A, B] = dark.matches ? [[22, 24, 44], [154, 164, 255]] : [[244, 245, 252], [29, 43, 216]]; };
-  pal(); dark.addEventListener('change', pal);
-  function draw() {
-    const d = img.data;
-    for (let i = 0; i < NN; i++) {
-      let t = (c[i] + 0.8) / 1.6; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
-      const j = 4 * i; d[j] = A[0] + (B[0] - A[0]) * t; d[j + 1] = A[1] + (B[1] - A[1]) * t; d[j + 2] = A[2] + (B[2] - A[2]) * t; d[j + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-  }
-  // local stirring: replace the field in a disc by its mean plus a little noise (mass is conserved)
-  function stir(gx, gy) {
-    const R = 7, idx = []; let m = 0;
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      if (dx * dx + dy * dy > R * R) continue;
-      const i = ((gy + dy + N) % N) * N + (gx + dx + N) % N; idx.push(i); m += c[i];
-    }
-    m /= idx.length; let s2 = 0; const z = idx.map(() => { const v = 0.3 * (Math.random() - 0.5); s2 += v; return v; }); s2 /= idx.length;
-    idx.forEach((i, k) => { c[i] = m + z[k] - s2; });
-    if (!touched) { touched = true; $('hint').style.opacity = 0; }
-    if (!running) draw();
-  }
-  let down = false;
-  const at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * N), Math.floor((e.clientY - b.top) / b.height * N)]; };
-  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(...at(e)); });
-  cv.addEventListener('pointermove', e => { if (down) stir(...at(e)); });
-  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+  pal();
 
-  // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
-  const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
-  const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
-  const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
-  pd.innerHTML = `
-    <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
-    <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-    <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
-    <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
-    <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
-    <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
-    <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
-    <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
-    <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
-    <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
-    <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
-    <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
-    <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
-  function update() {
-    T = +tIn.value; const f = +fIn.value; const nc0 = 2 * f - 1;
-    if (nc0 !== c0) { const d = nc0 - c0; for (let i = 0; i < NN; i++) c[i] += d; c0 = nc0; }
-    $('tOut').innerHTML = T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
-    $('pdDot').setAttribute('cx', px(c0)); $('pdDot').setAttribute('cy', py(T));
-    $('pdLine').setAttribute('x1', px(c0)); $('pdLine').setAttribute('x2', px(c0));
-    const bin = T < 1 ? Math.sqrt(3 * (1 - T)) : 0, sp = bin / Math.sqrt(3);
-    $('state').textContent = T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
-      : Math.abs(c0) < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
-      : Math.abs(c0) < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
-      : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
+  function Sim(cv, T, c0) {
+    const N = cv.width, NN = N * N, ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
+    const c = new Float32Array(NN), L = new Float32Array(NN), mu = new Float32Array(NN);
+    const W = new Int32Array(NN), E = new Int32Array(NN), U = new Int32Array(NN), D = new Int32Array(NN);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      W[i] = y * N + (x + N - 1) % N; E[i] = y * N + (x + 1) % N; U[i] = ((y + N - 1) % N) * N + x; D[i] = ((y + 1) % N) * N + x;
+    }
+    const S = { N, c, T, c0, steps: 40, turbo: 0, running: !reduce, visible: true, looping: false, onFrame: null };
+    S.mix = (amp = 0.05) => { let m = 0; for (let i = 0; i < NN; i++) { c[i] = S.c0 + amp * (Math.random() - 0.5); m += c[i]; } m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m; };
+    S.step = () => {
+      const rr = 3 * (S.T - 1);
+      for (let i = 0; i < NN; i++) L[i] = c[W[i]] + c[E[i]] + c[U[i]] + c[D[i]] - 4 * c[i];
+      for (let i = 0; i < NN; i++) { const v = c[i]; mu[i] = rr * v + v * v * v - K * L[i]; }
+      for (let i = 0; i < NN; i++) { const v = c[i] + DT * (mu[W[i]] + mu[E[i]] + mu[U[i]] + mu[D[i]] - 4 * mu[i]); c[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
+    };
+    S.noise = () => {   // thermal noise, then re-pin the mean composition (mass is conserved)
+      const a = 0.03 * Math.sqrt(S.T); let sum = 0;
+      for (let i = 0; i < NN; i++) { const n = a * (Math.random() - 0.5); L[i] = n; sum += n; }
+      sum /= NN; let m = 0;
+      for (let i = 0; i < NN; i++) { c[i] += L[i] - sum; m += c[i]; }
+      m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m;
+    };
+    S.setC0 = v => { const d = v - S.c0; for (let i = 0; i < NN; i++) c[i] += d; S.c0 = v; };
+    S.draw = () => {
+      const d = img.data;
+      for (let i = 0; i < NN; i++) {
+        let t = (c[i] + 0.8) / 1.6; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
+        const j = 4 * i; d[j] = A[0] + (B[0] - A[0]) * t; d[j + 1] = A[1] + (B[1] - A[1]) * t; d[j + 2] = A[2] + (B[2] - A[2]) * t; d[j + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+    // local stirring: the disc becomes its own mean composition plus a little zero-mean noise
+    S.stir = (gx, gy, R = 7) => {
+      const idx = []; let m = 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > R * R) continue;
+        const i = ((gy + dy + N) % N) * N + (gx + dx + N) % N; idx.push(i); m += c[i];
+      }
+      m /= idx.length; let s2 = 0; const z = idx.map(() => { const v = 0.3 * (Math.random() - 0.5); s2 += v; return v; }); s2 /= idx.length;
+      idx.forEach((i, k) => { c[i] = m + z[k] - s2; });
+      if (!S.running) S.draw();
+    };
+    S.at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * N), Math.floor((e.clientY - b.top) / b.height * N)]; };
+    S.loop = () => {
+      if (S.looping) return; S.looping = true;
+      requestAnimationFrame(function tick(now) {
+        if (!S.running || !S.visible || document.hidden) { S.looping = false; return; }
+        const t0 = performance.now();
+        if (S.onFrame) S.onFrame(now);
+        const n = S.turbo > 0 ? (S.turbo--, 110) : S.steps;   // fast-forward the first frames after load
+        for (let k = 0; k < n; k++) { S.step(); if (k % 6 === 0) S.noise(); }
+        const ms = performance.now() - t0;
+        if (!S.turbo) { if (ms > 13 && S.steps > 12) S.steps -= 2; else if (ms < 7 && S.steps < 40) S.steps += 1; }
+        S.draw(); requestAnimationFrame(tick);
+      });
+    };
+    new IntersectionObserver(es => { S.visible = es[0].isIntersecting; if (S.visible && S.running) S.loop(); }).observe(cv);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && S.running && S.visible) S.loop(); });
+    S.mix();
+    return S;
   }
-  tIn.addEventListener('input', update); fIn.addEventListener('input', update);
-  $('playB').onclick = () => { running = !running; $('playB').textContent = running ? 'Pause' : 'Play'; if (running) loop(); };
-  $('mixB').onclick = () => { mix(); draw(); };
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && running) loop(); }).observe($('sim'));
-  let looping = false;
-  function loop() {
-    if (looping) return; looping = true;
-    requestAnimationFrame(function tick() {
-      if (!running || !visible || document.hidden) { looping = false; return; }
-      const t0 = performance.now();
-      for (let k = 0; k < STEPS; k++) { step(); if (k % 6 === 0) noise(); }
-      const ms = performance.now() - t0;
-      if (ms > 13 && STEPS > 12) STEPS -= 2; else if (ms < 7 && STEPS < 40) STEPS += 1;
-      draw(); requestAnimationFrame(tick);
-    });
+  const $ = id => document.getElementById(id);
+  const sims = [];
+
+  /* ---- hero: runs by itself, cools and re-warms every ~30 s, stirred by hovering ---- */
+  {
+    const cv = $('heroc'), H = Sim(cv, 0.6, -0.4); sims.push(H);
+    const CYCLE = 30000, cold = 0.6, hot = 1.12;
+    let t0 = null;
+    H.onFrame = now => {   // hold cold 21 s, warm 2.5 s, hold hot 4 s, cool 2.5 s
+      if (t0 === null) t0 = now;
+      const u = (now - t0) % CYCLE / 1000, ramp = x => x * x * (3 - 2 * x);
+      H.T = u < 21 ? cold : u < 23.5 ? cold + (hot - cold) * ramp((u - 21) / 2.5) : u < 27.5 ? hot : hot - (hot - cold) * ramp((u - 27.5) / 2.5);
+    };
+    let last = 0;
+    cv.addEventListener('pointermove', e => { const n = performance.now(); if (n - last < 30) return; last = n; H.stir(...H.at(e), 5); });
+    cv.addEventListener('pointerdown', e => H.stir(...H.at(e), 7));
+    if (matchMedia('(hover: none)').matches) $('heroHow').textContent = 'Tap to stir.';
+    H.mix(0.6); for (let k = 0; k < 700; k++) { H.step(); if (k % 6 === 0) H.noise(); }   // start separating before the first paint
+    H.turbo = 18;
+    H.draw(); H.loop();
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && running && visible) loop(); });
-  if (!running) $('playB').textContent = 'Play';
-  // separate once in idle time after load, so droplets are already there when the section scrolls into view
-  let warm = 0;
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
-  function warmUp() { if (looping || warm >= 1500) return; for (let k = 0; k < 100; k++) { step(); if (k % 6 === 0) noise(); } warm += 100; draw(); idle(warmUp); }
-  mix(); update(); draw(); idle(warmUp); loop();
-  window.__llps = { c, step, noise, draw, stir, get T() { return T; } };
+
+  /* ---- explainer: temperature and composition controls, phase diagram, click/drag to stir ---- */
+  {
+    const cv = $('simc'), tIn = $('tIn'), fIn = $('fIn'), X = Sim(cv, +tIn.value, 2 * +fIn.value - 1); sims.push(X);
+    let down = false, touched = false;
+    const stir = e => { X.stir(...X.at(e)); if (!touched) { touched = true; $('hint').style.opacity = 0; } };
+    cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(e); });
+    cv.addEventListener('pointermove', e => { if (down) stir(e); });
+    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+
+    // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
+    const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
+    const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
+    const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
+    pd.innerHTML = `
+      <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
+      <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+      <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
+      <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
+      <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
+      <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
+      <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
+      <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
+      <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
+      <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
+      <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
+      <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+    function update() {
+      X.T = +tIn.value; const f = +fIn.value; X.setC0(2 * f - 1);
+      $('tOut').innerHTML = X.T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
+      $('pdDot').setAttribute('cx', px(X.c0)); $('pdDot').setAttribute('cy', py(X.T));
+      $('pdLine').setAttribute('x1', px(X.c0)); $('pdLine').setAttribute('x2', px(X.c0));
+      const bin = X.T < 1 ? Math.sqrt(3 * (1 - X.T)) : 0, sp = bin / Math.sqrt(3), a = Math.abs(X.c0);
+      $('state').textContent = X.T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
+        : a < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
+        : a < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
+        : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
+      if (!X.running) X.draw();
+    }
+    tIn.addEventListener('input', update); fIn.addEventListener('input', update);
+    $('playB').onclick = () => { X.running = !X.running; $('playB').textContent = X.running ? 'Pause' : 'Play'; if (X.running) X.loop(); };
+    $('mixB').onclick = () => { X.mix(); X.draw(); };
+    if (!X.running) $('playB').textContent = 'Play';
+    // separate once in idle time after load, so droplets are already there when the section scrolls into view
+    let warm = 0;
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
+    const warmUp = () => {
+      if (warm >= 1500 || (X.looping && X.visible)) return;   // done, or the live loop has taken over
+      if (!X.looping) { for (let k = 0; k < 100; k++) { X.step(); if (k % 6 === 0) X.noise(); } warm += 100; X.draw(); }
+      idle(warmUp);
+    };
+    update(); X.draw(); idle(warmUp); X.loop();
+    window.__llps = X;
+  }
+  dark.addEventListener('change', () => { pal(); sims.forEach(S => S.draw()); });
+  window.__hero = sims[0];
 }
 </script>
 </body>
