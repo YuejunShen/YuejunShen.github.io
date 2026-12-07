@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuejun Shen · Stanford University</title>
+<meta name="description" content="Yuejun Shen, Ph.D. candidate in Materials Science and Engineering at Stanford University. Quantifying and minimizing non-equilibrium dissipation, from single quantum dots to liquid crystals.">
+<meta property="og:title" content="Yuejun Shen · Stanford University">
+<meta property="og:description" content="Quantifying and minimizing non-equilibrium dissipation, from single quantum dots to liquid crystals.">
+<meta property="og:image" content="https://yuejunshen.github.io/assets/fig1-quantum-dot.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a researcher's page that reads like a well-set journal article: calm, exact, generous air
+   IDEA: the page behaves like a paper: title block, abstract, then the work told through its own Figure 1s
+   PICTURE: the two Figure 1s from the Nature Physics and PRL papers, large, with full captions
+   COLOUR and TYPE: white paper, ink, one ultramarine accent, cool grey; night is the same page on deep ink. Spectral + Inter
+   LAYOUT: slim header, abstract-like hero, wide figure breaking out, margin notes beside the text, compact CV sections, footer contact */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc; --paper: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050; --paper: #ffffff; }
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 76px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.12; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(42px, 6vw, 60px); letter-spacing: -0.01em; }
+h2 { font-size: clamp(28px, 3.4vw, 36px); }
+h3 { font-size: 23px; }
+p { margin: 0 0 14px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 max(4vw, 18px); }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 60px; }
+.name { font-family: Spectral, Georgia, serif; font-size: 21px; color: var(--ink); white-space: nowrap; }
+.name:hover { text-decoration: none; }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { flex: none; color: var(--muted); font-size: 15px; padding: 8px 11px; border-radius: 8px; }
+.nav a:hover { color: var(--ink); background: var(--zone); text-decoration: none; }
+
+/* hero */
+.hero { padding: clamp(36px, 5vw, 64px) 0 clamp(28px, 4vw, 44px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px 64px; align-items: center; }
+.role { color: var(--muted); font-size: 18px; margin: 14px 0 22px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(21px, 2.3vw, 25px); line-height: 1.45; max-width: 34em; margin: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: 26px; }
+.links a { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ink); font-size: 15.5px; }
+.links a:hover { color: var(--accent); text-decoration: none; }
+.links svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.hero-sim { margin: 0; }
+.hero-canvas { position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden; cursor: crosshair; touch-action: pan-y; box-shadow: 0 30px 60px -36px rgba(29, 43, 216, .55), 0 0 0 1px var(--line); }
+.hero-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-sim figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+/* sections */
+.band { padding: clamp(40px, 6vw, 76px) 0; border-top: 1px solid var(--line); }
+.band.zone { background: var(--zone); }
+.sec-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 48px; margin-bottom: 26px; align-items: baseline; }
+.sec-head p { color: var(--muted); margin: 0; max-width: 40em; }
+
+/* research features */
+.feature + .feature { margin-top: clamp(56px, 8vw, 96px); }
+.meta-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px 48px; }
+.margin { font-size: 14.5px; color: var(--muted); }
+.margin .venue { font-family: Spectral, Georgia, serif; font-style: italic; font-size: 19px; color: var(--ink); display: block; margin-bottom: 2px; }
+.margin ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
+.feature h3 { font-size: clamp(25px, 2.8vw, 31px); margin-bottom: 14px; }
+.feature .summary { max-width: 42em; }
+figure { margin: 22px 0 26px; }
+.plate { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: clamp(10px, 2vw, 22px); }
+.plate img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 14.5px; color: var(--muted); margin-top: 12px; line-height: 1.55; max-width: 62em; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 22px 0 6px; }
+.stats div { padding: 14px 16px 14px 0; }
+.stats div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+.stats b { display: block; font-family: Spectral, Georgia, serif; font-weight: 500; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; white-space: nowrap; }
+.stats span { font-size: 14px; color: var(--muted); }
+.narrow-fig { max-width: 600px; }
+.side-fig { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px 48px; align-items: start; margin-top: 26px; }
+.side-fig figure { margin: 0; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.pills a { font-size: 14px; padding: 6px 13px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pills a:hover { text-decoration: none; filter: brightness(0.97); }
+.now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: clamp(48px, 6vw, 72px); }
+.now article { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--bg); }
+.now .when { font-size: 13.5px; color: var(--accent); font-weight: 500; }
+.now h4 { font-family: Spectral, Georgia, serif; font-weight: 500; font-size: 21px; margin: 4px 0 8px; line-height: 1.25; }
+.now p { font-size: 15.5px; color: var(--muted); margin: 0; }
+
+/* publications */
+.pubs { list-style: none; margin: 0; padding: 0; }
+.pubs li { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 48px; padding: 20px 0; border-top: 1px solid var(--line); }
+.pubs li:last-child { border-bottom: 1px solid var(--line); }
+.pubs .yr { font-family: Spectral, Georgia, serif; font-size: 19px; }
+.pubs .yr span { display: block; font-family: Inter, sans-serif; font-size: 14px; font-style: italic; color: var(--muted); }
+.pubs .t { font-family: Spectral, Georgia, serif; font-size: 20px; line-height: 1.35; color: var(--ink); }
+.pubs a.t:hover { color: var(--accent); }
+.pubs .au { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.pubs .au b { color: var(--ink); font-weight: 600; }
+.pubs .note { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* experience timeline */
+.tl { list-style: none; margin: 0; padding: 0; }
+.tl > li { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 48px; padding: 18px 0; border-top: 1px solid var(--line); }
+.tl .d { color: var(--muted); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tl h4 { font-family: Spectral, Georgia, serif; font-weight: 500; font-size: 20px; margin: 0; line-height: 1.3; }
+.tl .where { font-size: 14.5px; color: var(--muted); margin: 2px 0 8px; }
+.tl ul { margin: 0; padding-left: 1.1em; font-size: 15.5px; display: grid; gap: 4px; }
+
+/* explainers */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--ink); background: var(--bg); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.card:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 14px 30px -18px rgba(29, 43, 216, .45); }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+.card svg { display: block; width: 100%; height: auto; }
+.card .body { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card h3 { font-size: 23px; }
+.card p { font-size: 15.5px; color: var(--muted); margin: 0; }
+.card .go { margin-top: auto; padding-top: 8px; color: var(--accent); font-weight: 500; font-size: 15px; }
+.group { font-size: 26px; margin: 0 0 18px; }
+.group + p.groupnote { color: var(--muted); margin: -10px 0 20px; font-size: 15.5px; }
+.group.cs { margin-top: 48px; }
+.card.wide { flex-direction: row; margin-bottom: 0; }
+.card.wide svg { width: 46%; flex: none; }
+@media (max-width: 760px) { .card.wide { flex-direction: column; } .card.wide svg { width: 100%; } }
+
+/* CV grid */
+.cv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 44px; }
+.cv h3 { font-size: 21px; margin-bottom: 12px; }
+.cv ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 15.5px; }
+.cv li span { display: block; color: var(--muted); font-size: 14px; }
+.cv p { font-size: 15.5px; margin: 0 0 10px; }
+
+/* phase separation demo */
+.llps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sim ctl" "note ctl"; gap: 16px 44px; align-items: start; margin-bottom: 34px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2.4vw, 28px); }
+.sim { grid-area: sim; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
+.sim canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sim .hint { position: absolute; left: 10px; bottom: 10px; font-size: 13px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--ink); pointer-events: none; transition: opacity .4s; }
+.simctl { grid-area: ctl; } .simnote { grid-area: note; }
+.llps h3 { font-size: 25px; margin-bottom: 8px; }
+.llps .desc { font-size: 15.5px; color: var(--muted); }
+.ctl { display: grid; gap: 14px; margin: 18px 0; }
+.ctl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 15px; }
+.ctl output { font-variant-numeric: tabular-nums; font-weight: 500; }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btnrow button { font: inherit; font-size: 15px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.btnrow button:hover { border-color: var(--accent); color: var(--accent); }
+.btnrow button:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pd { width: 100%; height: auto; display: block; margin-top: 6px; }
+.pd text { font: 11.5px Inter, sans-serif; fill: var(--muted); }
+.state { font-size: 15.5px; margin: 0; min-height: 3.2em; }
+.eq { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+
+/* footer */
+footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40px; }
+.contact { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; }
+.contact p { margin: 0 0 6px; font-size: 15.5px; }
+.contact .k { color: var(--muted); font-size: 14px; display: block; }
+.fine { color: var(--muted); font-size: 13.5px; margin-top: 40px; }
+
+@media (max-width: 900px) {
+  .hero .wrap, .sec-head, .meta-grid, .pubs li, .tl > li, .contact { grid-template-columns: minmax(0, 1fr); }
+  .hero-sim { max-width: 460px; }
+  .side-fig { grid-template-columns: minmax(0, 1fr); }
+  .side-fig figure { max-width: 520px; }
+  .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 760px) { .llps { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sim" "note" "ctl"; } .sim { max-width: 520px; } }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .top .wrap { height: auto; padding-top: 10px; padding-bottom: 6px; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .nav { width: 100%; margin-left: -11px; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .stats div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .now, .cards, .cv { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="name" href="#">Yuejun Shen</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#research">Research</a>
+      <a href="#publications">Publications</a>
+      <a href="#experience">Experience</a>
+      <a href="#explainers">Explainers</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Yuejun Shen</h1>
+      <p class="role">Ph.D. student, Materials Science and Engineering · Stanford University · <a href="https://lindenberglab.stanford.edu/">Lindenberg Lab</a></p>
+      <p class="lede">I measure the energy that is wasted when matter is pushed out of equilibrium, from a single blinking quantum dot to a liquid crystal crossing a phase transition, and I design control protocols that waste less of it.</p>
+      <div class="links">
+        <a href="mailto:yjshen@stanford.edu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>yjshen@stanford.edu</a>
+        <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 9l10 6 10-6z"/><path d="M6 11.5V16c3.5 2.7 8.5 2.7 12 0v-4.5"/></svg>Google Scholar</a>
+        <a href="https://lindenberglab.stanford.edu/people/yuejun-shen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Lab profile</a>
+        <a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>In Stanford News</a>
+      </div>
+    </div>
+    <figure class="hero-sim">
+      <div class="hero-canvas"><canvas id="heroc" width="112" height="112" aria-label="Live simulation of a liquid mixture separating into droplets. Move the pointer over it to stir."></canvas></div>
+      <figcaption>Live: a mixture separating into droplets as it cools. <span id="heroHow">Hover to stir.</span> <a href="#llps">Play with it ↓</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="research" aria-labelledby="research-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="research-h">Research</h2>
+    </div>
+
+    <article class="feature">
+      <div class="meta-grid">
+        <div class="margin">
+          <span class="venue">Nature Physics</span>22, 374 (2026)
+        </div>
+        <div>
+          <h3>How much entropy does a blinking quantum dot produce when it forgets?</h3>
+        </div>
+      </div>
+      <figure>
+        <a class="plate" href="assets/fig1-quantum-dot.jpg" aria-label="Open Figure 1 of the Nature Physics paper at full size">
+          <picture><source srcset="assets/fig1-quantum-dot.webp" type="image/webp"><img src="assets/fig1-quantum-dot.jpg" width="2200" height="875" alt="Figure 1: the optical setup with a 405 nm laser, a shuttered 1,500 nm pulsed laser and an EM-CCD camera imaging blinking quantum dots; the energy diagram of carrier trapping; and two equilibrium hidden-state distributions whose KL divergence gives the entropy production."></picture>
+        </a>
+      </figure>
+      <div class="meta-grid">
+        <div></div>
+        <div>
+          <div class="pills" style="margin-top:0"><a href="https://doi.org/10.1038/s41567-026-03177-8">Read the paper</a><a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems">Stanford News story</a></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="meta-grid">
+        <div class="margin">
+          <span class="venue">Physical Review Letters</span>137, 078101 (2026)
+        </div>
+        <div>
+          <h3>Measuring, then minimizing, the energy lost in a phase transition</h3>
+          <figure class="narrow-fig">
+            <a class="plate" href="assets/fig1-liquid-crystal.jpg" aria-label="Open Figure 1 of the Physical Review Letters paper at full size">
+              <picture><source srcset="assets/fig1-liquid-crystal.webp" type="image/webp"><img src="assets/fig1-liquid-crystal.jpg" width="1200" height="1781" loading="lazy" alt="Figure 1: a liquid crystal cell between crossed polarizers with applied voltage and measured current; the Mexican-hat free-energy landscape above threshold; and polarized-microscope images and simulations showing topological defects forming and annihilating during a voltage ramp."></picture>
+            </a>
+          </figure>
+          <div class="pills" style="margin-top:0"><a href="https://doi.org/10.1103/z9nd-rprp">Read the paper</a><a href="https://www6.slac.stanford.edu/news/2026-09-08-make-computers-more-energy-efficient-slac-researchers-follow-heat">SLAC News story</a></div>
+        </div>
+      </div>
+    </article>
+
+    <div class="now">
+      <article>
+        <div class="when">Since July 2026</div>
+        <h4>Closed-loop dissipation minimization for ferroelectric devices</h4>
+        <p>Simulating ferroelectric switching with equivalent circuits, extracting the dissipation, and building a closed-loop Bayesian optimization of the switching protocol.</p>
+      </article>
+      <article>
+        <div class="when">Since January 2026</div>
+        <h4>Control of colloidal active matter</h4>
+        <p>A microscopy and electrical-control setup for Quincke rollers, light-induced pattern formation, and the electrothermal hydrodynamics behind it.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="publications" aria-labelledby="pub-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="pub-h">Publications</h2>
+      <p>Selected papers. The full list is on <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en">Google Scholar</a>. * marks equal contribution.</p>
+    </div>
+    <ol class="pubs">
+      <li>
+        <div class="yr">2026<span>Nature Physics 22, 374</span></div>
+        <div>
+          <a class="t" href="https://doi.org/10.1038/s41567-026-03177-8">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</a>
+          <div class="au"><b>Y. Shen</b>*, C. Chen*, H. Ma, A. P. Saunders, C. Heide, F. Liu, G. M. Rotskoff, J. Shi, A. M. Lindenberg</div>
+        </div>
+      </li>
+      <li>
+        <div class="yr">2026<span>Physical Review Letters 137, 078101</span></div>
+        <div>
+          <a class="t" href="https://doi.org/10.1103/z9nd-rprp">Quantifying and minimizing dissipation in a nonequilibrium phase transition</a>
+          <div class="au"><b>Y. Shen</b>, Z. Jiang*, Y. Huang*, B. M. Cleary, Y. Jiang, G. M. Rotskoff, A. M. Lindenberg</div>
+        </div>
+      </li>
+      <li>
+        <div class="yr">2024<span>Nature Materials 23, 1063</span></div>
+        <div>
+          <span class="t">Solution-phase single-particle spectroscopy for probing multi-polaronic dynamics in quantum emitters at femtosecond resolution</span>
+          <div class="au">J. Shi*, <b>Y. Shen</b>*, F. Pan*, W. Sun, A. Mangu, C. Shi, A. McKeown-Green, P. Moradifar, M. G. Bawendi, W. E. Moerner, J. A. Dionne, F. Liu, A. M. Lindenberg</div>
+        </div>
+      </li>
+    </ol>
+    <div class="sec-head" style="margin: 40px 0 0">
+      <h3>Talks</h3>
+      <p><span style="color:var(--ink)">Dissipation and defect formation in a non-equilibrium phase transition.</span> Materials Research Society (MRS) Spring Meeting &amp; Exhibit, Hawaii, 2026.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="experience" aria-labelledby="exp-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="exp-h">Experience</h2>
+      <p>Ph.D. at Stanford (2022–2027, expected; M.S. conferred en route), after a B.Eng. in Materials Engineering with Highest Distinction and a minor in Mathematics at Nanyang Technological University (2018–2022).</p>
+    </div>
+    <ol class="tl">
+      <li><div class="d">Dec 2024 – Dec 2025</div><div><h4>Quantifying and minimizing dissipation in liquid crystal devices</h4><div class="where">Lindenberg Lab, Stanford · published in Physical Review Letters</div>
+        <ul><li>Convolutional neural networks that identify topological defects automatically.</li><li>Electrical measurement protocols resolving nanokelvin-scale temperature changes.</li><li>First experimental verification of Kibble–Zurek scaling, and its breakdown, in the dissipation of a continuous phase transition.</li><li>A closed-loop MCMC optimizer that reduced device dissipation by more than ~60%.</li></ul></div></li>
+      <li><div class="d">Jun 2024 – Aug 2025</div><div><h4>Entropy production in quantum dots from optical time series</h4><div class="where">Lindenberg Lab, Stanford · published in Nature Physics</div>
+        <ul><li>Built a custom fluorescence microscope for single quantum dot imaging.</li><li>Computer-vision pipelines for automated dot detection and state classification.</li><li>Machine-learning optimization of hidden Markov model parameters, and a new entropy inference framework for non-stationary, non-Markovian dynamics.</li></ul></div></li>
+      <li><div class="d">Sep 2022 – Jun 2023</div><div><h4>g<sup>(2)</sup> correlation measurements for quantum emitters</h4><div class="where">Lindenberg Lab, Stanford · published in Nature Materials</div>
+        <ul><li>Second-order photon correlation with avalanche photodiodes to characterize single-photon emission.</li><li>Pump–probe setups resolving ~100 fs electron–phonon dynamics in quantum emitters.</li></ul></div></li>
+      <li><div class="d">Jan 2021 – May 2021</div><div><h4>Automation Engineer, GlobalFoundries</h4><div class="where">Singapore</div>
+        <ul><li>Python tools for automated semiconductor device parameter extraction.</li></ul></div></li>
+      <li><div class="d">Jul 2020 – Aug 2020</div><div><h4>Additive Manufacturing Engineer, A*STAR ARTC</h4><div class="where">Advanced Remanufacturing and Technology Centre, Singapore</div>
+        <ul><li>Optimized ceramic paste formulations for 3D printing.</li></ul></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band zone" id="explainers" aria-labelledby="ex-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="ex-h">Interactive explainers</h2>
+      <p>Live simulations and hands-on tours I built to see how these systems really work. Everything runs in your browser.</p>
+    </div>
+    <h3 class="group" id="ex-phys">Physical science</h3>
+    <div class="llps" id="llps">
+      <div class="sim" id="sim">
+        <canvas id="simc" width="128" height="128" aria-label="Simulation of two liquids separating. Click or drag to stir it."></canvas>
+        <span class="hint" id="hint">Click or drag to stir</span>
+      </div>
+      <div class="simnote">
+        <p class="state" id="state"></p>
+        <p class="eq">Cahn–Hilliard dynamics with thermal noise: ∂c/∂t = ∇²μ, μ = r c + c³ − κ∇²c, with r ∝ T − T<sub>c</sub>.</p>
+      </div>
+      <div class="simctl">
+        <h3>Liquid–liquid phase separation</h3>
+        <p class="desc">Like oil in water, or protein condensates in a cell, a mixture cooled below its critical temperature splits into droplets that then slowly merge and grow. Stir it locally, or heat it above the critical point and watch it mix again.</p>
+        <div class="ctl">
+          <label>Temperature <output id="tOut">0.60 T<sub>c</sub></output><input id="tIn" type="range" min="0.5" max="1.3" step="0.01" value="0.6"></label>
+          <label>Droplet material <output id="fOut">30%</output><input id="fIn" type="range" min="0.15" max="0.5" step="0.01" value="0.3"></label>
+        </div>
+        <div class="btnrow"><button id="playB" type="button">Pause</button><button id="mixB" type="button">Mix again</button></div>
+        <svg class="pd" id="pd" viewBox="0 0 320 196" role="img" aria-label="Phase diagram: temperature against composition, with the two-phase region under a dome"></svg>
+      </div>
+    </div>
+    <a class="card wide" href="ferroelectric/">
+        <svg viewBox="0 0 400 190" role="img" aria-label="A capacitor: metal electrodes with free charge, thin dielectric layers, and a ferroelectric with bound surface charge and a polarization arrow">
+          <rect width="400" height="190" fill="#fbfaf6"/>
+          <rect x="24" y="30" width="44" height="120" fill="#c8c8c2"/><rect x="332" y="30" width="44" height="120" fill="#c8c8c2"/>
+          <rect x="68" y="30" width="22" height="120" fill="#efe6c8"/><rect x="310" y="30" width="22" height="120" fill="#efe6c8"/>
+          <rect x="90" y="30" width="220" height="120" fill="#d0433a" opacity=".28"/>
+          <g fill="#d0433a"><circle cx="60" cy="44" r="6"/><circle cx="60" cy="68" r="6"/><circle cx="60" cy="92" r="6"/><circle cx="60" cy="116" r="6"/><circle cx="60" cy="140" r="6"/></g>
+          <g fill="#2766c9"><circle cx="340" cy="44" r="6"/><circle cx="340" cy="68" r="6"/><circle cx="340" cy="92" r="6"/><circle cx="340" cy="116" r="6"/><circle cx="340" cy="140" r="6"/></g>
+          <g stroke="#fff" stroke-width="1.6"><path d="M57 44h6M60 41v6M57 68h6M60 65v6M57 92h6M60 89v6M57 116h6M60 113v6M57 140h6M60 137v6"/><path d="M337 44h6M337 68h6M337 92h6M337 116h6M337 140h6"/></g>
+          <g font-family="Inter, Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle"><g fill="#2766c9"><text x="99" y="50">−</text><text x="99" y="80">−</text><text x="99" y="110">−</text><text x="99" y="140">−</text></g><g fill="#d0433a"><text x="301" y="50">+</text><text x="301" y="80">+</text><text x="301" y="110">+</text><text x="301" y="140">+</text></g></g>
+          <path d="M140 90h110" stroke="#14110f" stroke-width="5"/><path d="M262 90l-16-10v20z" fill="#14110f"/>
+          <g fill="#0b8f83"><rect x="68" y="158" width="22" height="10"/><rect x="310" y="158" width="22" height="10"/><rect x="90" y="158" width="220" height="10" opacity=".3"/></g>
+          <path d="M46 30V14h308v16" fill="none" stroke="#5d6170" stroke-width="1.5"/><path d="M194 6v16M206 10v8" stroke="#14110f" stroke-width="2.5"/>
+          <text x="200" y="184" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">free charge · bound charge · field in every layer</text>
+        </svg>
+        <div class="body">
+          <h3>Charges in a ferroelectric capacitor</h3>
+          <p>A one-dimensional metal / dielectric / ferroelectric / dielectric / metal stack under a voltage. Drag the voltage, the layer thicknesses, the permittivities or the Landau coefficients and watch the free charge on the electrodes, the bound charge on the ferroelectric, the field strength in every layer and the polarization respond, with the equations behind them.</p>
+          <span class="go">Open the demo →</span>
+        </div>
+      </a>
+    <h3 class="group cs" id="ex-cs">Computer science</h3>
+    <div class="cards">
+      <a class="card" href="llm/">
+        <svg viewBox="0 0 400 170" role="img" aria-label="Tokens flowing through twelve transformer blocks to a next-token prediction">
+          <rect width="400" height="170" fill="#0c1016"/>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6edf3">
+            <rect x="18" y="20" width="44" height="22" rx="5" fill="#1a222d" stroke="#58a6ff"/><text x="40" y="35" text-anchor="middle">The</text>
+            <rect x="18" y="52" width="44" height="22" rx="5" fill="#1a222d" stroke="#3fb950"/><text x="40" y="67" text-anchor="middle">cat</text>
+            <rect x="18" y="84" width="44" height="22" rx="5" fill="#1a222d" stroke="#d29922"/><text x="40" y="99" text-anchor="middle">sat</text>
+            <rect x="18" y="116" width="44" height="22" rx="5" fill="#1a222d" stroke="#f778ba"/><text x="40" y="131" text-anchor="middle">on</text>
+          </g>
+          <g fill="#58a6ff">
+            <rect x="84" y="18" width="12" height="124" rx="3" opacity=".25"/><rect x="104" y="18" width="12" height="124" rx="3" opacity=".32"/>
+            <rect x="124" y="18" width="12" height="124" rx="3" opacity=".39"/><rect x="144" y="18" width="12" height="124" rx="3" opacity=".46"/>
+            <rect x="164" y="18" width="12" height="124" rx="3" opacity=".53"/><rect x="184" y="18" width="12" height="124" rx="3" opacity=".6"/>
+            <rect x="204" y="18" width="12" height="124" rx="3" opacity=".67"/><rect x="224" y="18" width="12" height="124" rx="3" opacity=".74"/>
+            <rect x="244" y="18" width="12" height="124" rx="3" opacity=".81"/><rect x="264" y="18" width="12" height="124" rx="3" opacity=".88"/>
+            <rect x="284" y="18" width="12" height="124" rx="3" opacity=".94"/><rect x="304" y="18" width="12" height="124" rx="3"/>
+          </g>
+          <path d="M62 31 C 150 60, 220 100, 316 127 M62 63 C 150 90, 220 110, 316 127 M62 95 C 160 120, 230 125, 316 127" fill="none" stroke="#f778ba" stroke-width="1.6" opacity=".8"/>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="10.5">
+            <text x="330" y="46" fill="#8b98a8">next token</text>
+            <rect x="330" y="52" width="58" height="13" fill="#3fb950" opacity=".85"/><text x="333" y="62" fill="#0c1016">the</text>
+            <rect x="330" y="69" width="34" height="13" fill="#3fb950" opacity=".55"/><rect x="330" y="86" width="20" height="13" fill="#3fb950" opacity=".35"/>
+          </g>
+          <text x="200" y="160" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#8b98a8">12 transformer blocks · 124M parameters</text>
+        </svg>
+        <div class="body">
+          <h3>Inside a large language model</h3>
+          <p>A 13-step animated tour through the real GPT-2 small: tokens, embeddings, attention heads, MLP neurons, the residual stream, the logit lens and sampling. Every number comes from the real model, precomputed for six example sentences.</p>
+          <span class="go">Open the tour →</span>
+        </div>
+      </a>
+      <a class="card" href="bitcoin/">
+        <svg viewBox="0 0 400 170" role="img" aria-label="Three blocks linked by their hashes">
+          <rect width="400" height="170" fill="#fbf7f1"/>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="9.5">
+            <g transform="translate(16,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 1</text><text x="10" y="38" fill="#6b7280">prev 0000…6f</text><text x="10" y="54" fill="#6b7280">nonce 2083236893</text><text x="10" y="70" fill="#2e7d32">hash 0000…a3</text></g>
+            <g transform="translate(148,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 2</text><text x="10" y="38" fill="#6b7280">prev 0000…a3</text><text x="10" y="54" fill="#6b7280">nonce 41851</text><text x="10" y="70" fill="#2e7d32">hash 0000…9c</text></g>
+            <g transform="translate(280,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 3</text><text x="10" y="38" fill="#6b7280">prev 0000…9c</text><text x="10" y="54" fill="#6b7280">nonce 77120</text><text x="10" y="70" fill="#2e7d32">hash 0000…e1</text></g>
+          </g>
+          <path d="M120 80 H148 M252 80 H280" stroke="#f7931a" stroke-width="2.5"/>
+          <circle cx="200" cy="22" r="12" fill="#f7931a"/><text x="200" y="27" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="#fff">₿</text>
+          <text x="200" y="152" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#6b7280">SHA-256 · secp256k1 signatures · proof-of-work</text>
+        </svg>
+        <div class="body">
+          <h3>Bitcoin, inside out</h3>
+          <p>A 12-step tour from SHA-256 to the 21-million cap, with real cryptography written from scratch: keys and addresses, signatures, Merkle trees, live proof-of-work, forks and double-spend attacks on a small working blockchain.</p>
+          <span class="go">Open the tour →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="more-h">
+  <div class="wrap">
+    <h2 id="more-h" style="margin-bottom:28px">Teaching, service and skills</h2>
+    <div class="cv">
+      <div>
+        <h3>Teaching and mentoring</h3>
+        <ul>
+          <li>Teaching Assistant, MATSCI 142: Quantum Mechanics of Nanoscale Materials<span>Stanford University, 2025</span></li>
+          <li>Mentored two first-year graduate students in building optical setups and running independent experiments<span>Lindenberg group, 2025</span></li>
+          <li>Mentor, Stanford Science Small Groups, for local community college students<span>2025</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Service and awards</h3>
+        <ul>
+          <li>Student member, Materials Science and Engineering Faculty Search Committee<span>Stanford University, 2026</span></li>
+          <li>NTU Science &amp; Engineering Scholarship<span>2018 – 2022</span></li>
+          <li>Dean's List, Nanyang Technological University<span>2018 – 2021</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Skills</h3>
+        <p>Python for data analysis, simulation, machine learning and hardware automation.</p>
+        <p>Optical microscopy design and construction (fluorescence, cross-polarized), ultrafast optics, electrical transport measurements, device automation and optimization.</p>
+        <p>Mandarin Chinese and English.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <div class="contact">
+      <h2>Contact</h2>
+      <div>
+        <p><span class="k">Email</span><a href="mailto:yjshen@stanford.edu">yjshen@stanford.edu</a></p>
+      </div>
+      <div>
+        <p><span class="k">Address</span>Department of Materials Science and Engineering<br>Stanford University, Stanford, CA 94305</p>
+      </div>
+    </div>
+    <p class="fine">© 2026 Yuejun Shen. Figures are reproduced from the author's own articles in Nature Physics (Springer Nature) and Physical Review Letters (American Physical Society).</p>
+  </div>
+</footer>
+
+
+<script>
+{
+  /* Liquid–liquid phase separation: Cahn–Hilliard dynamics on a periodic grid, explicit Euler with thermal noise.
+     dc/dt = lap(mu), mu = r c + c^3 - K lap(c), r = 3 (T/Tc - 1). Two instances: the hero (automatic) and the explainer (controls). */
+  const K = 1.0, DT = 0.015, CM = 1.25;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, dark = matchMedia('(prefers-color-scheme: dark)');
+  let A, B;
+  const pal = () => { [A, B] = dark.matches ? [[22, 24, 44], [154, 164, 255]] : [[244, 245, 252], [29, 43, 216]]; };
+  pal();
+
+  function Sim(cv, T, c0) {
+    const N = cv.width, NN = N * N, ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
+    const c = new Float32Array(NN), L = new Float32Array(NN), mu = new Float32Array(NN);
+    const W = new Int32Array(NN), E = new Int32Array(NN), U = new Int32Array(NN), D = new Int32Array(NN);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      W[i] = y * N + (x + N - 1) % N; E[i] = y * N + (x + 1) % N; U[i] = ((y + N - 1) % N) * N + x; D[i] = ((y + 1) % N) * N + x;
+    }
+    const S = { N, c, T, c0, steps: 40, turbo: 0, running: !reduce, visible: true, looping: false, onFrame: null };
+    S.mix = (amp = 0.05) => { let m = 0; for (let i = 0; i < NN; i++) { c[i] = S.c0 + amp * (Math.random() - 0.5); m += c[i]; } m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m; };
+    S.step = () => {
+      const rr = 3 * (S.T - 1);
+      for (let i = 0; i < NN; i++) L[i] = c[W[i]] + c[E[i]] + c[U[i]] + c[D[i]] - 4 * c[i];
+      for (let i = 0; i < NN; i++) { const v = c[i]; mu[i] = rr * v + v * v * v - K * L[i]; }
+      for (let i = 0; i < NN; i++) { const v = c[i] + DT * (mu[W[i]] + mu[E[i]] + mu[U[i]] + mu[D[i]] - 4 * mu[i]); c[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
+    };
+    S.noise = () => {   // thermal noise, then re-pin the mean composition (mass is conserved)
+      const a = 0.03 * Math.sqrt(S.T); let sum = 0;
+      for (let i = 0; i < NN; i++) { const n = a * (Math.random() - 0.5); L[i] = n; sum += n; }
+      sum /= NN; let m = 0;
+      for (let i = 0; i < NN; i++) { c[i] += L[i] - sum; m += c[i]; }
+      m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m;
+    };
+    S.setC0 = v => { const d = v - S.c0; for (let i = 0; i < NN; i++) c[i] += d; S.c0 = v; };
+    S.draw = () => {
+      const d = img.data;
+      for (let i = 0; i < NN; i++) {
+        let t = (c[i] + 0.8) / 1.6; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
+        const j = 4 * i; d[j] = A[0] + (B[0] - A[0]) * t; d[j + 1] = A[1] + (B[1] - A[1]) * t; d[j + 2] = A[2] + (B[2] - A[2]) * t; d[j + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+    // local stirring: the disc becomes its own mean composition plus a little zero-mean noise
+    S.stir = (gx, gy, R = 7) => {
+      const idx = []; let m = 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > R * R) continue;
+        const i = ((gy + dy + N) % N) * N + (gx + dx + N) % N; idx.push(i); m += c[i];
+      }
+      m /= idx.length; let s2 = 0; const z = idx.map(() => { const v = 0.3 * (Math.random() - 0.5); s2 += v; return v; }); s2 /= idx.length;
+      idx.forEach((i, k) => { c[i] = m + z[k] - s2; });
+      if (!S.running) S.draw();
+    };
+    S.at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * N), Math.floor((e.clientY - b.top) / b.height * N)]; };
+    S.loop = () => {
+      if (S.looping) return; S.looping = true;
+      requestAnimationFrame(function tick(now) {
+        if (!S.running || !S.visible || document.hidden) { S.looping = false; return; }
+        const t0 = performance.now();
+        if (S.onFrame) S.onFrame(now);
+        const n = S.turbo > 0 ? (S.turbo--, 110) : S.steps;   // fast-forward the first frames after load
+        for (let k = 0; k < n; k++) { S.step(); if (k % 6 === 0) S.noise(); }
+        const ms = performance.now() - t0;
+        if (!S.turbo) { if (ms > 13 && S.steps > 12) S.steps -= 2; else if (ms < 7 && S.steps < 40) S.steps += 1; }
+        S.draw(); requestAnimationFrame(tick);
+      });
+    };
+    new IntersectionObserver(es => { S.visible = es[0].isIntersecting; if (S.visible && S.running) S.loop(); }).observe(cv);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && S.running && S.visible) S.loop(); });
+    S.mix();
+    return S;
+  }
+  const $ = id => document.getElementById(id);
+  const sims = [];
+
+  /* ---- hero: runs by itself, cools and re-warms every ~30 s, stirred by hovering ---- */
+  {
+    const cv = $('heroc'), H = Sim(cv, 0.6, -0.4); sims.push(H);
+    const CYCLE = 30000, cold = 0.6, hot = 1.12;
+    let t0 = null;
+    H.onFrame = now => {   // hold cold 21 s, warm 2.5 s, hold hot 4 s, cool 2.5 s
+      if (t0 === null) t0 = now;
+      const u = (now - t0) % CYCLE / 1000, ramp = x => x * x * (3 - 2 * x);
+      H.T = u < 21 ? cold : u < 23.5 ? cold + (hot - cold) * ramp((u - 21) / 2.5) : u < 27.5 ? hot : hot - (hot - cold) * ramp((u - 27.5) / 2.5);
+    };
+    let last = 0;
+    cv.addEventListener('pointermove', e => { const n = performance.now(); if (n - last < 30) return; last = n; H.stir(...H.at(e), 5); });
+    cv.addEventListener('pointerdown', e => H.stir(...H.at(e), 7));
+    if (matchMedia('(hover: none)').matches) $('heroHow').textContent = 'Tap to stir.';
+    H.mix(0.6); for (let k = 0; k < 700; k++) { H.step(); if (k % 6 === 0) H.noise(); }   // start separating before the first paint
+    H.turbo = 18;
+    H.draw(); H.loop();
+  }
+
+  /* ---- explainer: temperature and composition controls, phase diagram, click/drag to stir ---- */
+  {
+    const cv = $('simc'), tIn = $('tIn'), fIn = $('fIn'), X = Sim(cv, +tIn.value, 2 * +fIn.value - 1); sims.push(X);
+    let down = false, touched = false;
+    const stir = e => { X.stir(...X.at(e)); if (!touched) { touched = true; $('hint').style.opacity = 0; } };
+    cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(e); });
+    cv.addEventListener('pointermove', e => { if (down) stir(e); });
+    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+
+    // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
+    const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
+    const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
+    const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
+    pd.innerHTML = `
+      <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
+      <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+      <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
+      <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
+      <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
+      <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
+      <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
+      <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
+      <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
+      <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
+      <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
+      <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+    function update() {
+      X.T = +tIn.value; const f = +fIn.value; X.setC0(2 * f - 1);
+      $('tOut').innerHTML = X.T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
+      $('pdDot').setAttribute('cx', px(X.c0)); $('pdDot').setAttribute('cy', py(X.T));
+      $('pdLine').setAttribute('x1', px(X.c0)); $('pdLine').setAttribute('x2', px(X.c0));
+      const bin = X.T < 1 ? Math.sqrt(3 * (1 - X.T)) : 0, sp = bin / Math.sqrt(3), a = Math.abs(X.c0);
+      $('state').textContent = X.T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
+        : a < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
+        : a < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
+        : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
+      if (!X.running) X.draw();
+    }
+    tIn.addEventListener('input', update); fIn.addEventListener('input', update);
+    $('playB').onclick = () => { X.running = !X.running; $('playB').textContent = X.running ? 'Pause' : 'Play'; if (X.running) X.loop(); };
+    $('mixB').onclick = () => { X.mix(); X.draw(); };
+    if (!X.running) $('playB').textContent = 'Play';
+    // separate once in idle time after load, so droplets are already there when the section scrolls into view
+    let warm = 0;
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
+    const warmUp = () => {
+      if (warm >= 1500 || (X.looping && X.visible)) return;   // done, or the live loop has taken over
+      if (!X.looping) { for (let k = 0; k < 100; k++) { X.step(); if (k % 6 === 0) X.noise(); } warm += 100; X.draw(); }
+      idle(warmUp);
+    };
+    update(); X.draw(); idle(warmUp); X.loop();
+    window.__llps = X;
+  }
+  dark.addEventListener('change', () => { pal(); sims.forEach(S => S.draw()); });
+  window.__hero = sims[0];
+}
+</script>
+</body>
+</html>

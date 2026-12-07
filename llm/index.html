@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Visualizer: GPT-2 small, inside out</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #examples { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 15px; color: var(--text); }
+  #examples:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #58a6ff22; outline: none; }
+  .online { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 7px 20px; font-size: 12.5px; color: var(--muted); background: #10151c; border-bottom: 1px solid var(--line); }
+  .online a { color: var(--accent); text-decoration: none; }
+  .online a:hover { text-decoration: underline; }
+  .chk[hidden] { display: none; }
+  @media (max-width: 700px) { .prompt { min-width: 0; width: 100%; } }
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%97%88%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">◈</div>
+    <div>
+      <h1>LLM Visualizer</h1>
+      <p>Real GPT-2 small, precomputed for example sentences · <span id="model-facts">124M parameters · 12 layers · 12 heads · 768-dim vectors</span></p>
+    </div>
+  </div>
+  <form id="prompt-form" class="prompt" autocomplete="off">
+    <select id="examples" aria-label="Example sentence"><option>The Eiffel Tower is located in the city of</option></select>
+    <input id="prompt" type="hidden" value="The Eiffel Tower is located in the city of">
+    <button id="run" type="submit" class="primary">Run model ▶</button>
+  </form>
+  <div class="gen">
+    <label class="temp" title="Temperature: 0 = always pick the most likely token, higher = more random">
+      <span>Temperature <b id="temp-val">0.80</b></span>
+      <input id="temp" type="range" min="0" max="2" step="0.05" value="0.8">
+    </label>
+    <button id="gen1" title="Pick one next token and run the model again">+1 token</button>
+    <button id="gen10" title="Generate 10 tokens, one at a time">+10</button>
+    <label class="chk" hidden title="Start with GPT-2's &lt;|endoftext|&gt; token, as it saw during training"><input id="bos" type="checkbox" checked> start token</label>
+  </div>
+</header>
+<div class="online">
+  <span>Online version: every number was computed by the real GPT-2 small on a Mac and stored at float16 precision. “+1 token” follows one continuation sampled at temperature 0.8.</span>
+  <a href="../">← Yuejun Shen</a>
+</div>
+
+<section id="token-bar">
+  <div class="token-bar-label">Tokens <span class="hint">(click one to inspect it)</span></div>
+  <div id="tokens" class="tokens"></div>
+  <div id="run-info" class="run-info"></div>
+</section>
+
+<main>
+  <nav id="nav">
+    <div class="tour">
+      <button id="prev" title="Previous step (←)">◀</button>
+      <button id="play" class="primary" title="Auto-play the tour (space)">▶ Play tour</button>
+      <button id="next" title="Next step (→)">▶</button>
+    </div>
+    <label class="speed">Animation speed
+      <select id="speed"><option value="2">slow</option><option value="1" selected>normal</option><option value="0.45">fast</option><option value="0">instant</option></select>
+    </label>
+    <ol id="steps"></ol>
+  </nav>
+
+  <section id="stage">
+    <div id="stage-head"></div>
+    <div id="stage-body"></div>
+  </section>
+
+  <aside id="explain"></aside>
+</main>
+
+<div id="tip" role="tooltip"></div>
+<div id="toast"></div>
+
+<script src="static.js"></script>
+<script src="viz.js"></script>
+<script src="steps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

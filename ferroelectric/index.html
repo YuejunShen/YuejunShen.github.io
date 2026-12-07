@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charges in a Ferroelectric Capacitor</title>
+<meta name="description" content="Interactive one-dimensional model of a metal / dielectric / ferroelectric / dielectric / metal capacitor: free and bound charge, the field in every layer, and Landau polarization dynamics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='8' width='10' height='48' fill='%239a9a94'/%3E%3Crect x='50' y='8' width='10' height='48' fill='%239a9a94'/%3E%3Crect x='18' y='8' width='28' height='48' fill='%23e8806f'/%3E%3Cpath d='M23 32h16m-5-6 6 6-6 6' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc;
+  --pos: #d0433a; --neg: #2766c9; --efield: #0b8f83; --metal: #c8c8c2; --diel: #efe6c8;
+  --fe-up: 208, 67, 58; --fe-down: 39, 102, 201; --grid: #e6e7ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050;
+    --pos: #ff7a6e; --neg: #75a7ff; --efield: #3fd0c2; --metal: #4a4c58; --diel: #4a4330;
+    --fe-up: 255, 122, 110; --fe-down: 117, 167, 255; --grid: #23253a; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); }
+h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
+h3 { font-size: 19px; margin-bottom: 8px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
+.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
+.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
+header.intro { padding: 30px 0 18px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; color: var(--ink); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: start; }
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px 10px; }
+.panel + .panel { margin-top: 16px; }
+.panel h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .01em; margin: 0 0 6px; color: var(--ink); }
+.panel .sub { font-size: 13px; color: var(--muted); margin: -2px 0 6px; }
+canvas { display: block; width: 100%; touch-action: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.glyph { font-weight: 700; font-size: 15px; line-height: 1; }
+.read { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 14px; margin: 0; }
+.read dt { color: var(--muted); }
+.read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.state { font-size: 14px; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--zone); }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 0; }
+legend { font-family: Spectral, Georgia, serif; font-size: 19px; padding: 0 6px; }
+.ctl { display: block; margin: 9px 0 2px; font-size: 14px; }
+.ctl .row { display: flex; justify-content: space-between; gap: 10px; }
+.ctl output { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.ctl.off { opacity: .45; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button { font: 500 14px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--zone); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 4px; }
+.seg button { border: 0; border-radius: 0; background: transparent; }
+.seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; color: var(--muted); }
+section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
+.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
+.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
+.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink); margin: 6px 0; line-height: 1.5; }
+.m i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 2px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+.cols p, .cols li { color: var(--ink); }
+.cols ul { padding-left: 20px; margin: 0; }
+.cols li { margin-bottom: 8px; }
+footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
+
+<main class="wrap">
+<header class="intro">
+  <h1>Charges in a ferroelectric capacitor</h1>
+  <p class="lede">A one-dimensional metal / dielectric / ferroelectric / dielectric / metal stack connected to a voltage source. Drag any parameter and watch the free charge on the electrodes, the bound charge on the ferroelectric, the field in every layer and the polarization respond.</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <h3>The stack</h3>
+      <p class="sub" id="scaleNote">Not to scale: the thin dielectric layers are drawn wider so you can see them.</p>
+      <canvas id="stack" height="330" aria-label="Diagram of the capacitor: electrodes with free charge, dielectric layers, and the ferroelectric with its bound surface charge and polarization arrows; the field strength in each layer is shown below it."></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--pos)"></i><i class="dot" style="background:var(--neg)"></i>free charge (electrons in the metal; flows through the wire)</span>
+        <span><b class="glyph" style="color:var(--pos)">+</b><b class="glyph" style="color:var(--neg)">−</b>bound charge (ends of the dipoles, ±P)</span>
+        <span><b class="glyph" style="color:var(--ink)">→</b>polarization P</span>
+        <span><b class="glyph" style="color:var(--efield)">→</b>electric field E</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Field and potential through the stack</h3>
+      <canvas id="prof" height="320" aria-label="Electric field and electrostatic potential plotted through the stack, aligned with the diagram above."></canvas>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h3>Energy landscape of the polarization</h3>
+      <p class="sub">The ball is the current P. Drag it to set P by hand.</p>
+      <canvas id="land" height="230" aria-label="Free energy of the ferroelectric versus polarization at the present voltage, with a ball marking the present polarization."></canvas>
+      <div class="legend"><span><b class="glyph" style="color:var(--accent)">—</b>G(P) at this voltage</span><span><b class="glyph" style="color:var(--muted)">- -</b>bare Landau f(P)</span></div>
+    </div>
+    <div class="panel">
+      <h3>Hysteresis</h3>
+      <canvas id="loop" height="230" aria-label="Polarization and electrode charge versus voltage."></canvas>
+      <div class="legend"><span><b class="glyph" style="color:var(--ink)">—</b>P</span><span><b class="glyph" style="color:var(--pos)">—</b>free charge σ<sub>free</sub> = D</span></div>
+    </div>
+    <div class="panel">
+      <h3>Numbers now</h3>
+      <dl class="read" id="read"></dl>
+      <p class="state" id="state"></p>
+    </div>
+  </div>
+</div>
+
+<div class="controls" id="controls">
+  <fieldset id="gDrive"><legend>Voltage</legend>
+    <div class="seg" role="group" aria-label="Voltage mode"><button type="button" id="mHold" aria-pressed="false">Hold</button><button type="button" id="mSweep" aria-pressed="true">Sweep</button></div>
+    <div class="btns"><button type="button" class="primary" id="play">Pause</button><button type="button" id="flip">Flip P</button><button type="button" id="clear">Clear loop</button></div>
+  </fieldset>
+  <fieldset id="gStack"><legend>Stack</legend>
+    <label class="check"><input type="checkbox" id="trueScale"> Draw layers to scale</label>
+  </fieldset>
+  <fieldset id="gMat"><legend>Ferroelectric (Landau)</legend>
+    <div class="btns" id="presets"></div>
+  </fieldset>
+</div>
+
+<section class="text">
+  <h2>Essential equations</h2>
+  <div class="eqs">
+    <div class="eq">
+      <h3>Free and bound charge</h3>
+      <p class="m"><i>D</i> = ε<sub>0</sub>ε <i>E</i> + <i>P</i></p>
+      <p class="m">∇·<i>D</i> = ρ<sub>free</sub> &nbsp;&nbsp;&nbsp; ε<sub>0</sub>∇·<i>E</i> = ρ<sub>free</sub> + ρ<sub>bound</sub> &nbsp;&nbsp;&nbsp; ρ<sub>bound</sub> = −∇·<i>P</i></p>
+      <p>D counts only free charge (electrons in the metal). E feels every charge. The bound charge is σ<sub>b</sub> = ±P on the two faces of the ferroelectric; it cannot leave the crystal and flips sign with P. ε here is the background permittivity of each layer.</p>
+    </div>
+    <div class="eq">
+      <h3>The electrode charge</h3>
+      <p class="m">σ<sub>free</sub> = <i>D</i> = <i>C V</i> + θ <i>P</i></p>
+      <p class="m"><i>C</i> = <span class="frac"><span>ε<sub>0</sub></span><span><i>h</i><sub>f</sub>/ε<sub>f</sub> + 2<i>h</i><sub>d</sub>/ε<sub>d</sub> + 2λ/ε<sub>m</sub></span></span> &nbsp;&nbsp; θ = <span class="frac"><span><i>h</i><sub>f</sub>/ε<sub>f</sub></span><span><i>h</i><sub>f</sub>/ε<sub>f</sub> + 2<i>h</i><sub>d</sub>/ε<sub>d</sub> + 2λ/ε<sub>m</sub></span></span></p>
+      <p>No free charge sits inside the insulators, so D is the same in every layer. The source supplies C V like any capacitor, plus θP to screen the bound charge. θ &lt; 1 whenever the screening charge sits a distance away from the bound charge.</p>
+    </div>
+    <div class="eq">
+      <h3>The field in each layer</h3>
+      <p class="m"><i>E</i><sub>d</sub> = <span class="frac"><span><i>D</i></span><span>ε<sub>0</sub>ε<sub>d</sub></span></span> &nbsp;&nbsp;&nbsp; <i>E</i><sub>f</sub> = <span class="frac"><span><i>D</i> − <i>P</i></span><span>ε<sub>0</sub>ε<sub>f</sub></span></span> = <span class="frac"><span>θ<i>V</i></span><span><i>h</i><sub>f</sub></span></span> − <i>k P</i></p>
+      <p class="m"><i>V</i> = <i>h</i><sub>f</sub><i>E</i><sub>f</sub> + 2<i>h</i><sub>d</sub><i>E</i><sub>d</sub> + 2λ<i>E</i><sub>m</sub>(0), &nbsp;&nbsp; <i>k</i> = <span class="frac"><span>1 − θ</span><span>ε<sub>0</sub>ε<sub>f</sub></span></span></p>
+      <p>−kP is the depolarizing field: the part of the bound charge the metal fails to screen pushes back against P. It vanishes only for perfect screening (h<sub>d</sub> = λ = 0).</p>
+    </div>
+    <div class="eq">
+      <h3>Polarization dynamics</h3>
+      <p class="m"><i>f</i>(<i>P</i>) = α<sub>1</sub><i>P</i><sup>2</sup> + α<sub>11</sub><i>P</i><sup>4</sup> + α<sub>111</sub><i>P</i><sup>6</sup></p>
+      <p class="m"><span class="frac"><span>d<i>P</i></span><span>d<i>t</i></span></span> = −Γ [ <i>f</i>′(<i>P</i>) − <i>E</i><sub>f</sub> ] = −Γ <i>G</i>′(<i>P</i>), &nbsp;&nbsp; <i>G</i> = <i>f</i> + ½<i>kP</i><sup>2</sup> − <span class="frac"><span>θ<i>V</i></span><span><i>h</i><sub>f</sub></span></span><i>P</i></p>
+      <p>P rolls downhill on G. Depolarization adds +½kP², which flattens the double well; the voltage tilts it. Time is in t<sub>0</sub> = 1/(Γ|α<sub>1</sub>|) of the default material. The ammeter reads I = A dσ<sub>free</sub>/dt.</p>
+    </div>
+  </div>
+</section>
+
+<section class="text">
+  <h2>Things to try</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Dielectric thickness → 0.</b> The free charge sits right on top of the bound charge, θ → 1 and the depolarizing field disappears: at 0 V the electrode charge equals P exactly.</li>
+      <li><b>Dielectric thickness up to 3–4 nm.</b> The depolarizing term ½kP² beats the double well and the film cannot keep its polarization at 0 V, even though the material itself is ferroelectric.</li>
+      <li><b>Screening length λ.</b> A real metal spreads its free charge over a short screening length. Because the metal's own permittivity is small (ε<sub>m</sub> = 1 here), even 0.05 nm acts like a dielectric layer.</li>
+    </ul>
+    <ul>
+      <li><b>Hold mode at 0 V.</b> Flip P and watch it either stay (two minima) or return to zero. Field strengths in the dielectric layers are often a hundred times those in the film.</li>
+      <li><b>Sweep mode.</b> The loop of σ<sub>free</sub> is what an experiment measures. It differs from P by C V + (θ − 1)P.</li>
+      <li><b>α<sub>1</sub> &gt; 0.</b> The material is paraelectric: no double well, a straight line instead of a loop.</li>
+    </ul>
+  </div>
+  <p style="color:var(--muted);font-size:14.5px;margin-top:14px">Simplifications: one dimension and a uniform polarization (a single domain). Real films lower their energy by splitting into up and down domains, which this model cannot do. The background permittivities ε<sub>f</sub> and ε<sub>d</sub> stand for all the non-switching polarization; the metal is perfect except for the optional screening length λ, with ε<sub>m</sub> = 1. Default Landau coefficients are those of a BaTiO<sub>3</sub>-like film from a 3D time-dependent Ginzburg–Landau model.</p>
+</section>
+<footer><a href="../">← Yuejun Shen</a></footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+const EPS0 = 8.8541878128e-12, AREF = 1.8558e7;
+const DEFAULTS = { mode: 'sweep', V0: 1.2, amp: 1.2, period: 300, speed: 100,
+  hf: 50, hd: 1.2, ef: 600, ed: 300, lam: 0, a1: -1.8558e7, a11: -2.097e8, a111: 1.0352e10, trueScale: false };
+const p = { ...DEFAULTS };
+const st = { P: 0.25, t: 0, running: true, dragging: false, hist: [], sigmaPrev: null, I: 0 };
+
+// ---------------------------------------------------------------- controls
+const SLIDERS = [
+  { g: 'gDrive', k: 'V0', label: 'Held voltage V', min: -3, max: 3, step: 0.01, fmt: v => v.toFixed(2) + ' V', mode: 'hold' },
+  { g: 'gDrive', k: 'amp', label: 'Sweep amplitude', min: 0.05, max: 3, step: 0.01, fmt: v => '±' + v.toFixed(2) + ' V', mode: 'sweep' },
+  { g: 'gDrive', k: 'period', label: 'Sweep period', min: 20, max: 3000, log: true, fmt: v => v.toFixed(0) + ' t₀', mode: 'sweep' },
+  { g: 'gDrive', k: 'speed', label: 'Playback speed', min: 2, max: 1000, log: true, fmt: v => v.toFixed(0) + ' t₀ / s' },
+  { g: 'gStack', k: 'hf', label: 'Ferroelectric thickness h_f', min: 5, max: 300, log: true, fmt: v => v.toFixed(v < 10 ? 1 : 0) + ' nm' },
+  { g: 'gStack', k: 'hd', label: 'Dielectric thickness h_d (each side)', min: 0, max: 5, step: 0.01, fmt: v => v.toFixed(2) + ' nm' },
+  { g: 'gStack', k: 'ef', label: 'Ferroelectric background ε_f', min: 5, max: 3000, log: true, fmt: v => v.toFixed(0) },
+  { g: 'gStack', k: 'ed', label: 'Dielectric permittivity ε_d', min: 1, max: 1000, log: true, fmt: v => v.toFixed(v < 10 ? 1 : 0) },
+  { g: 'gStack', k: 'lam', label: 'Metal screening length λ', min: 0, max: 0.2, step: 0.001, fmt: v => v.toFixed(3) + ' nm' },
+  { g: 'gMat', k: 'a1', label: 'α₁', min: -6e7, max: 3e7, step: 1e5, fmt: v => (v / 1e7).toFixed(2) + ' × 10⁷ m/F' },
+  { g: 'gMat', k: 'a11', label: 'α₁₁', min: -1.5e9, max: 1.5e9, step: 1e6, fmt: v => (v / 1e8).toFixed(2) + ' × 10⁸ m⁵/(F·C²)' },
+  { g: 'gMat', k: 'a111', label: 'α₁₁₁', min: 0, max: 5e10, step: 1e8, fmt: v => (v / 1e10).toFixed(2) + ' × 10¹⁰ m⁹/(F·C⁴)' },
+];
+const sub = s => s.replace(/_([a-z0-9]+)/g, '<sub>$1</sub>');
+const inputs = {};
+for (const s of SLIDERS) {
+  const lab = document.createElement('label');
+  lab.className = 'ctl';
+  lab.innerHTML = `<span class="row"><span>${sub(s.label)}</span><output></output></span><input type="range">`;
+  const inp = lab.querySelector('input');
+  if (s.log) { inp.min = 0; inp.max = 1000; inp.step = 1; } else { inp.min = s.min; inp.max = s.max; inp.step = s.step; }
+  inp.setAttribute('aria-label', s.label.replace(/_/g, ' '));
+  inp.addEventListener('input', () => { p[s.k] = s.log ? s.min * Math.pow(s.max / s.min, inp.value / 1000) : +inp.value; onChange(s.k); });
+  const fs = document.getElementById(s.g);
+  const anchor = fs.querySelector('.btns, .check, #presets');
+  s.g === 'gDrive' ? fs.insertBefore(lab, fs.querySelector('.btns')) : fs.insertBefore(lab, anchor);
+  inputs[s.k] = { s, inp, out: lab.querySelector('output'), lab };
+}
+function syncInputs() {
+  for (const k in inputs) {
+    const { s, inp, out, lab } = inputs[k];
+    inp.value = s.log ? 1000 * Math.log(p[k] / s.min) / Math.log(s.max / s.min) : p[k];
+    out.textContent = s.fmt(p[k]);
+    lab.classList.toggle('off', !!s.mode && s.mode !== p.mode);
+  }
+  document.getElementById('mHold').setAttribute('aria-pressed', p.mode === 'hold');
+  document.getElementById('mSweep').setAttribute('aria-pressed', p.mode === 'sweep');
+  document.getElementById('trueScale').checked = p.trueScale;
+}
+const PRESETS = [
+  ['BaTiO₃-like film', {}],
+  ['Ideal electrodes', { hd: 0, lam: 0 }],
+  ['Thick dead layer', { hd: 3.5 }],
+  ['Paraelectric', { a1: 1.0e7 }],
+];
+for (const [name, ch] of PRESETS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = name;
+  b.addEventListener('click', () => { const keep = { mode: p.mode, V0: p.V0, amp: p.amp, period: p.period, speed: p.speed, trueScale: p.trueScale };
+    Object.assign(p, DEFAULTS, keep, ch); st.P = Math.max(0.2, Math.abs(st.P)); clearLoop(); onChange(); });
+  document.getElementById('presets').appendChild(b);
+}
+document.getElementById('mHold').onclick = () => { p.mode = 'hold'; p.V0 = +Vnow().toFixed(2); clearLoop(); onChange(); };
+document.getElementById('mSweep').onclick = () => { p.mode = 'sweep'; st.t = 0; clearLoop(); onChange(); };
+const playB = document.getElementById('play');
+playB.onclick = () => { st.running = !st.running; playB.textContent = st.running ? 'Pause' : 'Play'; };
+document.getElementById('flip').onclick = () => { st.P = -st.P || -0.2; };
+document.getElementById('clear').onclick = () => clearLoop();
+document.getElementById('trueScale').onchange = e => { p.trueScale = e.target.checked; onChange(); };
+function clearLoop() { st.hist = []; }
+function onChange(k) { if (k && ['hf', 'hd', 'ef', 'ed', 'lam', 'a1', 'a11', 'a111'].includes(k)) clearLoop(); der = derived(); syncInputs(); }
+
+// ---------------------------------------------------------------- physics
+const f = P => p.a1 * P * P + p.a11 * P ** 4 + p.a111 * P ** 6;
+const fp = P => 2 * p.a1 * P + 4 * p.a11 * P ** 3 + 6 * p.a111 * P ** 5;
+const fpp = P => 2 * p.a1 + 12 * p.a11 * P * P + 30 * p.a111 * P ** 4;
+function derived() {
+  const S = p.hf / p.ef + 2 * p.hd / p.ed + 2 * p.lam / 1;      // nm; metal screening layer has eps_m = 1
+  const theta = (p.hf / p.ef) / S, C = EPS0 / (S * 1e-9), k = (1 - theta) / (EPS0 * p.ef);
+  // bare Landau: spontaneous P and intrinsic coercive field
+  let Ps = 0, best = 0, Ec = 0;
+  for (let i = 1; i <= 3000; i++) { const P = i * 0.0005; const v = f(P); if (v < best) { best = v; Ps = P; } }
+  for (let i = 1; i < 3000 && i * 0.0005 < Ps; i++) Ec = Math.max(Ec, -fp(i * 0.0005));
+  // 0 V with depolarization: does a polarized minimum survive?
+  let P0 = 0, b0 = 0;
+  for (let i = 1; i <= 3000; i++) { const P = i * 0.0005; const v = f(P) + 0.5 * k * P * P; if (v < b0) { b0 = v; P0 = P; } }
+  return { S, theta, C, k, Ps, Ec, P0 };
+}
+let der = derived();
+function Vnow() {
+  if (p.mode === 'hold') return p.V0;
+  const ph = ((st.t / p.period) % 1 + 1) % 1;
+  const tri = ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
+  return p.amp * tri;
+}
+function fields(V, P) {
+  const D = der.C * V + der.theta * P;
+  return { D, Ef: (D - P) / (EPS0 * p.ef), Ed: D / (EPS0 * p.ed), Em: D / EPS0, V };
+}
+function advance(dtau) {
+  let left = dtau, n = 0;
+  while (left > 1e-12 && n < 40000) {
+    const V = Vnow();
+    const Ef = der.theta * V / (p.hf * 1e-9) - der.k * st.P;
+    const g = fp(st.P) - Ef;
+    const curv = Math.abs(fpp(st.P) + der.k);
+    const h = Math.min(left, 0.05, 0.35 * AREF / Math.max(curv, 1));
+    if (!st.dragging) st.P -= h * g / AREF;
+    if (!Number.isFinite(st.P) || Math.abs(st.P) > 3) st.P = Math.sign(st.P || 1) * 0.3;
+    if (p.mode === 'sweep') st.t += h;
+    left -= h; n++;
+  }
+  if (Math.abs(st.P) < 1e-7) st.P += (Math.random() - 0.5) * 2e-6;   // thermal nudge off the hilltop
+}
+
+// ---------------------------------------------------------------- drawing helpers
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C = {};
+function readColors() { for (const n of ['bg', 'ink', 'muted', 'line', 'zone', 'accent', 'pos', 'neg', 'efield', 'metal', 'diel', 'fe-up', 'fe-down', 'grid']) C[n] = css('--' + n); }
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+function setup(cv) {
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');   // CSS height; the attribute becomes device pixels below
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = +cv.dataset.h;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.font = '12px Inter, sans-serif'; g.textBaseline = 'middle';
+  return [g, w, h];
+}
+function arrow(g, x0, y0, x1, y1, color, lw, head) {
+  const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  head = Math.min(head, L * 0.6);
+  g.strokeStyle = g.fillStyle = color; g.lineWidth = lw; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - Math.cos(a) * head * 0.8, y1 - Math.sin(a) * head * 0.8); g.stroke();
+  g.beginPath(); g.moveTo(x1, y1);
+  g.lineTo(x1 - head * Math.cos(a - 0.45), y1 - head * Math.sin(a - 0.45));
+  g.lineTo(x1 - head * Math.cos(a + 0.45), y1 - head * Math.sin(a + 0.45)); g.closePath(); g.fill();
+}
+const fmtE = E => { const a = Math.abs(E) / 1e6; return (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
+// x positions of the layer boundaries: metal | dielectric | ferroelectric | dielectric | metal
+function layout(w) {
+  const L = 14, R = w - 14, W = R - L, wm = 0.1 * W, inner = W - 2 * wm, tot = p.hf + 2 * p.hd;
+  let wd = p.hd <= 0 ? 0 : p.trueScale ? inner * p.hd / tot : Math.min(0.3 * inner, Math.max(0.09 * inner, inner * p.hd / tot));
+  const xs = [L, L + wm, L + wm + wd, R - wm - wd, R - wm, R];
+  const lamPx = p.lam <= 0 ? 0 : p.trueScale ? Math.max(1.5, inner * p.lam / tot) : Math.max(4, Math.min(0.7 * wm, 0.7 * wm * p.lam / 0.1));
+  return { xs, lamPx, wm };
+}
+
+// ---------------------------------------------------------------- stack diagram
+function drawStack(F) {
+  const [g, w, h] = setup(document.getElementById('stack'));
+  const { xs, lamPx } = layout(w);
+  const y0 = 64, y1 = 236, ym = (y0 + y1) / 2;
+  // layers
+  g.fillStyle = C.metal; g.fillRect(xs[0], y0, xs[1] - xs[0], y1 - y0); g.fillRect(xs[4], y0, xs[5] - xs[4], y1 - y0);
+  g.fillStyle = C.diel; g.fillRect(xs[1], y0, xs[2] - xs[1], y1 - y0); g.fillRect(xs[3], y0, xs[4] - xs[3], y1 - y0);
+  const a = Math.min(0.42, 0.12 + 0.6 * Math.abs(st.P));
+  g.fillStyle = `rgba(${st.P >= 0 ? C['fe-up'] : C['fe-down']}, ${a})`; g.fillRect(xs[2], y0, xs[3] - xs[2], y1 - y0);
+  // screening cloud tint inside the metals
+  if (lamPx > 0 && Math.abs(F.D) > 1e-4) {
+    for (const [edge, sgn] of [[xs[1], 1], [xs[4], -1]]) {
+      const grd = g.createLinearGradient(edge, 0, edge - sgn * lamPx * 3, 0);
+      const col = (F.D * sgn > 0) ? C.pos : C.neg;
+      grd.addColorStop(0, col + '66'); grd.addColorStop(1, col + '00');
+      g.fillStyle = grd; g.fillRect(Math.min(edge, edge - sgn * lamPx * 3), y0, lamPx * 3, y1 - y0);
+    }
+  }
+  // circuit
+  const yw = 26, xl = xs[0] + 6, xr = xs[5] - 6, xc = (xs[0] + xs[5]) / 2;
+  g.strokeStyle = C.muted; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(xl, y0); g.lineTo(xl, yw); g.lineTo(xc - 10, yw); g.moveTo(xc + 10, yw); g.lineTo(xr, yw); g.lineTo(xr, y0); g.stroke();
+  const V = F.V, longLeft = V >= 0;
+  g.strokeStyle = C.ink; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(xc - 6, yw - (longLeft ? 13 : 7)); g.lineTo(xc - 6, yw + (longLeft ? 13 : 7));
+  g.moveTo(xc + 6, yw - (longLeft ? 7 : 13)); g.lineTo(xc + 6, yw + (longLeft ? 7 : 13)); g.stroke();
+  g.fillStyle = C.ink; g.textAlign = 'center'; g.font = '600 13px Inter, sans-serif';
+  g.fillText(`V = ${V.toFixed(2)} V`, xc, yw - 20);
+  g.font = '12px Inter, sans-serif'; g.fillStyle = C.muted;
+  if (w > 560) { g.textAlign = 'left'; g.fillText('left electrode at V, right at 0', xs[0], 9); }
+  // current along the wire (positive I = charge flowing onto the left electrode)
+  if (Math.abs(st.I) > 1e-6) {
+    const xa = (xl + xc) / 2, len = Math.min(46, 10 + 18 * Math.log10(1 + Math.abs(st.I) * 1e4));
+    const dir = st.I > 0 ? -1 : 1;
+    arrow(g, xa - dir * len / 2, yw, xa + dir * len / 2, yw, C.accent, 2.2, 8);
+    g.fillStyle = C.accent; g.textAlign = 'center'; g.fillText('current', xa, yw + 13);
+  }
+  // free charge: circles on the metal faces (spread into the metal if λ > 0)
+  const nF = Math.min(30, Math.round(Math.abs(F.D) / 0.025));
+  const freeAt = (edge, sgn, q) => {
+    const col = q > 0 ? C.pos : C.neg, r = 6.2;
+    for (let i = 0; i < nF; i++) {
+      const u = ((i * 0.6180339887) % 1);
+      const depth = lamPx > 0 ? -lamPx * Math.log(1 - 0.92 * u) : (nF > 14 ? (i % 2) * 2.3 * r : 0);
+      const rows = nF > 14 && lamPx === 0 ? Math.ceil(nF / 2) : nF;
+      const row = nF > 14 && lamPx === 0 ? Math.floor(i / 2) : i;
+      const y = y0 + 12 + (y1 - y0 - 24) * (rows === 1 ? 0.5 : row / (rows - 1));
+      const x = edge - sgn * (r + 2 + depth);
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 3.2, y); g.lineTo(x + 3.2, y);
+      if (q > 0) { g.moveTo(x, y - 3.2); g.lineTo(x, y + 3.2); } g.stroke();
+    }
+  };
+  freeAt(xs[1], 1, F.D); freeAt(xs[4], -1, -F.D);
+  // bound charge: bare signs on the ferroelectric faces
+  const nB = Math.min(30, Math.round(Math.abs(st.P) / 0.025));
+  g.font = '700 17px Inter, sans-serif'; g.textAlign = 'center';
+  const boundAt = (x, sgn, q) => {
+    const two = nB > 14, rows = two ? Math.ceil(nB / 2) : nB;
+    for (let i = 0; i < nB; i++) {
+      const row = two ? Math.floor(i / 2) : i, col = two ? i % 2 : 0;
+      const y = y0 + 12 + (y1 - y0 - 24) * (rows === 1 ? 0.5 : row / (rows - 1));
+      g.fillStyle = q > 0 ? C.pos : C.neg; g.fillText(q > 0 ? '+' : '−', x + sgn * (8 + col * 12), y);
+    }
+  };
+  boundAt(xs[2], 1, -st.P); boundAt(xs[3], -1, st.P);
+  // polarization arrows
+  const fx0 = xs[2] + 34, fx1 = xs[3] - 34, cols = Math.max(1, Math.floor((fx1 - fx0) / 80)), cw = (fx1 - fx0) / cols;
+  const len = Math.min(0.82, Math.abs(st.P) / 0.45) * cw * 0.85;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < cols; c++) {
+    const cx = fx0 + cw * (c + 0.5), cy = y0 + (y1 - y0) * (r + 0.5) / 4;
+    if (len > 3) arrow(g, cx - Math.sign(st.P) * len / 2, cy, cx + Math.sign(st.P) * len / 2, cy, C.ink, 3, 10);
+  }
+  g.font = '600 12px Inter, sans-serif'; g.fillStyle = C.ink; g.textAlign = 'center';
+  g.fillText(`P = ${st.P.toFixed(3)} C/m²`, (xs[2] + xs[3]) / 2, y0 + 10);
+  // E-field lane: colour strength on a log scale, arrow for direction, value in MV/m
+  const ly0 = y1 + 12, ly1 = ly0 + 20;
+  g.font = '12px Inter, sans-serif'; g.textAlign = 'left'; g.fillStyle = C.efield;
+  const regs = [[xs[0], xs[1], F.Em, 'metal'], [xs[1], xs[2], F.Ed, 'diel'], [xs[2], xs[3], F.Ef, 'fe'], [xs[3], xs[4], F.Ed, 'diel'], [xs[4], xs[5], F.Em, 'metal']];
+  for (const [a0, a1, E, kind] of regs) {
+    if (a1 - a0 < 1) continue;
+    let x0 = a0, x1 = a1;
+    if (kind === 'metal') {                    // only the screening region near the surface carries a field
+      if (lamPx === 0) continue;
+      if (a0 === xs[0]) { x0 = a1 - lamPx * 2.5; x1 = a1; } else { x0 = a0; x1 = a0 + lamPx * 2.5; }
+    }
+    const s = Math.max(0, Math.min(1, Math.log10(Math.abs(E) / 1e5 + 1e-9) / 4));
+    g.globalAlpha = 0.15 + 0.85 * s; g.fillStyle = C.efield; g.fillRect(x0, ly0, x1 - x0, ly1 - ly0); g.globalAlpha = 1;
+    const xm = (x0 + x1) / 2, al = Math.min(x1 - x0 - 6, 40) / 2;
+    if (Math.abs(E) > 1e3 && al > 3) arrow(g, xm - Math.sign(E) * al, (ly0 + ly1) / 2, xm + Math.sign(E) * al, (ly0 + ly1) / 2, s > 0.55 ? '#ffffff' : C.ink, 2, 7);
+    g.fillStyle = C.ink; g.textAlign = 'center'; g.font = (kind === 'fe' ? '600 ' : '') + '12px Inter, sans-serif';
+    g.fillText(fmtE(E) + (kind === 'fe' ? ' MV/m' : ''), xm, ly1 + 11);
+  }
+  g.font = '12px Inter, sans-serif'; g.fillStyle = C.efield; g.textAlign = 'left';
+  g.fillText('E field (MV/m) — darker = stronger', xs[0], ly1 + 30);
+  // layer names
+  g.fillStyle = C.muted; g.textAlign = 'center';
+  g.fillText('metal', (xs[0] + xs[1]) / 2, y0 - 9); g.fillText('metal', (xs[4] + xs[5]) / 2, y0 - 9);
+  g.fillText(`ferroelectric · ${p.hf.toFixed(p.hf < 10 ? 1 : 0)} nm`, (xs[2] + xs[3]) / 2, y0 - 9);
+  if (xs[2] - xs[1] > 30) { g.fillText(`${p.hd.toFixed(1)} nm`, (xs[1] + xs[2]) / 2, y0 - 9); }
+  if (w > 560) { g.textAlign = 'right'; g.fillText(`σ_free = ${F.D.toFixed(3)} C/m²`, xs[5], ly1 + 30); }
+  else { g.fillStyle = C.ink; g.fillText(`σ_free = ${F.D.toFixed(3)} C/m²`, xs[0], ly1 + 48); }
+}
+
+// ---------------------------------------------------------------- field and potential profiles
+function drawProfiles(F) {
+  const [g, w, h] = setup(document.getElementById('prof'));
+  const { xs, lamPx } = layout(w);
+  const panels = [[8, 148], [176, 308]];
+  // E(z): signed asinh scale so 1 and 100 MV/m are both visible
+  const Emv = [F.Ed, F.Ef, F.Em].map(e => Math.abs(e) / 1e6);
+  const Emax = Math.max(2, ...Emv.slice(0, lamPx > 0 ? 3 : 2)) * 1.25, sc = Math.asinh(Emax);
+  const [a0, a1] = panels[0], amid = (a0 + a1) / 2;
+  const yE = e => amid - (a1 - a0) / 2 * Math.asinh(e / 1e6) / sc;
+  // potential
+  const dm = lamPx > 0 ? F.D * p.lam * 1e-9 / EPS0 : 0;       // drop inside each metal
+  const phiL = F.V - dm, phiA = phiL - F.Ed * p.hd * 1e-9, phiB = phiA - F.Ef * p.hf * 1e-9, phiR = dm;
+  const vals = [F.V, phiL, phiA, phiB, phiR, 0];
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(0.08, (hi - lo) * 0.15); lo -= pad; hi += pad;
+  const [b0, b1] = panels[1], yP = v => b1 - (v - lo) / (hi - lo) * (b1 - b0);
+  for (const [t0, t1] of panels) {
+    g.fillStyle = C.metal; g.globalAlpha = 0.35; g.fillRect(xs[0], t0, xs[1] - xs[0], t1 - t0); g.fillRect(xs[4], t0, xs[5] - xs[4], t1 - t0);
+    g.fillStyle = C.diel; g.globalAlpha = 0.7; g.fillRect(xs[1], t0, xs[2] - xs[1], t1 - t0); g.fillRect(xs[3], t0, xs[4] - xs[3], t1 - t0);
+    g.globalAlpha = 1;
+  }
+  // E grid lines
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.fillStyle = C.muted; g.textAlign = 'left'; g.font = '11px Inter, sans-serif';
+  for (const t of [0, 1, 10, 100, 1000, 10000, -1, -10, -100, -1000, -10000]) {
+    if (Math.abs(t) > Emax) continue;
+    const y = yE(t * 1e6); g.beginPath(); g.moveTo(xs[0], y); g.lineTo(xs[5], y); g.stroke();
+    g.fillText(t === 0 ? '0' : (t > 0 ? '+' : '−') + Math.abs(t), xs[0] + 3, y - 7);
+  }
+  g.fillStyle = C.ink; g.font = '600 12px Inter, sans-serif'; g.textAlign = 'center';
+  g.fillText('E (MV/m), signed log scale', (xs[2] + xs[3]) / 2, a0 + 6);
+  // E step profile
+  g.strokeStyle = C.efield; g.lineWidth = 2.5; g.beginPath();
+  if (lamPx > 0) { for (let i = 0; i <= 30; i++) { const d = (1 - i / 30) * lamPx * 3.5; const x = xs[1] - d; const y = yE(F.Em * Math.exp(-d / lamPx)); i ? g.lineTo(x, y) : g.moveTo(x, y); } }
+  else { g.moveTo(xs[0], yE(0)); g.lineTo(xs[1], yE(0)); }
+  g.lineTo(xs[1], yE(F.Ed)); g.lineTo(xs[2], yE(F.Ed)); g.lineTo(xs[2], yE(F.Ef)); g.lineTo(xs[3], yE(F.Ef));
+  g.lineTo(xs[3], yE(F.Ed)); g.lineTo(xs[4], yE(F.Ed));
+  if (lamPx > 0) { for (let i = 0; i <= 30; i++) { const d = i / 30 * lamPx * 3.5; g.lineTo(xs[4] + d, yE(F.Em * Math.exp(-d / lamPx))); } g.lineTo(xs[5], yE(0)); }
+  else { g.lineTo(xs[4], yE(0)); g.lineTo(xs[5], yE(0)); }
+  g.stroke();
+  g.fillStyle = C.ink; g.font = '12px Inter, sans-serif';
+  const clampE = y => Math.max(a0 + 20, Math.min(a1 - 8, y));
+  if (xs[2] - xs[1] > 4) g.fillText(fmtE(F.Ed), (xs[1] + xs[2]) / 2, clampE(yE(F.Ed) + (F.Ed >= 0 ? 12 : -12)));
+  g.fillText(fmtE(F.Ef) + ' MV/m' + (F.Ef * F.V < 0 || (F.V === 0 && F.Ef * st.P < 0) ? ' (against V or P)' : ''), (xs[2] + xs[3]) / 2, clampE(yE(F.Ef) + (F.Ef >= 0 ? -10 : 10)));
+  // potential
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.fillStyle = C.muted; g.textAlign = 'left'; g.font = '11px Inter, sans-serif';
+  const step = (hi - lo) > 2 ? 0.5 : (hi - lo) > 0.8 ? 0.25 : 0.1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const y = yP(v); g.beginPath(); g.moveTo(xs[0], y); g.lineTo(xs[5], y); g.stroke(); g.fillText(v.toFixed(2), xs[0] + 3, y - 7);
+  }
+  g.fillStyle = C.ink; g.font = '600 12px Inter, sans-serif'; g.textAlign = 'center';
+  g.fillText('potential φ (V)', (xs[2] + xs[3]) / 2, b0 + 6);
+  g.strokeStyle = C.accent; g.lineWidth = 2.5; g.beginPath();
+  if (lamPx > 0) { for (let i = 0; i <= 30; i++) { const d = (1 - i / 30) * lamPx * 3.5; const x = xs[1] - d; const y = yP(F.V - dm * Math.exp(-d / lamPx)); i ? g.lineTo(x, y) : g.moveTo(x, y); } }
+  else { g.moveTo(xs[0], yP(F.V)); g.lineTo(xs[1], yP(F.V)); }
+  g.lineTo(xs[2], yP(phiA)); g.lineTo(xs[3], yP(phiB)); g.lineTo(xs[4], yP(phiR));
+  if (lamPx > 0) { for (let i = 0; i <= 30; i++) { const d = i / 30 * lamPx * 3.5; g.lineTo(xs[4] + d, yP(dm * Math.exp(-d / lamPx))); } g.lineTo(xs[5], yP(0)); }
+  else g.lineTo(xs[5], yP(0));
+  g.stroke();
+  g.fillStyle = C.ink; g.font = '12px Inter, sans-serif';
+  const dropD = F.Ed * p.hd * 1e-9;
+  if (p.hd > 0 && xs[2] - xs[1] > 40) g.fillText(`${dropD >= 0 ? '−' : '+'}${Math.abs(dropD).toFixed(2)} V`, (xs[1] + xs[2]) / 2, Math.min(b1 - 8, Math.max(yP(phiL), yP(phiA)) + 14));
+  g.fillText(`${phiB - phiA >= 0 ? '+' : '−'}${Math.abs(phiB - phiA).toFixed(2)} V across the film`, (xs[2] + xs[3]) / 2, (yP(phiA) + yP(phiB)) / 2 + (phiB > phiA ? 16 : -14));
+}
+
+// ---------------------------------------------------------------- energy landscape
+const land = document.getElementById('land');
+let landMap = null;
+function drawLand(F) {
+  const [g, w, h] = setup(land);
+  const L = 34, R = w - 10, T = 10, B = h - 26;
+  const Pm = Math.max(0.35, 1.25 * Math.abs(st.P), 1.6 * der.Ps);
+  const E0 = der.theta * F.V / (p.hf * 1e-9);
+  const G = P => f(P) + 0.5 * der.k * P * P - E0 * P;
+  const N = 240, xs = [], gs = [], fs = [];
+  for (let i = 0; i <= N; i++) { const P = -Pm + 2 * Pm * i / N; xs.push(P); gs.push(G(P)); fs.push(f(P)); }
+  // vertical scale set by the wells and the barrier between them, not by the steep P^6 walls
+  let lo = Math.min(...gs, ...fs);
+  const barrier = Math.max(G(0), f(0), G(st.P)) - lo;
+  let hi = lo + Math.max(2.6 * barrier, 2e5);
+  const X = P => L + (P + Pm) / (2 * Pm) * (R - L), Y = v => B - (v - lo) / (hi - lo) * (B - T);
+  landMap = { X, inv: x => -Pm + (x - L) / (R - L) * 2 * Pm, L, R };
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), T); g.lineTo(X(0), B); g.moveTo(L, B); g.lineTo(R, B); g.stroke();
+  g.fillStyle = C.muted; g.font = '11px Inter, sans-serif'; g.textAlign = 'center';
+  for (const t of [-0.4, -0.2, 0, 0.2, 0.4, -0.8, 0.8]) if (Math.abs(t) <= Pm) g.fillText(t.toFixed(1), X(t), B + 10);
+  g.fillText('P (C/m²)', (L + R) / 2, B + 21);
+  g.save(); g.translate(11, (T + B) / 2); g.rotate(-Math.PI / 2); g.fillText('energy (MJ/m³)', 0, 0); g.restore();
+  g.save(); g.beginPath(); g.rect(L, T - 4, R - L, B - T + 4); g.clip();
+  g.setLineDash([5, 4]); g.strokeStyle = C.muted; g.lineWidth = 1.5; g.beginPath();
+  fs.forEach((v, i) => i ? g.lineTo(X(xs[i]), Y(v)) : g.moveTo(X(xs[i]), Y(v))); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = C.accent; g.lineWidth = 2.5; g.beginPath();
+  gs.forEach((v, i) => i ? g.lineTo(X(xs[i]), Y(v)) : g.moveTo(X(xs[i]), Y(v))); g.stroke();
+  g.restore();
+  const bx = X(st.P), by = Math.max(T + 8, Math.min(B, Y(G(st.P))));
+  g.fillStyle = st.P >= 0 ? C.pos : C.neg; g.strokeStyle = C.bg; g.lineWidth = 2;
+  g.beginPath(); g.arc(bx, by - 8, 8, 0, 7); g.fill(); g.stroke();
+}
+function landPointer(e) {
+  if (!landMap) return;
+  const r = land.getBoundingClientRect(); const x = e.clientX - r.left;
+  st.P = Math.max(-1.5, Math.min(1.5, landMap.inv(x)));
+}
+land.addEventListener('pointerdown', e => { st.dragging = true; land.setPointerCapture(e.pointerId); landPointer(e); });
+land.addEventListener('pointermove', e => { if (st.dragging) landPointer(e); });
+land.addEventListener('pointerup', () => { st.dragging = false; });
+land.addEventListener('pointercancel', () => { st.dragging = false; });
+
+// ---------------------------------------------------------------- hysteresis loop
+function drawLoop(F) {
+  const [g, w, h] = setup(document.getElementById('loop'));
+  const L = 40, R = w - 10, T = 10, B = h - 26;
+  const Vm = Math.max(0.5, p.mode === 'sweep' ? p.amp : 0, ...st.hist.map(q => Math.abs(q[0])), Math.abs(F.V)) * 1.08;
+  const Qm = Math.max(0.3, ...st.hist.map(q => Math.max(Math.abs(q[1]), Math.abs(q[2]))), Math.abs(F.D), Math.abs(st.P)) * 1.1;
+  const X = v => L + (v + Vm) / (2 * Vm) * (R - L), Y = q => (T + B) / 2 - q / Qm * (B - T) / 2;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), T); g.lineTo(X(0), B); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke();
+  g.fillStyle = C.muted; g.font = '11px Inter, sans-serif'; g.textAlign = 'center';
+  const vt = Vm > 2 ? 1 : 0.5; for (let v = -Math.floor(Vm / vt) * vt; v <= Vm; v += vt) g.fillText(v.toFixed(1), X(v), B + 10);
+  g.fillText('V (V)', (L + R) / 2, B + 21);
+  g.textAlign = 'right'; const qt = Qm > 0.8 ? 0.4 : 0.2;
+  for (let q = -Math.floor(Qm / qt) * qt; q <= Qm; q += qt) g.fillText(q.toFixed(1), L - 4, Y(q));
+  g.save(); g.translate(9, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('C/m²', 0, 0); g.restore();
+  for (const [idx, col] of [[2, C.pos], [1, C.ink]]) {
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+    st.hist.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[idx])) : g.moveTo(X(q[0]), Y(q[idx]))); g.stroke();
+  }
+  for (const [q, col] of [[F.D, C.pos], [st.P, C.ink]]) { g.fillStyle = col; g.beginPath(); g.arc(X(F.V), Y(q), 5, 0, 7); g.fill(); }
+}
+
+// ---------------------------------------------------------------- numbers
+const readEl = document.getElementById('read'), stateEl = document.getElementById('state');
+function drawNumbers(F) {
+  const rows = [
+    ['Applied voltage V', F.V.toFixed(2) + ' V'],
+    ['Polarization P (bound charge ±P)', st.P.toFixed(3) + ' C/m²'],
+    ['Free charge σ_free = D', F.D.toFixed(3) + ' C/m²'],
+    ['↳ capacitor part, C V', (der.C * F.V).toFixed(3) + ' C/m²'],
+    ['↳ screening part, θ P', (der.theta * st.P).toFixed(3) + ' C/m²'],
+    ['Field in the film E_f', (F.Ef / 1e6).toFixed(2) + ' MV/m'],
+    ['↳ of which depolarizing −kP', (-der.k * st.P / 1e6).toFixed(2) + ' MV/m'],
+    ['Field in each dielectric E_d', (F.Ed / 1e6).toFixed(1) + ' MV/m'],
+    ['Screened fraction θ', der.theta.toFixed(3)],
+    ['Capacitance C', (der.C * 100).toFixed(2) + ' µF/cm²'],
+    ['Bare Landau: P_s, E_c', der.Ps.toFixed(3) + ' C/m², ' + (der.Ec / 1e6).toFixed(1) + ' MV/m'],
+  ];
+  readEl.innerHTML = rows.map(([a, b]) => `<dt>${sub(a)}</dt><dd>${b}</dd>`).join('');
+  stateEl.textContent = der.Ps === 0
+    ? 'The material is paraelectric: P only exists while a voltage is applied.'
+    : der.P0 > 0
+      ? `At 0 V the film keeps P ≈ ±${der.P0.toFixed(2)} C/m² (two minima survive the depolarizing term).`
+      : 'Depolarization wins: at 0 V the film cannot keep its polarization, although the material is ferroelectric.';
+}
+
+// ---------------------------------------------------------------- loop
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (st.running) advance(p.speed * dt);
+  const F = fields(Vnow(), st.P);
+  if (st.sigmaPrev !== null && dt > 0) st.I = st.running ? (F.D - st.sigmaPrev) / (p.speed * dt || 1) : 0;
+  st.sigmaPrev = F.D;
+  if (st.running || st.dragging) {
+    st.hist.push([F.V, st.P, F.D, st.t]);
+    if (p.mode === 'sweep') { while (st.hist.length > 2 && st.hist[0][3] < st.t - 1.02 * p.period) st.hist.shift(); }
+    else if (st.hist.length > 600) st.hist.splice(0, st.hist.length - 600);
+  }
+  drawStack(F); drawProfiles(F); drawLand(F); drawLoop(F); drawNumbers(F);
+  requestAnimationFrame(frame);
+}
+syncInputs();
+document.getElementById('scaleNote').textContent = 'Not to scale: the thin layers are drawn wider so you can see them.';
+document.getElementById('trueScale').addEventListener('change', () => {
+  document.getElementById('scaleNote').textContent = p.trueScale ? 'Drawn to scale.' : 'Not to scale: the thin layers are drawn wider so you can see them.';
+});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
