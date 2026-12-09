@@ -160,24 +160,6 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .cv p { font-size: 15.5px; margin: 0 0 10px; }
 
 /* phase separation demo */
-.llps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sim ctl" "note ctl"; gap: 16px 44px; align-items: start; margin-bottom: 34px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2.4vw, 28px); }
-.sim { grid-area: sim; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
-.sim canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.sim .hint { position: absolute; left: 10px; bottom: 10px; font-size: 13px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--ink); pointer-events: none; transition: opacity .4s; }
-.simctl { grid-area: ctl; } .simnote { grid-area: note; }
-.llps h3 { font-size: 25px; margin-bottom: 8px; }
-.llps .desc { font-size: 15.5px; color: var(--muted); }
-.ctl { display: grid; gap: 14px; margin: 18px 0; }
-.ctl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 15px; }
-.ctl output { font-variant-numeric: tabular-nums; font-weight: 500; }
-.ctl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
-.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
-.btnrow button { font: inherit; font-size: 15px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
-.btnrow button:hover { border-color: var(--accent); color: var(--accent); }
-.btnrow button:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pd { width: 100%; height: auto; display: block; margin-top: 6px; }
-.pd text { font: 11.5px Inter, sans-serif; fill: var(--muted); }
-.state { font-size: 15.5px; margin: 0; min-height: 3.2em; }
 .eq { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
 
 /* footer */
@@ -194,7 +176,6 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   .side-fig figure { max-width: 520px; }
   .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-@media (max-width: 760px) { .llps { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sim" "note" "ctl"; } .sim { max-width: 520px; } }
 @media (max-width: 600px) {
   body { font-size: 16px; }
   .top .wrap { height: auto; padding-top: 10px; padding-bottom: 6px; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -236,7 +217,7 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
     </div>
     <figure class="hero-sim">
       <div class="hero-canvas"><canvas id="heroc" width="112" height="112" aria-label="Live simulation of a liquid mixture separating into droplets. Move the pointer over it to stir."></canvas></div>
-      <figcaption>Live: a mixture separating into droplets as it cools. <span id="heroHow">Hover to stir.</span> <a href="#llps">Play with it ↓</a></figcaption>
+      <figcaption>Live: a mixture separating into droplets as it cools. <span id="heroHow">Hover to stir.</span> <a href="phase-separation/">Play with it →</a></figcaption>
     </figure>
   </div>
 </section>
@@ -367,26 +348,25 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
       <p>Live simulations and hands-on tours I built to see how these systems really work. Everything runs in your browser.</p>
     </div>
     <h3 class="group" id="ex-phys">Physical science</h3>
-    <div class="llps" id="llps">
-      <div class="sim" id="sim">
-        <canvas id="simc" width="128" height="128" aria-label="Simulation of two liquids separating. Click or drag to stir it."></canvas>
-        <span class="hint" id="hint">Click or drag to stir</span>
-      </div>
-      <div class="simnote">
-        <p class="state" id="state"></p>
-        <p class="eq">Cahn–Hilliard dynamics with thermal noise: ∂c/∂t = ∇²μ, μ = r c + c³ − κ∇²c, with r ∝ T − T<sub>c</sub>.</p>
-      </div>
-      <div class="simctl">
-        <h3>Liquid–liquid phase separation</h3>
-        <p class="desc">Like oil in water, or protein condensates in a cell, a mixture cooled below its critical temperature splits into droplets that then slowly merge and grow. Stir it locally, or heat it above the critical point and watch it mix again.</p>
-        <div class="ctl">
-          <label>Temperature <output id="tOut">0.60 T<sub>c</sub></output><input id="tIn" type="range" min="0.5" max="1.3" step="0.01" value="0.6"></label>
-          <label>Droplet material <output id="fOut">30%</output><input id="fIn" type="range" min="0.15" max="0.5" step="0.01" value="0.3"></label>
+    <a class="card wide" href="phase-separation/" id="llps">
+        <svg viewBox="0 0 400 190" role="img" aria-label="Droplets of one liquid in another, and the phase diagram with the two-phase dome">
+          <rect width="400" height="190" fill="#f4f5f9"/>
+          <rect x="20" y="18" width="170" height="140" rx="10" fill="#f4f5fc" stroke="#e4e5eb"/>
+          <g fill="#1d2bd8" opacity=".9"><circle cx="48" cy="46" r="11"/><circle cx="88" cy="40" r="8"/><circle cx="128" cy="50" r="12"/><circle cx="162" cy="40" r="6"/><circle cx="44" cy="88" r="8"/><circle cx="76" cy="104" r="14"/><circle cx="118" cy="96" r="9"/><circle cx="156" cy="84" r="10"/><circle cx="150" cy="128" r="8"/><circle cx="110" cy="136" r="11"/><circle cx="50" cy="134" r="7"/><circle cx="170" cy="112" r="5"/></g>
+          <rect x="206" y="18" width="174" height="140" rx="10" fill="#ffffff" stroke="#e4e5eb"/>
+          <path d="M221.5 146.0 L222.9 143.1 L224.4 140.2 L225.9 137.3 L227.4 134.4 L229.0 131.5 L230.6 128.6 L232.3 125.7 L234.0 122.8 L235.8 119.9 L237.6 117.0 L239.5 114.1 L241.4 111.2 L243.4 108.3 L245.6 105.4 L247.8 102.5 L250.1 99.6 L252.5 96.7 L255.2 93.8 L258.0 90.9 L261.0 88.0 L264.4 85.1 L268.2 82.2 L272.8 79.3 L278.7 76.4 L293.0 73.5 L293.0 73.5 L307.3 76.4 L313.2 79.3 L317.8 82.2 L321.6 85.1 L325.0 88.0 L328.0 90.9 L330.8 93.8 L333.5 96.7 L335.9 99.6 L338.2 102.5 L340.4 105.4 L342.6 108.3 L344.6 111.2 L346.5 114.1 L348.4 117.0 L350.2 119.9 L352.0 122.8 L353.7 125.7 L355.4 128.6 L357.0 131.5 L358.6 134.4 L360.1 137.3 L361.6 140.2 L363.1 143.1 L364.5 146.0 Z" fill="#e8eafc" stroke="#1d2bd8" stroke-width="1.8"/>
+          <path d="M251.7 146.0 L252.5 143.1 L253.4 140.2 L254.3 137.3 L255.2 134.4 L256.1 131.5 L257.0 128.6 L258.0 125.7 L258.9 122.8 L260.0 119.9 L261.0 117.0 L262.1 114.1 L263.2 111.2 L264.4 108.3 L265.6 105.4 L266.9 102.5 L268.2 99.6 L269.6 96.7 L271.1 93.8 L272.8 90.9 L274.5 88.0 L276.5 85.1 L278.7 82.2 L281.3 79.3 L284.7 76.4 L293.0 73.5 L293.0 73.5 L301.3 76.4 L304.7 79.3 L307.3 82.2 L309.5 85.1 L311.5 88.0 L313.2 90.9 L314.9 93.8 L316.4 96.7 L317.8 99.6 L319.1 102.5 L320.4 105.4 L321.6 108.3 L322.8 111.2 L323.9 114.1 L325.0 117.0 L326.0 119.9 L327.1 122.8 L328.0 125.7 L329.0 128.6 L329.9 131.5 L330.8 134.4 L331.7 137.3 L332.6 140.2 L333.5 143.1 L334.3 146.0" fill="none" stroke="#1d2bd8" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <line x1="220" x2="366" y1="73.5" y2="73.5" stroke="#5d6170" stroke-width=".8" stroke-dasharray="2 3"/>
+          <text x="364" y="68.5" text-anchor="end" font-family="Inter, sans-serif" font-size="10.5" fill="#5d6170">T<tspan font-size="8" dy="2">c</tspan></text>
+          <circle cx="269.6" cy="131.5" r="5" fill="#14110f" stroke="#fff" stroke-width="2"/>
+          <text x="200" y="178" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">Cahn–Hilliard · binodal and spinodal · coarsening</text>
+        </svg>
+        <div class="body">
+          <h3>Liquid–liquid phase separation</h3>
+          <p>A mixture cooled below its critical temperature splits into droplets that slowly merge and grow, like oil in water or protein condensates in a cell. Change the temperature and composition, stir it, and follow it on the phase diagram.</p>
+          <span class="go">Open the demo →</span>
         </div>
-        <div class="btnrow"><button id="playB" type="button">Pause</button><button id="mixB" type="button">Mix again</button></div>
-        <svg class="pd" id="pd" viewBox="0 0 320 196" role="img" aria-label="Phase diagram: temperature against composition, with the two-phase region under a dome"></svg>
-      </div>
-    </div>
+      </a>
     <a class="card wide" href="ferroelectric/">
         <svg viewBox="0 0 400 190" role="img" aria-label="A capacitor: metal electrodes with free charge, thin dielectric layers, and a ferroelectric with bound surface charge and a polarization arrow">
           <rect width="400" height="190" fill="#fbfaf6"/>
@@ -523,7 +503,7 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 <script>
 {
   /* Liquid–liquid phase separation: Cahn–Hilliard dynamics on a periodic grid, explicit Euler with thermal noise.
-     dc/dt = lap(mu), mu = r c + c^3 - K lap(c), r = 3 (T/Tc - 1). Two instances: the hero (automatic) and the explainer (controls). */
+     dc/dt = lap(mu), mu = r c + c^3 - K lap(c), r = 3 (T/Tc - 1). Runs the live hero animation; the full explainer is in phase-separation/. */
   const K = 1.0, DT = 0.015, CM = 1.25;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, dark = matchMedia('(prefers-color-scheme: dark)');
   let A, B;
@@ -614,60 +594,6 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
     H.draw(); H.loop();
   }
 
-  /* ---- explainer: temperature and composition controls, phase diagram, click/drag to stir ---- */
-  {
-    const cv = $('simc'), tIn = $('tIn'), fIn = $('fIn'), X = Sim(cv, +tIn.value, 2 * +fIn.value - 1); sims.push(X);
-    let down = false, touched = false;
-    const stir = e => { X.stir(...X.at(e)); if (!touched) { touched = true; $('hint').style.opacity = 0; } };
-    cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(e); });
-    cv.addEventListener('pointermove', e => { if (down) stir(e); });
-    ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
-
-    // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
-    const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
-    const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
-    const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
-    pd.innerHTML = `
-      <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
-      <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-      <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
-      <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
-      <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
-      <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
-      <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
-      <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
-      <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
-      <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
-      <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
-      <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
-      <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
-    function update() {
-      X.T = +tIn.value; const f = +fIn.value; X.setC0(2 * f - 1);
-      $('tOut').innerHTML = X.T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
-      $('pdDot').setAttribute('cx', px(X.c0)); $('pdDot').setAttribute('cy', py(X.T));
-      $('pdLine').setAttribute('x1', px(X.c0)); $('pdLine').setAttribute('x2', px(X.c0));
-      const bin = X.T < 1 ? Math.sqrt(3 * (1 - X.T)) : 0, sp = bin / Math.sqrt(3), a = Math.abs(X.c0);
-      $('state').textContent = X.T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
-        : a < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
-        : a < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
-        : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
-      if (!X.running) X.draw();
-    }
-    tIn.addEventListener('input', update); fIn.addEventListener('input', update);
-    $('playB').onclick = () => { X.running = !X.running; $('playB').textContent = X.running ? 'Pause' : 'Play'; if (X.running) X.loop(); };
-    $('mixB').onclick = () => { X.mix(); X.draw(); };
-    if (!X.running) $('playB').textContent = 'Play';
-    // separate once in idle time after load, so droplets are already there when the section scrolls into view
-    let warm = 0;
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 30));
-    const warmUp = () => {
-      if (warm >= 1500 || (X.looping && X.visible)) return;   // done, or the live loop has taken over
-      if (!X.looping) { for (let k = 0; k < 100; k++) { X.step(); if (k % 6 === 0) X.noise(); } warm += 100; X.draw(); }
-      idle(warmUp);
-    };
-    update(); X.draw(); idle(warmUp); X.loop();
-    window.__llps = X;
-  }
   dark.addEventListener('change', () => { pal(); sims.forEach(S => S.draw()); });
   window.__hero = sims[0];
 }

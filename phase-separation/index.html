@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid–Liquid Phase Separation</title>
+<meta name="description" content="Live Cahn–Hilliard simulation of a liquid mixture separating into droplets: change the temperature and composition, stir it, and follow the state on the phase diagram.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f4f5fc'/%3E%3Ccircle cx='22' cy='24' r='11' fill='%231d2bd8'/%3E%3Ccircle cx='44' cy='40' r='9' fill='%231d2bd8'/%3E%3Ccircle cx='20' cy='48' r='5' fill='%231d2bd8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); }
+h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
+.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
+.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
+header.intro { padding: 30px 0 22px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; }
+
+.llps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sim ctl" "note ctl"; gap: 16px 44px; align-items: start; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2.4vw, 28px); }
+.sim { grid-area: sim; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
+.sim canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sim .hint { position: absolute; left: 10px; bottom: 10px; font-size: 13px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--ink); pointer-events: none; transition: opacity .4s; }
+.simctl { grid-area: ctl; } .simnote { grid-area: note; }
+.simctl h3 { font-size: 25px; margin-bottom: 8px; }
+.desc { font-size: 15.5px; color: var(--muted); margin: 0; }
+.ctl { display: grid; gap: 14px; margin: 18px 0; }
+.ctl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 15px; }
+.ctl output { font-variant-numeric: tabular-nums; font-weight: 500; }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btnrow button { font: inherit; font-size: 15px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.btnrow button:hover { border-color: var(--accent); color: var(--accent); }
+.btnrow button:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pd { width: 100%; height: auto; display: block; margin-top: 6px; }
+.pd text { font: 11.5px Inter, sans-serif; fill: var(--muted); }
+.state { font-size: 15.5px; margin: 0; min-height: 3.2em; }
+.simnote .eqline { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
+
+section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
+.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
+.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
+.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink) !important; margin: 6px 0; line-height: 1.5; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+.cols ul { padding-left: 20px; margin: 0; }
+.cols li { margin-bottom: 8px; }
+footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) {
+  .llps { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sim" "note" "ctl"; }
+  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
+
+<main class="wrap">
+<header class="intro">
+  <h1>Liquid–liquid phase separation</h1>
+  <p class="lede">Like oil in water, or protein condensates in a cell, a mixture cooled below its critical temperature splits into droplets that then slowly merge and grow. Stir it locally, or heat it above the critical point and watch it mix again.</p>
+</header>
+
+<div class="llps" id="llps">
+  <div class="sim" id="sim">
+    <canvas id="simc" width="128" height="128" aria-label="Simulation of two liquids separating. Click or drag to stir it."></canvas>
+    <span class="hint" id="hint">Click or drag to stir</span>
+  </div>
+  <div class="simnote">
+    <p class="state" id="state"></p>
+    <p class="eqline">Cahn–Hilliard dynamics with thermal noise on a 128 × 128 periodic grid.</p>
+  </div>
+  <div class="simctl">
+    <h3>Temperature and composition</h3>
+    <p class="desc">The dot on the phase diagram is the present state. Inside the dome the mixture splits into two liquids; outside it stays mixed.</p>
+    <div class="ctl">
+      <label>Temperature <output id="tOut">0.60 T<sub>c</sub></output><input id="tIn" type="range" min="0.5" max="1.3" step="0.01" value="0.6"></label>
+      <label>Droplet material <output id="fOut">30%</output><input id="fIn" type="range" min="0.15" max="0.5" step="0.01" value="0.3"></label>
+    </div>
+    <div class="btnrow"><button id="playB" type="button">Pause</button><button id="mixB" type="button">Mix again</button></div>
+    <svg class="pd" id="pd" viewBox="0 0 320 196" role="img" aria-label="Phase diagram: temperature against composition, with the two-phase region under a dome"></svg>
+  </div>
+</div>
+
+<section class="text">
+  <h2>Essential equations</h2>
+  <div class="eqs">
+    <div class="eq">
+      <h3>Free energy of the mixture</h3>
+      <p class="m"><i>F</i> = ∫ [ ½<i>r</i> <i>c</i><sup>2</sup> + ¼<i>c</i><sup>4</sup> + ½κ |∇<i>c</i>|<sup>2</sup> ] d<i>A</i>, &nbsp; <i>r</i> = 3(<i>T</i>/<i>T</i><sub>c</sub> − 1)</p>
+      <p>c runs from −1 (only the dilute liquid) to +1 (only the droplet liquid). Above T<sub>c</sub>, r &gt; 0 and the energy has one minimum: the liquids mix. Below it, r &lt; 0 and a double well appears. The gradient term makes interfaces cost energy, so droplets prefer to be few and large.</p>
+    </div>
+    <div class="eq">
+      <h3>Cahn–Hilliard dynamics</h3>
+      <p class="m"><span style="font-style:italic">∂c</span>/<span style="font-style:italic">∂t</span> = ∇<sup>2</sup>μ, &nbsp; μ = δ<i>F</i>/δ<i>c</i> = <i>r c</i> + <i>c</i><sup>3</sup> − κ∇<sup>2</sup><i>c</i></p>
+      <p>Material flows down gradients of the chemical potential μ. Because it is a flux, the total amount of each liquid is conserved: droplets can only grow by taking material from somewhere else. Small thermal noise (∝ √T) seeds the separation.</p>
+    </div>
+    <div class="eq">
+      <h3>Binodal and spinodal</h3>
+      <p class="m">binodal: <i>c</i> = ±√(−<i>r</i>) &nbsp;&nbsp; spinodal: <i>c</i> = ±√(−<i>r</i>/3)</p>
+      <p>The binodal (solid dome) gives the compositions of the two coexisting liquids. Inside the spinodal (dashed), where ∂<sup>2</sup>f/∂c<sup>2</sup> &lt; 0, any small fluctuation grows and the mixture separates at once. Between the two curves it is metastable and needs a nucleus.</p>
+    </div>
+    <div class="eq">
+      <h3>Coarsening</h3>
+      <p class="m"><i>L</i>(<i>t</i>) ∝ <i>t</i><sup>1/3</sup></p>
+      <p>After separation, the typical droplet size L keeps growing, slowly. Small droplets have a higher chemical potential (more interface per volume), so they dissolve and feed the large ones: Ostwald ripening, the Lifshitz–Slyozov law.</p>
+    </div>
+  </div>
+</section>
+
+<section class="text">
+  <h2>Things to try</h2>
+  <div class="cols">
+    <ul>
+      <li><b>50% droplet material.</b> A deep quench at equal amounts gives an interwoven labyrinth instead of droplets: spinodal decomposition.</li>
+      <li><b>15–20% droplet material just below T<sub>c</sub>.</b> The state sits between the spinodal and the binodal, so nothing happens on its own. Stir to make a seed and a droplet can nucleate.</li>
+    </ul>
+    <ul>
+      <li><b>Heat above T<sub>c</sub>, then cool again.</b> The droplets dissolve, then reappear in new places.</li>
+      <li><b>Watch one region for a while.</b> Small droplets shrink and vanish while their neighbours grow.</li>
+    </ul>
+  </div>
+</section>
+<footer><a href="../">← Yuejun Shen</a></footer>
+</main>
+
+<script>
+{
+  /* Liquid–liquid phase separation: Cahn–Hilliard dynamics on a periodic grid, explicit Euler with thermal noise.
+     dc/dt = lap(mu), mu = r c + c^3 - K lap(c), r = 3 (T/Tc - 1). */
+  const K = 1.0, DT = 0.015, CM = 1.25;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, dark = matchMedia('(prefers-color-scheme: dark)');
+  let A, B;
+  const pal = () => { [A, B] = dark.matches ? [[22, 24, 44], [154, 164, 255]] : [[244, 245, 252], [29, 43, 216]]; };
+  pal();
+
+  function Sim(cv, T, c0) {
+    const N = cv.width, NN = N * N, ctx = cv.getContext('2d'), img = ctx.createImageData(N, N);
+    const c = new Float32Array(NN), L = new Float32Array(NN), mu = new Float32Array(NN);
+    const W = new Int32Array(NN), E = new Int32Array(NN), U = new Int32Array(NN), D = new Int32Array(NN);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      W[i] = y * N + (x + N - 1) % N; E[i] = y * N + (x + 1) % N; U[i] = ((y + N - 1) % N) * N + x; D[i] = ((y + 1) % N) * N + x;
+    }
+    const S = { N, c, T, c0, steps: 40, turbo: 0, running: !reduce, visible: true, looping: false, onFrame: null };
+    S.mix = (amp = 0.05) => { let m = 0; for (let i = 0; i < NN; i++) { c[i] = S.c0 + amp * (Math.random() - 0.5); m += c[i]; } m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m; };
+    S.step = () => {
+      const rr = 3 * (S.T - 1);
+      for (let i = 0; i < NN; i++) L[i] = c[W[i]] + c[E[i]] + c[U[i]] + c[D[i]] - 4 * c[i];
+      for (let i = 0; i < NN; i++) { const v = c[i]; mu[i] = rr * v + v * v * v - K * L[i]; }
+      for (let i = 0; i < NN; i++) { const v = c[i] + DT * (mu[W[i]] + mu[E[i]] + mu[U[i]] + mu[D[i]] - 4 * mu[i]); c[i] = v > 1.5 ? 1.5 : v < -1.5 ? -1.5 : v; }
+    };
+    S.noise = () => {   // thermal noise, then re-pin the mean composition (mass is conserved)
+      const a = 0.03 * Math.sqrt(S.T); let sum = 0;
+      for (let i = 0; i < NN; i++) { const n = a * (Math.random() - 0.5); L[i] = n; sum += n; }
+      sum /= NN; let m = 0;
+      for (let i = 0; i < NN; i++) { c[i] += L[i] - sum; m += c[i]; }
+      m = S.c0 - m / NN; for (let i = 0; i < NN; i++) c[i] += m;
+    };
+    S.setC0 = v => { const d = v - S.c0; for (let i = 0; i < NN; i++) c[i] += d; S.c0 = v; };
+    S.draw = () => {
+      const d = img.data;
+      for (let i = 0; i < NN; i++) {
+        let t = (c[i] + 0.8) / 1.6; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
+        const j = 4 * i; d[j] = A[0] + (B[0] - A[0]) * t; d[j + 1] = A[1] + (B[1] - A[1]) * t; d[j + 2] = A[2] + (B[2] - A[2]) * t; d[j + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+    // local stirring: the disc becomes its own mean composition plus a little zero-mean noise
+    S.stir = (gx, gy, R = 7) => {
+      const idx = []; let m = 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > R * R) continue;
+        const i = ((gy + dy + N) % N) * N + (gx + dx + N) % N; idx.push(i); m += c[i];
+      }
+      m /= idx.length; let s2 = 0; const z = idx.map(() => { const v = 0.3 * (Math.random() - 0.5); s2 += v; return v; }); s2 /= idx.length;
+      idx.forEach((i, k) => { c[i] = m + z[k] - s2; });
+      if (!S.running) S.draw();
+    };
+    S.at = e => { const b = cv.getBoundingClientRect(); return [Math.floor((e.clientX - b.left) / b.width * N), Math.floor((e.clientY - b.top) / b.height * N)]; };
+    S.loop = () => {
+      if (S.looping) return; S.looping = true;
+      requestAnimationFrame(function tick(now) {
+        if (!S.running || !S.visible || document.hidden) { S.looping = false; return; }
+        const t0 = performance.now();
+        if (S.onFrame) S.onFrame(now);
+        const n = S.turbo > 0 ? (S.turbo--, 110) : S.steps;
+        for (let k = 0; k < n; k++) { S.step(); if (k % 6 === 0) S.noise(); }
+        const ms = performance.now() - t0;
+        if (!S.turbo) { if (ms > 13 && S.steps > 12) S.steps -= 2; else if (ms < 7 && S.steps < 40) S.steps += 1; }
+        S.draw(); requestAnimationFrame(tick);
+      });
+    };
+    new IntersectionObserver(es => { S.visible = es[0].isIntersecting; if (S.visible && S.running) S.loop(); }).observe(cv);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && S.running && S.visible) S.loop(); });
+    S.mix();
+    return S;
+  }
+  const $ = id => document.getElementById(id);
+
+  const cv = $('simc'), tIn = $('tIn'), fIn = $('fIn'), X = Sim(cv, +tIn.value, 2 * +fIn.value - 1);
+  let down = false, touched = false;
+  const stir = e => { X.stir(...X.at(e)); if (!touched) { touched = true; $('hint').style.opacity = 0; } };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); stir(e); });
+  cv.addEventListener('pointermove', e => { if (down) stir(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+
+  // phase diagram: binodal c = ±sqrt(-r), spinodal c = ±sqrt(-r/3), r = 3(T - 1)
+  const pd = $('pd'), X0 = 34, X1 = 312, Y0 = 12, Y1 = 166, Tmin = 0.5, Tmax = 1.3;
+  const px = cc => X0 + (cc + CM) / (2 * CM) * (X1 - X0), py = t => Y0 + (Tmax - t) / (Tmax - Tmin) * (Y1 - Y0);
+  const curve = k => { const L1 = [], R1 = []; for (let t = Tmin; t <= 1.0001; t += 0.01) { const cc = Math.min(CM, Math.sqrt(Math.max(0, 3 * (1 - t) / k))); L1.push([px(-cc), py(t)]); R1.unshift([px(cc), py(t)]); } return [...L1, ...R1].map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' '); };
+  pd.innerHTML = `
+    <rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="none" stroke="var(--line)"/>
+    <path d="${curve(1)} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+    <path d="${curve(3)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>
+    <line x1="${X0}" x2="${X1}" y1="${py(1)}" y2="${py(1)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="2 3"/>
+    <text x="${X0 - 6}" y="${py(1) + 4}" text-anchor="end">T<tspan font-size="8" dy="2">c</tspan></text>
+    <text x="${X0 - 6}" y="${py(0.5) + 4}" text-anchor="end">0.5</text>
+    <text x="${X0 - 6}" y="${py(1.3) + 8}" text-anchor="end">1.3</text>
+    <text x="${px(0.62)}" y="${py(1.18)}" text-anchor="middle">one phase: mixed</text>
+    <text x="${px(0.15)}" y="${py(0.6)}" text-anchor="middle" style="fill:var(--accent)">two phases</text>
+    <text x="${X0}" y="${Y1 + 16}">dilute</text><text x="${X1}" y="${Y1 + 16}" text-anchor="end">dense</text>
+    <text x="${(X0 + X1) / 2}" y="${Y1 + 28}" text-anchor="middle">composition</text>
+    <line id="pdLine" y1="${Y0}" y2="${Y1}" stroke="var(--ink)" stroke-width=".7" opacity=".35"/>
+    <circle id="pdDot" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+  function update() {
+    X.T = +tIn.value; const f = +fIn.value; X.setC0(2 * f - 1);
+    $('tOut').innerHTML = X.T.toFixed(2) + ' T<sub>c</sub>'; $('fOut').textContent = Math.round(f * 100) + '%';
+    $('pdDot').setAttribute('cx', px(X.c0)); $('pdDot').setAttribute('cy', py(X.T));
+    $('pdLine').setAttribute('x1', px(X.c0)); $('pdLine').setAttribute('x2', px(X.c0));
+    const bin = X.T < 1 ? Math.sqrt(3 * (1 - X.T)) : 0, sp = bin / Math.sqrt(3), a = Math.abs(X.c0);
+    $('state').textContent = X.T >= 1 ? 'Above the critical temperature the liquids mix: any droplets dissolve.'
+      : a < sp ? 'Inside the spinodal (dashed): the mixture is unstable everywhere and separates at once, then the domains coarsen.'
+      : a < bin ? 'Between the spinodal and the binodal: the mixture is metastable. Droplets need a seed: stir to help them nucleate.'
+      : 'Outside the dome: too little of one liquid to form a second phase, so it stays mixed.';
+    if (!X.running) X.draw();
+  }
+  tIn.addEventListener('input', update); fIn.addEventListener('input', update);
+  $('playB').onclick = () => { X.running = !X.running; $('playB').textContent = X.running ? 'Pause' : 'Play'; if (X.running) X.loop(); };
+  $('mixB').onclick = () => { X.mix(); X.draw(); };
+  if (!X.running) $('playB').textContent = 'Play';
+  // separate a little before the first paint so droplets are already forming
+  for (let k = 0; k < 400; k++) { X.step(); if (k % 6 === 0) X.noise(); }
+  X.turbo = 12;
+  update(); X.draw(); X.loop();
+  dark.addEventListener('change', () => { pal(); X.draw(); });
+}
+</script>
+</body>
+</html>
