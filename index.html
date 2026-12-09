@@ -68,6 +68,20 @@ p { margin: 0 0 14px; }
 .band.zone { background: var(--zone); }
 .sec-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 48px; margin-bottom: 26px; align-items: baseline; }
 .sec-head p { color: var(--muted); margin: 0; max-width: 40em; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2 { margin: 0; }
+.fold-hint { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 500 15px Inter, sans-serif; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--bg); transition: border-color .2s; }
+.fold-hint::before { content: "Show"; }
+.fold-hint::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+details.fold[open] .fold-hint::before { content: "Hide"; }
+details.fold[open] .fold-hint::after { transform: translateY(2px) rotate(-135deg); }
+details.fold > summary:hover .fold-hint, details.fold > summary:focus-visible .fold-hint { border-color: var(--accent); }
+details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
+details.fold[open] > .fold-body { margin-top: 28px; }
+.fold-lede { color: var(--muted); margin: 0 0 26px; max-width: 46em; }
+.band:has(> .wrap > details.fold:not([open])) { padding: 34px 0; }
+@media (prefers-reduced-motion: reduce) { .fold-hint, .fold-hint::after { transition: none; } }
 
 /* research features */
 .feature + .feature { margin-top: clamp(56px, 8vw, 96px); }
@@ -325,10 +339,10 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 
 <section class="band" id="experience" aria-labelledby="exp-h">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 id="exp-h">Experience</h2>
-      <p>Ph.D. at Stanford (2022–2027, expected; M.S. conferred en route), after a B.Eng. in Materials Engineering with Highest Distinction and a minor in Mathematics at Nanyang Technological University (2018–2022).</p>
-    </div>
+    <details class="fold">
+    <summary><h2 id="exp-h">Experience</h2><span class="fold-hint" aria-hidden="true"></span></summary>
+    <div class="fold-body">
+      <p class="fold-lede">Ph.D. at Stanford (2022–2027, expected; M.S. conferred en route), after a B.Eng. in Materials Engineering with Highest Distinction and a minor in Mathematics at Nanyang Technological University (2018–2022).</p>
     <ol class="tl">
       <li><div class="d">Dec 2024 – Dec 2025</div><div><h4>Quantifying and minimizing dissipation in liquid crystal devices</h4><div class="where">Lindenberg Lab, Stanford · published in Physical Review Letters</div>
         <ul><li>Convolutional neural networks that identify topological defects automatically.</li><li>Electrical measurement protocols resolving nanokelvin-scale temperature changes.</li><li>First experimental verification of Kibble–Zurek scaling, and its breakdown, in the dissipation of a continuous phase transition.</li><li>A closed-loop MCMC optimizer that reduced device dissipation by more than ~60%.</li></ul></div></li>
@@ -341,6 +355,8 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
       <li><div class="d">Jul 2020 – Aug 2020</div><div><h4>Additive Manufacturing Engineer, A*STAR ARTC</h4><div class="where">Advanced Remanufacturing and Technology Centre, Singapore</div>
         <ul><li>Optimized ceramic paste formulations for 3D printing.</li></ul></div></li>
     </ol>
+    </div>
+    </details>
   </div>
 </section>
 
@@ -455,10 +471,11 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   </div>
 </section>
 
-<section class="band" aria-labelledby="more-h">
+<section class="band" id="more" aria-labelledby="more-h">
   <div class="wrap">
-    <h2 id="more-h" style="margin-bottom:28px">Teaching, service and skills</h2>
-    <div class="cv">
+    <details class="fold">
+    <summary><h2 id="more-h">Teaching, service and skills</h2><span class="fold-hint" aria-hidden="true"></span></summary>
+    <div class="cv fold-body">
       <div>
         <h3>Teaching and mentoring</h3>
         <ul>
@@ -482,6 +499,7 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
         <p>Mandarin Chinese and English.</p>
       </div>
     </div>
+    </details>
   </div>
 </section>
 </main>
@@ -653,6 +671,14 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   dark.addEventListener('change', () => { pal(); sims.forEach(S => S.draw()); });
   window.__hero = sims[0];
 }
+</script>
+<script>
+(() => {
+  const openFor = id => { const el = id && document.getElementById(id); const d = el && (el.matches('details.fold') ? el : el.querySelector('details.fold')); if (d) d.open = true; };
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) openFor(a.getAttribute('href').slice(1)); });
+  addEventListener('hashchange', () => openFor(location.hash.slice(1)));
+  openFor(location.hash.slice(1));
+})();
 </script>
 </body>
 </html>
