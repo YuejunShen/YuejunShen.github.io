@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turing Patterns in Reaction–Diffusion</title>
+<meta name="description" content="Live 2D Brusselator reaction–diffusion simulation of Turing patterns: drag reaction rates and diffusion coefficients, inspect the linear dispersion relation and stability phase diagram, and explore the equations of motion.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23141936'/%3E%3Ccircle cx='18' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e05a47'/%3E%3Ccircle cx='18' cy='46' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='46' r='7' fill='%23f3d98b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc;
+  --pos: #d0433a; --neg: #2766c9; --inh: #0b8f83; --grid: #e6e7ec; --warn: #b5560c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050;
+    --pos: #ff7a6e; --neg: #75a7ff; --inh: #3fd0c2; --grid: #23253a; --warn: #f0a050; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); }
+h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
+h3 { font-size: 19px; margin-bottom: 8px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
+.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
+.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
+header.intro { padding: 30px 0 18px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; color: var(--ink); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px 10px; }
+.panel + .panel { margin-top: 16px; }
+.panel h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .01em; margin: 0 0 6px; color: var(--ink); }
+.panel .sub { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
+.phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.phead h3 { margin: 0; }
+canvas { display: block; width: 100%; touch-action: none; }
+#field { max-width: 720px; margin: 0 auto; border-radius: 6px; cursor: crosshair; }
+#phase { cursor: grab; }
+#phase:active { cursor: grabbing; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cbar { width: 110px; height: 10px; border-radius: 3px; display: inline-block; }
+.read { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 14px; margin: 0; }
+.read dt { color: var(--muted); }
+.read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.state { font-size: 14px; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--zone); }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 0; }
+legend { font-family: Spectral, Georgia, serif; font-size: 19px; padding: 0 6px; }
+.ctl { display: block; margin: 9px 0 2px; font-size: 14px; }
+.ctl .row { display: flex; justify-content: space-between; gap: 10px; }
+.ctl output { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.ctl select { font: 14px Inter, sans-serif; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button { font: 500 14px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--zone); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+@media (prefers-color-scheme: dark) { button.primary { color: #0d0e18; } }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 5px 10px; font-size: 13px; }
+.seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
+.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
+.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
+.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink) !important; margin: 6px 0; line-height: 1.5; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 2px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.mat { display: inline-grid; grid-template-columns: auto auto; gap: 2px 12px; padding: 3px 9px; border-left: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 4px; vertical-align: middle; font-size: 16px; line-height: 1.25; margin: 0 2px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+.cols ul { padding-left: 20px; margin: 0; }
+.cols li { margin-bottom: 8px; }
+footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
+
+<main class="wrap">
+<header class="intro">
+  <h1>Turing patterns in reaction–diffusion</h1>
+  <p class="lede">Usually diffusion smears everything flat. Yet in 1952, Alan Turing showed that two reacting chemicals—a local <em>activator</em> <i>u</i> and a faster-diffusing <em>inhibitor</em> <i>v</i>—can spontaneously break symmetry from a uniform state and lock into spots, stripes, or labyrinths. Drag any parameter below and watch the dispersion curve, phase diagram, and 2D pattern respond live.</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <div class="phead">
+        <h3>Concentrations in space</h3>
+        <div class="seg" role="group" aria-label="What to show">
+          <button type="button" data-view="u" aria-pressed="true">Activator u</button><button type="button" data-view="v" aria-pressed="false">Inhibitor v</button><button type="button" data-view="diff" aria-pressed="false">Contrast u − v</button>
+        </div>
+      </div>
+      <canvas id="field" height="600" aria-label="2D reaction-diffusion simulation showing Turing patterns. Click or drag to perturb the field."></canvas>
+      <div class="legend" id="viewLegend"></div>
+    </div>
+    <div class="panel">
+      <h3>One-dimensional slice across the box</h3>
+      <p class="sub">Concentrations <i>u</i>(<i>x</i>) and <i>v</i>(<i>x</i>) along the dashed horizontal line above. Notice how <i>u</i> forms sharp peaks while the faster-diffusing <i>v</i> spreads into broader clouds.</p>
+      <canvas id="slice" height="195" aria-label="1D cross-section of activator u and inhibitor v along the selected row."></canvas>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h3>Dispersion relation λ(<i>k</i>)</h3>
+      <p class="sub">Linear growth rate of spatial waves of wavenumber <i>k</i>. Patterns grow only across the shaded band where Re λ(<i>k</i>) &gt; 0.</p>
+      <canvas id="disp" height="230" aria-label="Dispersion relation plotting growth rate versus wavenumber k."></canvas>
+    </div>
+    <div class="panel">
+      <h3>Stability phase diagram</h3>
+      <p class="sub">Feedback <i>b</i> vs diffusion ratio <i>D</i><sub>v</sub>/<i>D</i><sub>u</sub> at current <i>a</i>. Drag the dot to move between regimes.</p>
+      <canvas id="phase" height="225" aria-label="Stability phase diagram of feedback b versus diffusion ratio Dv/Du. Drag the dot to adjust parameters."></canvas>
+    </div>
+    <div class="panel">
+      <h3>Numbers now</h3>
+      <dl class="read" id="read"></dl>
+      <p class="state" id="state"></p>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <fieldset id="gReact"><legend>Reaction (Brusselator)</legend>
+    <div class="btns" id="presets"></div>
+  </fieldset>
+  <fieldset id="gDiff"><legend>Diffusion</legend>
+    <div class="btns"><button type="button" id="equalD">Set D<sub>v</sub> = D<sub>u</sub> (kill instability)</button></div>
+    <p class="note">Turing patterns require the inhibitor to outrun the activator: <i>D</i><sub>v</sub> / <i>D</i><sub>u</sub> must exceed the threshold shown in the phase diagram.</p>
+  </fieldset>
+  <fieldset id="gSim"><legend>Simulation and brush</legend>
+    <div class="btns"><button type="button" class="primary" id="play">Pause</button><button type="button" id="reseed">Reseed noise</button><button type="button" id="uniform">Reset flat</button></div>
+    <div style="margin-top:12px">
+      <div style="font-size:14px;margin-bottom:4px">Canvas click / drag</div>
+      <div class="seg" role="group" aria-label="Canvas pointer action">
+        <button type="button" data-brush="add" aria-pressed="true">Add +u</button><button type="button" data-brush="sub" aria-pressed="false">Erase −u</button><button type="button" data-brush="slice" aria-pressed="false">Move slice</button>
+      </div>
+    </div>
+    <label class="ctl" style="margin-top:12px"><span class="row"><span>Grid resolution</span><select id="selL"><option>96</option><option selected>128</option><option>160</option></select></span></label>
+    <p class="note" id="gridNote"></p>
+  </fieldset>
+</div>
+
+<section class="text">
+  <h2>Essential equations</h2>
+  <div class="eqs">
+    <div class="eq">
+      <h3>Equations of motion (Brusselator PDE)</h3>
+      <p class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>u</sub>∇<sup>2</sup><i>u</i> + <i>a</i> − (<i>b</i> + 1)<i>u</i> + <i>u</i><sup>2</sup><i>v</i></p>
+      <p class="m"><span class="frac"><span>∂<i>v</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>v</sub>∇<sup>2</sup><i>v</i> + <i>b</i><i>u</i> − <i>u</i><sup>2</sup><i>v</i></p>
+      <p>The activator <i>u</i> feeds its own production nonlinearly via +<i>u</i><sup>2</sup><i>v</i> (self-activation) while consuming the inhibitor <i>v</i>. Parameter <i>a</i> supplies <i>u</i> at a steady rate; <i>b</i> drives conversion from <i>u</i> into <i>v</i>. Integrated on a periodic square of width <i>W</i> = 64 using a 9-point isotropic Laplacian.</p>
+    </div>
+    <div class="eq">
+      <h3>Steady state and local Jacobian</h3>
+      <p class="m"><i>u</i><sup>*</sup> = <i>a</i>, &nbsp;&nbsp; <i>v</i><sup>*</sup> = <span class="frac"><span><i>b</i></span><span><i>a</i></span></span>, &nbsp;&nbsp;&nbsp; <i>J</i>(0) = <span class="mat"><span><i>b</i> − 1</span><span><i>a</i><sup>2</sup></span><span>−<i>b</i></span><span>−<i>a</i><sup>2</sup></span></span></p>
+      <p>Without spatial variations (<i>k</i> = 0), linear perturbations evolve by <i>J</i>(0). Here det <i>J</i>(0) = <i>a</i><sup>2</sup> &gt; 0 always, while tr <i>J</i>(0) = <i>b</i> − 1 − <i>a</i><sup>2</sup>. For the uniform state to stay stable against homogeneous perturbations, we need <i>b</i> &lt; <i>b</i><sub>Hopf</sub> = 1 + <i>a</i><sup>2</sup>.</p>
+    </div>
+    <div class="eq">
+      <h3>Dispersion relation λ(<i>k</i>)</h3>
+      <p class="m"><i>J</i>(<i>k</i>) = <i>J</i>(0) − <i>k</i><sup>2</sup><span class="mat"><span><i>D</i><sub>u</sub></span><span>0</span><span>0</span><span><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp; λ<sub>±</sub>(<i>k</i>) = <span class="frac"><span>tr(<i>k</i>) ± √(tr(<i>k</i>)<sup>2</sup> − 4 det(<i>k</i>))</span><span>2</span></span></p>
+      <p class="m">det(<i>k</i>) = <i>D</i><sub>u</sub><i>D</i><sub>v</sub><i>k</i><sup>4</sup> + (<i>D</i><sub>u</sub><i>a</i><sup>2</sup> − <i>D</i><sub>v</sub>(<i>b</i> − 1))<i>k</i><sup>2</sup> + <i>a</i><sup>2</sup></p>
+      <p>Plane waves δ<i>u</i>, δ<i>v</i> ∝ e<sup>λ<i>t</i> + <i>i</i><b>k</b>·<b>r</b></sup> grow whenever Re λ(<i>k</i>) &gt; 0. Because diffusion enters only through −<i>D</i><sub>u</sub><i>k</i><sup>2</sup> and −<i>D</i><sub>v</sub><i>k</i><sup>2</sup>, a sufficiently large <i>D</i><sub>v</sub> makes det(<i>k</i>) dip negative over a finite band [<i>k</i><sub>−</sub>, <i>k</i><sub>+</sub>] even though <i>k</i> = 0 is stable.</p>
+    </div>
+    <div class="eq">
+      <h3>Why the inhibitor must diffuse faster</h3>
+      <p class="m"><i>b</i><sub>Turing</sub> = <span style="font-size:21px">(</span>1 + <i>a</i> √<span style="border-top:1px solid currentColor;padding:0 2px"><i>D</i><sub>u</sub> / <i>D</i><sub>v</sub></span><span style="font-size:21px">)</span><sup>2</sup> &nbsp;&lt;&nbsp; <i>b</i> &nbsp;&lt;&nbsp; 1 + <i>a</i><sup>2</sup> = <i>b</i><sub>Hopf</sub></p>
+      <p>Minimizing det(<i>k</i>) gives the Turing instability threshold <i>b</i><sub>Turing</sub>. If <i>D</i><sub>v</sub> = <i>D</i><sub>u</sub>, then <i>b</i><sub>Turing</sub> = (1 + <i>a</i>)<sup>2</sup> &gt; 1 + <i>a</i><sup>2</sup>, so the Turing window vanishes completely. Intuitively: a small bump in <i>u</i> amplifies itself locally while the <i>v</i> it creates races outward to suppress neighbors.</p>
+    </div>
+    <div class="eq">
+      <h3>Intrinsic wavelength Λ<sub>*</sub></h3>
+      <p class="m"><i>k</i><sub>det</sub><sup>2</sup> = <span class="frac"><span><i>D</i><sub>v</sub>(<i>b</i> − 1) − <i>D</i><sub>u</sub><i>a</i><sup>2</sup></span><span>2 <i>D</i><sub>u</sub><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp;&nbsp; Λ<sub>*</sub> = <span class="frac"><span>2π</span><span><i>k</i><sub>*</sub></span></span></p>
+      <p>Minimizing det(<i>k</i>) locates the center <i>k</i><sub>det</sub> of the unstable band; the fastest-growing mode <i>k</i><sub>*</sub> maximizes Re λ(<i>k</i>) nearby. Unlike Cahn–Hilliard phase separation (which coarsens indefinitely until one droplet remains), Turing patterns lock into an intrinsic length scale Λ<sub>*</sub> independent of the box size.</p>
+    </div>
+    <div class="eq">
+      <h3>Nonlinear selection: spots vs. stripes</h3>
+      <p class="m"><i>u</i><sup>2</sup><i>v</i> &nbsp;→&nbsp; resonant triads (<b>k</b><sub>1</sub> + <b>k</b><sub>2</sub> + <b>k</b><sub>3</sub> = 0) &amp; cubic saturation</p>
+      <p>Linear stability chooses the ring |<b>k</b>| ≈ <i>k</i><sub>*</sub>, but not the geometry. Near threshold (<i>b</i> just above <i>b</i><sub>Turing</sub>), quadratic asymmetry favors hexagonal spots; deeper inside the Turing region, competing modes saturate into stripes and labyrinths; near the top, they invert into dark spots (honeycombs).</p>
+    </div>
+  </div>
+</section>
+
+<section class="text">
+  <h2>Things to try</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Spots to stripes to honeycombs.</b> Keep <i>a</i> = 3.0, <i>D</i><sub>u</sub> = 1.0, <i>D</i><sub>v</sub> = 8.0 and slowly drag <i>b</i> up from 4.5 to 9.5 (or drag the dot vertically on the phase diagram). Watch hexagonal spots elongate into worm-like labyrinths and then invert into a honeycomb.</li>
+      <li><b>Kill diffusion asymmetry.</b> Click <i>Set D</i><sub>v</sub> = <i>D</i><sub>u</sub> (or drag <i>D</i><sub>v</sub> down to 1.0). The shaded unstable band on λ(<i>k</i>) vanishes, Re λ(<i>k</i>) drops below zero everywhere, and the entire pattern melts back to flat gray.</li>
+      <li><b>Stretch the pattern scale.</b> Double both <i>D</i><sub>u</sub> and <i>D</i><sub>v</sub> together (keeping their ratio fixed). The stability thresholds <i>b</i><sub>Turing</sub> and <i>b</i><sub>Hopf</sub> stay identical, while Λ<sub>*</sub> grows by √2—you can compare the new spot spacing directly against the Λ<sub>*</sub> scale bar.</li>
+    </ul>
+    <ul>
+      <li><b>Cross the Hopf boundary.</b> Drag <i>b</i> above <i>b</i><sub>Hopf</sub> = 1 + <i>a</i><sup>2</sup> (the dashed horizontal line). Notice Re λ(0) turns positive with nonzero Im λ(0), and stationary patterns give way to breathing oscillations and traveling waves.</li>
+      <li><b>Turn thermal noise to zero.</b> Click <i>Reset flat</i> with noise set to 0. Even well inside the unstable Turing region, a perfectly uniform field stays trapped on the steady-state hilltop until you paint a small seed on the canvas—then patterns ripple outward from your brushstroke.</li>
+      <li><b>Read the 1D slice.</b> Switch to <i>Contrast u − v</i> or watch the slice panel below the box: activator peaks sit inside broader inhibitor halos, showing the exact "local activation, lateral inhibition" mechanism at work.</li>
+    </ul>
+  </div>
+</section>
+<footer><a href="../">← Yuejun Shen</a></footer>
+</main>
+
+<script id="core">
+const TuringCore = (() => {
+  const BOX = 64;
+  function thresholds(p) {
+    const ratio = p.Dv / Math.max(p.Du, 1e-6);
+    const bT = Math.pow(1 + p.a * Math.sqrt(1 / ratio), 2);
+    const bH = 1 + p.a * p.a;
+    const minRatio = p.b > 1 ? Math.pow(p.a / (Math.sqrt(p.b) - 1), 2) : Infinity;
+    const num = p.Dv * (p.b - 1) - p.Du * p.a * p.a;
+    const k2Star = num > 0 ? num / (2 * p.Du * p.Dv) : 0;
+    const kStar = Math.sqrt(k2Star);
+    const lambdaStar = kStar > 0 ? (2 * Math.PI) / kStar : Infinity;
+    return { ratio, bT, bH, minRatio, k2Star, kStar, lambdaStar };
+  }
+  function eigAtK2(p, k2) {
+    const j11 = p.b - 1 - p.Du * k2;
+    const j22 = -p.a * p.a - p.Dv * k2;
+    const tr = j11 + j22;
+    const det = j11 * j22 + p.a * p.a * p.b;
+    const disc = tr * tr - 4 * det;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      return { re: 0.5 * (tr + s), re2: 0.5 * (tr - s), im: 0, det };
+    }
+    return { re: 0.5 * tr, re2: 0.5 * tr, im: 0.5 * Math.sqrt(-disc), det };
+  }
+  function dispersionStats(p) {
+    const th = thresholds(p);
+    const e0 = eigAtK2(p, 0);
+    // For det(k^2) = Du*Dv*k^4 + (Du*a^2 - Dv*(b-1))*k^2 + a^2 = 0 roots:
+    const B = p.Du * p.a * p.a - p.Dv * (p.b - 1);
+    const A = p.Du * p.Dv;
+    const C0 = p.a * p.a;
+    const disc = B * B - 4 * A * C0;
+    let kMinus = null, kPlus = null;
+    if (disc > 0 && B < 0) {
+      const s = Math.sqrt(disc);
+      const km2 = (-B - s) / (2 * A), kp2 = (-B + s) / (2 * A);
+      if (km2 >= 0) kMinus = Math.sqrt(km2);
+      if (kp2 >= 0) kPlus = Math.sqrt(kp2);
+    }
+    // Find max Re lambda over k >= 0 (checking k=0, kStar, and dense sample)
+    let peakRe = e0.re, peakK = 0;
+    if (th.kStar > 0) {
+      const es = eigAtK2(p, th.k2Star);
+      if (es.re > peakRe) { peakRe = es.re; peakK = th.kStar; }
+    }
+    const kMaxSample = Math.max(4, (kPlus || th.kStar || 2) * 1.8);
+    for (let i = 1; i <= 160; i++) {
+      const k = kMaxSample * i / 160;
+      const e = eigAtK2(p, k * k);
+      if (e.re > peakRe) { peakRe = e.re; peakK = k; }
+    }
+    return { ...th, e0, kMinus, kPlus, peakRe, peakK };
+  }
+  return { BOX, thresholds, eigAtK2, dispersionStats };
+})();
+</script>
+
+<script id="worker" type="text/plain">
+const { BOX } = TuringCore;
+let p = null, L = 128, A = 0, running = true;
+let u, v, bu, bv, xm, xp, t = 0, speed = 1;
+
+function alloc() {
+  A = L * L;
+  u = new Float32Array(A); v = new Float32Array(A);
+  bu = new Float32Array(A); bv = new Float32Array(A);
+  xm = new Int32Array(L); xp = new Int32Array(L);
+  for (let x = 0; x < L; x++) { xm[x] = (x + L - 1) % L; xp[x] = (x + 1) % L; }
+}
+function init(noiseAmp) {
+  const u0 = p.a, v0 = p.b / Math.max(p.a, 1e-4);
+  const amp = noiseAmp != null ? noiseAmp : Math.max(0.02, p.noise * 1.5);
+  for (let i = 0; i < A; i++) {
+    u[i] = Math.max(0.01, u0 + amp * (Math.random() - 0.5));
+    v[i] = Math.max(0.01, v0 + amp * (Math.random() - 0.5));
+  }
+  t = 0;
+}
+function paint(gx, gy, rad, du, dv) {
+  const r2 = rad * rad;
+  for (let dy = -rad; dy <= rad; dy++) {
+    const yy = ((gy + dy) % L + L) % L, row = yy * L;
+    for (let dx = -rad; dx <= rad; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 > r2) continue;
+      const fall = 1 - Math.sqrt(d2) / (rad + 0.5);
+      const i = row + ((gx + dx) % L + L) % L;
+      u[i] = Math.min(35, Math.max(0.01, u[i] + du * fall));
+      v[i] = Math.min(35, Math.max(0.01, v[i] + dv * fall));
+    }
+  }
+}
+function stepBudget(budgetMs) {
+  const dx = BOX / L, inv6dx2 = 1 / (6 * dx * dx);
+  const maxD = Math.max(p.Du, p.Dv, 0.05);
+  const dt = Math.min(0.02, 0.16 * dx * dx / maxD, 0.12 / Math.max(1, p.b + 1 + p.a * p.a));
+  const Du = p.Du, Dv = p.Dv, a = p.a, b = p.b, b1 = b + 1, nAmp = p.noise * Math.sqrt(dt);
+  const t0 = performance.now();
+  const maxSteps = Math.max(1, Math.round(140 * speed));
+  let steps = 0;
+  let au = u, av = v, cu = bu, cv = bv;
+  while (steps < maxSteps && (steps === 0 || performance.now() - t0 < budgetMs)) {
+    const chunk = Math.min(12, maxSteps - steps);
+    for (let s = 0; s < chunk; s++) {
+      for (let y = 0; y < L; y++) {
+        const y0 = y * L, ym = ((y + L - 1) % L) * L, yp = ((y + 1) % L) * L;
+        for (let x = 0; x < L; x++) {
+          const xl = xm[x], xr = xp[x], i = y0 + x;
+          const ui = au[i], vi = av[i];
+          const lu = (4 * (au[y0 + xl] + au[y0 + xr] + au[ym + x] + au[yp + x]) + (au[ym + xl] + au[ym + xr] + au[yp + xl] + au[yp + xr]) - 20 * ui) * inv6dx2;
+          const lv = (4 * (av[y0 + xl] + av[y0 + xr] + av[ym + x] + av[yp + x]) + (av[ym + xl] + av[ym + xr] + av[yp + xl] + av[yp + xr]) - 20 * vi) * inv6dx2;
+          const u2v = ui * ui * vi;
+          let nu = ui + dt * (Du * lu + a - b1 * ui + u2v);
+          let nv = vi + dt * (Dv * lv + b * ui - u2v);
+          if (nAmp > 0) {
+            nu += nAmp * (Math.random() - 0.5);
+            nv += nAmp * (Math.random() - 0.5);
+          }
+          cu[i] = nu < 0 ? 0 : nu > 40 ? 40 : nu;
+          cv[i] = nv < 0 ? 0 : nv > 40 ? 40 : nv;
+        }
+      }
+      let tmp = au; au = cu; cu = tmp;
+      tmp = av; av = cv; cv = tmp;
+      t += dt;
+      steps++;
+    }
+  }
+  u = au; v = av; bu = cu; bv = cv;
+}
+function snapshot(sliceY) {
+  let uMin = Infinity, uMax = -Infinity, uSum = 0, vMin = Infinity, vMax = -Infinity, vSum = 0;
+  for (let i = 0; i < A; i++) {
+    const ui = u[i], vi = v[i];
+    if (ui < uMin) uMin = ui; if (ui > uMax) uMax = ui; uSum += ui;
+    if (vi < vMin) vMin = vi; if (vi > vMax) vMax = vi; vSum += vi;
+  }
+  const uOut = new Float32Array(u), vOut = new Float32Array(v);
+  const sy = Math.max(0, Math.min(L - 1, sliceY | 0));
+  const sliceU = new Float32Array(L), sliceV = new Float32Array(L);
+  for (let x = 0; x < L; x++) { sliceU[x] = u[sy * L + x]; sliceV[x] = v[sy * L + x]; }
+  return {
+    msg: { type: 'snap', L, t, uMin, uMax, uMean: uSum / A, vMin, vMax, vMean: vSum / A, u: uOut, v: vOut, sliceU, sliceV, sliceY: sy },
+    transfer: [uOut.buffer, vOut.buffer, sliceU.buffer, sliceV.buffer]
+  };
+}
+const chan = new MessageChannel();
+let scheduled = false, pending = null;
+const kick = () => { if (!scheduled) { scheduled = true; chan.port2.postMessage(0); } };
+chan.port1.onmessage = () => {
+  scheduled = false;
+  if (!A) return;
+  if (running) stepBudget(11 * Math.min(1.5, Math.max(0.5, speed)));
+  if (pending) {
+    const s = snapshot(pending.sliceY);
+    pending = null;
+    postMessage(s.msg, s.transfer);
+  }
+  if (running) kick();
+};
+onmessage = e => {
+  const m = e.data;
+  if (m.type === 'setup') {
+    p = m.p; L = m.L; speed = m.speed; alloc(); init(m.noiseAmp);
+    for (let k = 0; k < 4; k++) stepBudget(15); // brief initial development
+  } else if (m.type === 'reset') {
+    p = m.p; init(m.noiseAmp);
+  } else if (m.type === 'params') {
+    p = m.p; speed = m.speed;
+  } else if (m.type === 'run') {
+    running = m.running;
+  } else if (m.type === 'paint') {
+    paint(m.gx, m.gy, m.rad, m.du, m.dv);
+  } else if (m.type === 'snap') {
+    pending = m;
+  }
+  kick();
+};
+</script>
+
+<script>
+(() => {
+'use strict';
+const { BOX, thresholds, eigAtK2, dispersionStats } = TuringCore;
+const DEFAULTS = { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 };
+const p = { ...DEFAULTS };
+const S = { L: 128, speed: 1.0, running: true, view: 'u', brush: 'add', sliceY: 64, snap: null, waiting: false, lastReq: 0 };
+const $ = id => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+const worker = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('worker').textContent], { type: 'text/javascript' })));
+worker.onmessage = e => {
+  S.waiting = false;
+  S.snap = e.data;
+  drawLive();
+};
+const send = (type, extra = {}) => worker.postMessage({ type, p: { ...p }, L: S.L, speed: S.speed, ...extra });
+function request(force) {
+  const now = performance.now();
+  if ((S.waiting && !force) || (!force && now - S.lastReq < 55)) return;
+  S.waiting = true; S.lastReq = now;
+  worker.postMessage({ type: 'snap', sliceY: S.sliceY });
+}
+function loop() {
+  if (document.visibilityState === 'visible') request(false);
+  requestAnimationFrame(loop);
+}
+
+// ------------------------------------------------------------ colour maps
+function lerpMap(stops, u) {
+  u = clamp(u, 0, 1) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(u)), f = u - i, a = stops[i], b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+const PAL_U = [[19, 24, 54], [40, 74, 158], [94, 152, 214], [243, 217, 139], [224, 90, 71]];
+const PAL_V = [[16, 26, 38], [23, 74, 92], [11, 143, 131], [122, 207, 193], [228, 248, 244]];
+const PAL_DIFF = [[39, 102, 201], [128, 169, 229], [244, 245, 249], [232, 139, 122], [208, 67, 58]];
+function lut(stops) {
+  const o = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const c = lerpMap(stops, i / 255);
+    o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2];
+  }
+  return o;
+}
+const LUT_U = lut(PAL_U), LUT_V = lut(PAL_V), LUT_D = lut(PAL_DIFF);
+const cssGrad = stops => `linear-gradient(90deg, ${stops.map((c, i) => `rgb(${c.join(',')}) ${(100 * i / (stops.length - 1)).toFixed(0)}%`).join(', ')})`;
+
+// ------------------------------------------------------------ canvas helpers
+function setup(cv, square) {
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = square ? w : +cv.dataset.h;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, w, h };
+}
+const C = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['ink', 'muted', 'line', 'zone', 'accent', 'accent-soft', 'pos', 'neg', 'inh', 'grid', 'bg', 'warn']) {
+    C[k] = cs.getPropertyValue('--' + k).trim();
+  }
+}
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawLive(); });
+
+let off = null, offCtx = null, img = null;
+function drawField() {
+  const cv = $('field'), { g, w } = setup(cv, true), sn = S.snap;
+  g.fillStyle = '#131836'; g.fillRect(0, 0, w, w);
+  if (!sn) return;
+  const L = sn.L, A = L * L;
+  if (!off || off.width !== L) {
+    off = document.createElement('canvas'); off.width = off.height = L;
+    offCtx = off.getContext('2d'); img = offCtx.createImageData(L, L);
+  }
+  const dat = img.data;
+  const uLo = Math.min(p.a * 0.35, sn.uMin), uHi = Math.max(p.a * 2.1, sn.uMax, uLo + 0.5);
+  const v0 = p.b / Math.max(p.a, 1e-4);
+  const vLo = Math.min(v0 * 0.45, sn.vMin), vHi = Math.max(v0 * 1.45, sn.vMax, vLo + 0.5);
+  const uSpan = Math.max(0.25, uHi - uLo), vSpan = Math.max(0.25, vHi - vLo);
+  for (let i = 0; i < A; i++) {
+    let idx, pal;
+    if (S.view === 'u') {
+      idx = Math.round(clamp((sn.u[i] - uLo) / uSpan, 0, 1) * 255) * 3; pal = LUT_U;
+    } else if (S.view === 'v') {
+      idx = Math.round(clamp((sn.v[i] - vLo) / vSpan, 0, 1) * 255) * 3; pal = LUT_V;
+    } else {
+      const du = (sn.u[i] - p.a) / Math.max(1, p.a * 0.8);
+      const dv = (sn.v[i] - v0) / Math.max(1, v0 * 0.45);
+      idx = Math.round(clamp(0.5 + 0.45 * (du - dv), 0, 1) * 255) * 3; pal = LUT_D;
+    }
+    dat[4 * i] = pal[idx]; dat[4 * i + 1] = pal[idx + 1]; dat[4 * i + 2] = pal[idx + 2]; dat[4 * i + 3] = 255;
+  }
+  offCtx.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(off, 0, 0, w, w);
+
+  // slice line
+  const sy = ((S.sliceY + 0.5) / L) * w;
+  g.save();
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.8; g.setLineDash([6, 5]);
+  g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke();
+  g.restore();
+
+  // HUD: time & mean
+  const lab = `t = ${sn.t.toFixed(1)}   ⟨u⟩ = ${sn.uMean.toFixed(2)}   contrast Δu = ${(sn.uMax - sn.uMin).toFixed(2)}`;
+  g.font = '500 12.5px Inter, sans-serif';
+  const tw = g.measureText(lab).width;
+  g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, 8, tw + 16, 24);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText(lab, 16, 20);
+
+  // Predicted wavelength scale bar (shown only when a finite-k mode is unstable)
+  const st = dispersionStats(p);
+  if (st.peakRe > 0 && st.peakK > 0) {
+    const lam = (2 * Math.PI) / st.peakK;
+    if (lam < BOX * 0.9) {
+      const bw = clamp((lam / BOX) * w, 18, w * 0.45);
+      const barLab = `Λ* = ${lam.toFixed(2)} (1 wavelength)`;
+      g.font = '500 12px Inter, sans-serif';
+      const blw = Math.max(bw, g.measureText(barLab).width);
+      g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, w - 36, blw + 18, 28);
+      g.fillStyle = '#fff'; g.fillRect(16, w - 16, bw, 3.5);
+      g.fillText(barLab, 16, w - 24);
+    }
+  }
+}
+
+function drawSlice() {
+  const { g, w, h } = setup($('slice')), sn = S.snap;
+  g.clearRect(0, 0, w, h);
+  if (!sn) return;
+  const L = 44, R = w - 14, T = 14, B = h - 26;
+  const v0 = p.b / Math.max(p.a, 1e-4);
+  let yMax = Math.max(p.a * 1.8, v0 * 1.5, 4);
+  for (let i = 0; i < sn.L; i++) yMax = Math.max(yMax, sn.sliceU[i], sn.sliceV[i]);
+  yMax = Math.ceil(yMax * 1.08);
+  const X = i => L + (R - L) * i / (sn.L - 1);
+  const Y = val => B - (B - T) * clamp(val / yMax, 0, 1);
+
+  g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let t = 0; t <= 4; t++) {
+    const val = yMax * t / 4, yy = Y(val);
+    if (t > 0 && t < 4) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke(); }
+    g.fillText(val.toFixed(1), L - 5, yy);
+  }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  g.fillText(`position x along row ${sn.sliceY} (box width W = ${BOX})`, (L + R) / 2, B + 7);
+
+  // steady state lines
+  g.save(); g.setLineDash([3, 4]); g.lineWidth = 1;
+  g.strokeStyle = C.pos; g.globalAlpha = 0.4; g.beginPath(); g.moveTo(L, Y(p.a)); g.lineTo(R, Y(p.a)); g.stroke();
+  g.strokeStyle = C.inh; g.beginPath(); g.moveTo(L, Y(v0)); g.lineTo(R, Y(v0)); g.stroke();
+  g.restore();
+
+  // curves
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  g.strokeStyle = C.inh; g.lineWidth = 2; g.setLineDash([5, 3]);
+  g.beginPath();
+  for (let i = 0; i < sn.L; i++) { const xx = X(i), yy = Y(sn.sliceV[i]); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
+  g.stroke();
+
+  g.setLineDash([]); g.strokeStyle = C.pos; g.lineWidth = 2.2;
+  g.beginPath();
+  for (let i = 0; i < sn.L; i++) { const xx = X(i), yy = Y(sn.sliceU[i]); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
+  g.stroke();
+  g.restore();
+
+  // mini legend
+  g.font = '500 11.5px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
+  g.fillStyle = C.pos; g.fillText('— activator u', R - 86, T + 5);
+  g.fillStyle = C.inh; g.fillText('- - inhibitor v', R - 6, T + 5);
+}
+
+function drawDispersion() {
+  const { g, w, h } = setup($('disp'));
+  g.clearRect(0, 0, w, h);
+  const st = dispersionStats(p);
+  const L = 46, R = w - 12, T = 14, B = h - 30;
+  const kHi = Math.max(3.5, (st.kPlus || st.kStar || 1.5) * 1.65);
+  const pts = [];
+  let yMin = -0.6, yMax = 0.4;
+  for (let i = 0; i <= 140; i++) {
+    const k = kHi * i / 140, e = eigAtK2(p, k * k);
+    pts.push({ k, re: e.re, im: e.im });
+    if (e.re < yMin && k < kHi * 0.75) yMin = e.re;
+    if (e.re > yMax) yMax = e.re;
+  }
+  yMin = Math.max(-4, Math.min(-0.6, yMin * 1.1));
+  yMax = Math.max(0.5, yMax * 1.25);
+  const X = k => L + (R - L) * (k / kHi);
+  const Y = lam => B - (B - T) * ((lam - yMin) / (yMax - yMin));
+
+  g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
+
+  // Shaded unstable band
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  g.fillStyle = C['accent-soft'];
+  g.beginPath();
+  let inPos = false;
+  for (let i = 0; i < pts.length; i++) {
+    const pt = pts[i], xx = X(pt.k), yy = Y(Math.max(0, pt.re));
+    if (pt.re > 0) {
+      if (!inPos) { g.moveTo(xx, Y(0)); inPos = true; }
+      g.lineTo(xx, yy);
+    } else if (inPos) {
+      g.lineTo(xx, Y(0)); g.closePath(); inPos = false;
+    }
+  }
+  if (inPos) { g.lineTo(X(kHi), Y(0)); g.closePath(); }
+  g.fill();
+
+  // Zero line
+  g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke();
+  g.setLineDash([]);
+
+  // Im(lambda) curve if nonzero
+  if (pts.some(pt => pt.im > 0.01)) {
+    g.strokeStyle = C.warn; g.lineWidth = 1.3; g.setLineDash([3, 3]);
+    g.beginPath();
+    let started = false;
+    for (const pt of pts) {
+      if (pt.im <= 0) { started = false; continue; }
+      const xx = X(pt.k), yy = Y(pt.im);
+      if (!started) { g.moveTo(xx, yy); started = true; } else g.lineTo(xx, yy);
+    }
+    g.stroke();
+    g.setLineDash([]);
+  }
+
+  // Re(lambda) curve
+  g.strokeStyle = C.accent; g.lineWidth = 2.2;
+  g.beginPath();
+  pts.forEach((pt, i) => { const xx = X(pt.k), yy = Y(pt.re); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); });
+  g.stroke();
+
+  // Peak marker
+  if (st.peakRe > 0 && st.peakK > 0) {
+    const px = X(st.peakK), py = Y(st.peakRe);
+    g.strokeStyle = C.accent; g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = C.accent; g.beginPath(); g.arc(px, py, 4, 0, 2 * Math.PI); g.fill();
+  }
+  g.restore();
+
+  // Labels
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText('0', L - 5, Y(0));
+  g.fillText(yMax.toFixed(1), L - 5, T + 5);
+  g.fillText(yMin.toFixed(1), L - 5, B - 4);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let i = 0; i <= 3; i++) {
+    const kv = (kHi * i / 3);
+    g.fillText(kv.toFixed(1), X(kv), B + 4);
+  }
+  g.fillText('wavenumber k', (L + R) / 2, B + 17);
+
+  if (st.peakRe > 0 && st.peakK > 0) {
+    g.fillStyle = C.accent; g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '500 11.5px Inter, sans-serif';
+    g.fillText(`k* = ${st.peakK.toFixed(2)} (Λ* = ${(2 * Math.PI / st.peakK).toFixed(2)})`, R - 6, T + 5);
+  } else {
+    g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '500 11.5px Inter, sans-serif';
+    g.fillText(st.e0.re > 0 ? 'oscillatory at k = 0' : 'all modes damped', R - 6, T + 5);
+  }
+}
+
+const PHASE_BOUNDS = { rLo: 0.4, rHi: 24, bLo: 1.0, bHi: 14.0 };
+function phaseCoords(w, h) {
+  const L = 42, R = w - 12, T = 14, B = h - 30;
+  const lr0 = Math.log10(PHASE_BOUNDS.rLo), lr1 = Math.log10(PHASE_BOUNDS.rHi);
+  const X = r => L + (R - L) * (Math.log10(clamp(r, PHASE_BOUNDS.rLo, PHASE_BOUNDS.rHi)) - lr0) / (lr1 - lr0);
+  const Y = b => B - (B - T) * (clamp(b, PHASE_BOUNDS.bLo, PHASE_BOUNDS.bHi) - PHASE_BOUNDS.bLo) / (PHASE_BOUNDS.bHi - PHASE_BOUNDS.bLo);
+  const invX = px => Math.pow(10, lr0 + clamp((px - L) / (R - L), 0, 1) * (lr1 - lr0));
+  const invY = py => PHASE_BOUNDS.bLo + clamp((B - py) / (B - T), 0, 1) * (PHASE_BOUNDS.bHi - PHASE_BOUNDS.bLo);
+  return { L, R, T, B, X, Y, invX, invY };
+}
+function drawPhase() {
+  const { g, w, h } = setup($('phase'));
+  g.clearRect(0, 0, w, h);
+  const { L, R, T, B, X, Y } = phaseCoords(w, h);
+  const bH = 1 + p.a * p.a;
+  const bT = r => Math.pow(1 + p.a * Math.sqrt(1 / r), 2);
+
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  // Shade Turing region: bT(r) < b < min(bH, bHi)
+  g.fillStyle = C['accent-soft'];
+  g.beginPath();
+  let started = false;
+  const pts = [];
+  for (let i = 0; i <= 120; i++) {
+    const r = PHASE_BOUNDS.rLo * Math.pow(PHASE_BOUNDS.rHi / PHASE_BOUNDS.rLo, i / 120);
+    const bt = bT(r);
+    if (bt < bH) pts.push([r, bt]);
+  }
+  if (pts.length > 1) {
+    g.moveTo(X(pts[0][0]), Y(Math.min(bH, PHASE_BOUNDS.bHi)));
+    for (const [r] of pts) g.lineTo(X(r), Y(Math.min(bH, PHASE_BOUNDS.bHi)));
+    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    g.closePath(); g.fill();
+  }
+
+  // Equal diffusion line Dv = Du
+  g.strokeStyle = C.grid; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(X(1), T); g.lineTo(X(1), B); g.stroke();
+
+  // Hopf threshold line
+  if (bH >= PHASE_BOUNDS.bLo && bH <= PHASE_BOUNDS.bHi) {
+    g.strokeStyle = C.warn; g.lineWidth = 1.4; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(L, Y(bH)); g.lineTo(R, Y(bH)); g.stroke();
+    g.setLineDash([]);
+  }
+
+  // Turing curve
+  g.strokeStyle = C.accent; g.lineWidth = 1.8;
+  g.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const r = PHASE_BOUNDS.rLo * Math.pow(PHASE_BOUNDS.rHi / PHASE_BOUNDS.rLo, i / 120);
+    const xx = X(r), yy = Y(bT(r));
+    if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy);
+  }
+  g.stroke();
+
+  // Region labels
+  g.font = '500 11px Inter, sans-serif';
+  g.fillStyle = C.accent; g.textAlign = 'right'; g.textBaseline = 'middle';
+  if (bH > 4.2) g.fillText('Turing', R - 8, Y(Math.min(bH - 0.8, (bT(12) + Math.min(bH, PHASE_BOUNDS.bHi)) / 2)));
+  g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText('uniform', L + 8, B - 6);
+  if (bH < PHASE_BOUNDS.bHi - 1.2) {
+    g.fillStyle = C.warn; g.textBaseline = 'top';
+    g.fillText('Hopf / waves', L + 8, T + 6);
+  }
+  g.restore();
+
+  g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
+
+  // Axes ticks
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (const rv of [1, 2, 5, 10, 20]) {
+    g.fillText(String(rv), X(rv), B + 4);
+  }
+  g.fillText('diffusion ratio Dᵥ / Dᵤ', (L + R) / 2, B + 17);
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const bv of [2, 6, 10, 14]) {
+    g.fillText(String(bv), L - 5, Y(bv));
+  }
+  g.save(); g.translate(12, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('feedback b', 0, 0); g.restore();
+
+  // Current parameter dot
+  const ratio = p.Dv / Math.max(p.Du, 1e-6);
+  const cx = X(ratio), cy = Y(p.b);
+  g.fillStyle = C.ink; g.strokeStyle = C.bg; g.lineWidth = 2.2;
+  g.beginPath(); g.arc(cx, cy, 5.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+}
+
+function drawReadout() {
+  const st = dispersionStats(p), sn = S.snap;
+  const v0 = p.b / Math.max(p.a, 1e-4);
+  const rows = [
+    ['steady state (u*, v*)', `(${p.a.toFixed(2)}, ${v0.toFixed(2)})`],
+    ['diffusion ratio Dᵥ / Dᵤ', `${st.ratio.toFixed(2)}×`],
+    ['Turing threshold b_T', `${st.bT.toFixed(2)}`],
+    ['Hopf threshold b_H = 1 + a²', `${st.bH.toFixed(2)}`],
+    ['peak growth max Re λ(k)', `${st.peakRe.toFixed(3)}`],
+    ['selected wavelength Λ*', st.peakRe > 0 && st.peakK > 0 ? `${(2 * Math.PI / st.peakK).toFixed(2)} (box ${BOX})` : 'none'],
+    ['activator range (min – max)', sn ? `${sn.uMin.toFixed(2)} – ${sn.uMax.toFixed(2)}` : '—'],
+    ['time t', sn ? `${sn.t.toFixed(1)}${S.running ? '' : ' (paused)'}` : '—'],
+  ];
+  $('read').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+  let msg;
+  if (st.bT >= st.bH) {
+    msg = `Diffusion asymmetry is too weak (Dᵥ / Dᵤ = ${st.ratio.toFixed(2)}): b_T (${st.bT.toFixed(2)}) sits above b_H (${st.bH.toFixed(2)}), so stationary Turing patterns cannot exist here. Increase Dᵥ / Dᵤ.`;
+  } else if (p.b <= st.bT) {
+    msg = `Below the Turing threshold (b ≤ ${st.bT.toFixed(2)}). All spatial modes have Re λ(k) ≤ 0, so perturbations decay back to the uniform state (u*, v*).`;
+  } else if (p.b < st.bH) {
+    msg = `Inside the Turing window (${st.bT.toFixed(2)} < b < ${st.bH.toFixed(2)}): the uniform mode k = 0 is stable (Re λ(0) = ${st.e0.re.toFixed(2)}), while modes around k* = ${st.peakK.toFixed(2)} grow into stationary patterns of wavelength Λ* ≈ ${(2 * Math.PI / st.peakK).toFixed(2)}.`;
+  } else {
+    msg = `Above the Hopf threshold (b > ${st.bH.toFixed(2)}): even the uniform state k = 0 oscillates (Re λ(0) = +${st.e0.re.toFixed(2)}). Spatial Turing modes compete with time-periodic waves.`;
+  }
+  $('state').textContent = msg;
+}
+
+function updateLegend() {
+  const v0 = p.b / Math.max(p.a, 1e-4);
+  $('viewLegend').innerHTML =
+    S.view === 'u' ? `<span><i class="cbar" style="background:${cssGrad(PAL_U)}"></i>activator u (low → high around u* = ${p.a.toFixed(2)})</span><span>Click/drag to paint; dashed line shows slice</span>`
+    : S.view === 'v' ? `<span><i class="cbar" style="background:${cssGrad(PAL_V)}"></i>inhibitor v (low → high around v* = ${v0.toFixed(2)})</span><span>Click/drag to paint; dashed line shows slice</span>`
+    : `<span><i class="cbar" style="background:${cssGrad(PAL_DIFF)}"></i>inhibitor-rich (−) to activator-rich (+)</span><span>Click/drag to paint; dashed line shows slice</span>`;
+}
+
+function drawLive() { drawField(); drawSlice(); drawDispersion(); drawPhase(); drawReadout(); }
+
+// ------------------------------------------------------------ controls
+const SLIDERS = [
+  { g: 'gReact', k: 'a', label: 'Precursor supply a', min: 0.8, max: 4.5, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'b', label: 'Feedback rate b', min: 1.0, max: 14.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'noise', label: 'Thermal noise η', min: 0, max: 0.08, step: 0.002, fmt: v => v.toFixed(3) },
+  { g: 'gDiff', k: 'Du', label: 'Activator diffusion D_u', min: 0.2, max: 6.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gDiff', k: 'Dv', label: 'Inhibitor diffusion D_v', min: 0.2, max: 24.0, step: 0.1, fmt: v => v.toFixed(1) },
+  { g: 'gSim', k: 'speed', label: 'Simulation speed', min: 0.25, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) + '×', isSim: true },
+];
+const sub = s => s.replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
+const inputs = {};
+for (const s of SLIDERS) {
+  const lab = document.createElement('label'); lab.className = 'ctl';
+  lab.innerHTML = `<span class="row"><span>${sub(s.label)}</span><output></output></span><input type="range" min="${s.min}" max="${s.max}" step="${s.step}">`;
+  const inp = lab.querySelector('input');
+  inp.setAttribute('aria-label', s.label.replace(/_/g, ' '));
+  inp.addEventListener('input', () => {
+    if (s.isSim) S.speed = +inp.value; else p[s.k] = +inp.value;
+    inputs[s.k].out.textContent = s.fmt(s.isSim ? S.speed : p[s.k]);
+    send('params'); updateLegend(); drawDispersion(); drawPhase(); drawReadout();
+  });
+  const fs = $(s.g);
+  if (s.g === 'gSim') fs.insertBefore(lab, fs.querySelector('label.ctl'));
+  else fs.insertBefore(lab, fs.querySelector('.btns'));
+  inputs[s.k] = { s, inp, out: lab.querySelector('output') };
+}
+function syncInputs() {
+  for (const k in inputs) {
+    const { s, inp, out } = inputs[k];
+    const val = s.isSim ? S.speed : p[k];
+    inp.value = val; out.textContent = s.fmt(val);
+  }
+  $('selL').value = S.L;
+  const dx = BOX / S.L;
+  $('gridNote').textContent = `Box width W = ${BOX}, grid spacing Δx = ${dx.toFixed(3)} (${S.L} × ${S.L} cells).`;
+}
+
+const PRESETS = [
+  ['Hexagonal spots', { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Stripes & labyrinths', { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Honeycomb', { a: 3.0, b: 9.0, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Turing–Hopf waves', { a: 3.0, b: 10.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Uniform (below threshold)', { a: 3.0, b: 3.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+];
+for (const [name, vals] of PRESETS) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+  b.addEventListener('click', () => {
+    Object.assign(p, vals);
+    syncInputs(); updateLegend();
+    send('reset', { noiseAmp: 0.08 });
+    request(true);
+  });
+  $('presets').appendChild(b);
+}
+
+$('equalD').addEventListener('click', () => {
+  p.Dv = p.Du;
+  syncInputs(); updateLegend(); send('params'); drawDispersion(); drawPhase(); drawReadout();
+});
+$('play').addEventListener('click', () => {
+  S.running = !S.running;
+  $('play').textContent = S.running ? 'Pause' : 'Play';
+  send('run', { running: S.running });
+  drawReadout();
+});
+$('reseed').addEventListener('click', () => { send('reset', { noiseAmp: 0.25 }); request(true); });
+$('uniform').addEventListener('click', () => { send('reset', { noiseAmp: 0 }); request(true); });
+$('selL').addEventListener('change', () => {
+  S.L = +$('selL').value; S.sliceY = S.L >> 1; syncInputs(); send('setup', { noiseAmp: 0.08 }); request(true);
+});
+
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  S.view = b.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  updateLegend(); drawField();
+}));
+document.querySelectorAll('[data-brush]').forEach(b => b.addEventListener('click', () => {
+  S.brush = b.dataset.brush;
+  document.querySelectorAll('[data-brush]').forEach(o => o.setAttribute('aria-pressed', o === b));
+}));
+
+// Canvas paint / slice pointer interaction
+let fieldDrag = false;
+function handleFieldPointer(e) {
+  const r = $('field').getBoundingClientRect();
+  const gx = clamp(Math.floor(((e.clientX - r.left) / r.width) * S.L), 0, S.L - 1);
+  const gy = clamp(Math.floor(((e.clientY - r.top) / r.height) * S.L), 0, S.L - 1);
+  if (S.brush === 'slice') {
+    S.sliceY = gy;
+    request(true);
+  } else {
+    const erase = S.brush === 'sub' || e.shiftKey;
+    const mag = Math.max(0.6, p.a * 0.45);
+    send('paint', { gx, gy, rad: Math.max(3, Math.round(S.L * 0.04)), du: erase ? -mag : mag, dv: 0 });
+    S.sliceY = gy;
+    request(true);
+  }
+}
+$('field').addEventListener('pointerdown', e => { fieldDrag = true; $('field').setPointerCapture(e.pointerId); handleFieldPointer(e); });
+$('field').addEventListener('pointermove', e => { if (fieldDrag) handleFieldPointer(e); });
+['pointerup', 'pointercancel'].forEach(ev => $('field').addEventListener(ev, () => { fieldDrag = false; }));
+
+// Drag dot directly on the phase diagram
+let phaseDrag = false;
+function handlePhasePointer(e) {
+  const cv = $('phase'), r = cv.getBoundingClientRect();
+  const { invX, invY } = phaseCoords(r.width, r.height);
+  const ratio = invX(e.clientX - r.left);
+  p.b = Math.round(invY(e.clientY - r.top) * 20) / 20;
+  p.Dv = Math.round(clamp(ratio * p.Du, 0.2, 24.0) * 10) / 10;
+  syncInputs(); updateLegend(); send('params'); drawDispersion(); drawPhase(); drawReadout();
+}
+$('phase').addEventListener('pointerdown', e => { phaseDrag = true; $('phase').setPointerCapture(e.pointerId); handlePhasePointer(e); });
+$('phase').addEventListener('pointermove', e => { if (phaseDrag) handlePhasePointer(e); });
+['pointerup', 'pointercancel'].forEach(ev => $('phase').addEventListener(ev, () => { phaseDrag = false; }));
+
+window.addEventListener('resize', drawLive);
+syncInputs(); updateLegend();
+send('setup', { noiseAmp: 0.08 });
+request(true);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
