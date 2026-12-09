@@ -133,8 +133,10 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .group + p.groupnote { color: var(--muted); margin: -10px 0 20px; font-size: 15.5px; }
 .group.cs { margin-top: 48px; }
 .card.wide { flex-direction: row; margin-bottom: 0; }
-.card.wide svg { width: 46%; flex: none; }
-@media (max-width: 760px) { .card.wide { flex-direction: column; } .card.wide svg { width: 100%; } }
+.card.wide svg, .card.wide > img { width: 46%; flex: none; }
+.card.wide > img { display: block; height: auto; aspect-ratio: 400 / 190; object-fit: cover; align-self: center; }
+.card.wide + .card.wide, .cards + .card.wide { margin-top: 22px; }
+@media (max-width: 760px) { .card.wide { flex-direction: column; } .card.wide svg, .card.wide > img { width: 100%; } }
 
 /* CV grid */
 .cv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 44px; }
@@ -387,6 +389,14 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
         <div class="body">
           <h3>Charges in a ferroelectric capacitor</h3>
           <p>A one-dimensional metal / dielectric / ferroelectric / dielectric / metal stack under a voltage. Drag the voltage, the layer thicknesses, the permittivities or the Landau coefficients and watch the free charge on the electrodes, the bound charge on the ferroelectric, the field strength in every layer and the polarization respond, with the equations behind them.</p>
+          <span class="go">Open the demo →</span>
+        </div>
+      </a>
+    <a class="card wide" href="liquid-crystal/">
+        <img src="assets/lc-texture.jpg" width="800" height="380" loading="lazy" alt="Simulated view of a liquid crystal between crossed polarizers: dark four-armed brushes meeting at topological defects.">
+        <div class="body">
+          <h3>Topological defects in a liquid crystal</h3>
+          <p>The three-dimensional director simulation from my liquid crystal work, running live. Ramp a voltage past threshold and watch the molecules tip over, choose their direction region by region and leave defects behind, seen between crossed polarizers. Change the ramp speed and the material, and build up the Kibble–Zurek scaling and the energy dissipated per cycle run by run.</p>
           <span class="go">Open the demo →</span>
         </div>
       </a>

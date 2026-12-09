@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defects in a Liquid Crystal</title>
+<meta name="description" content="Live 3D simulation of a nematic liquid crystal cell under a voltage ramp: molecules tip over past threshold, choose their tilt direction locally and leave topological defects, seen between crossed polarizers. Explore Kibble–Zurek scaling and the energy dissipated per cycle.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111'/%3E%3Cpath d='M32 32 6 10h52zM32 32 6 54h52z' fill='%23eee'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d0433a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc;
+  --pos: #d0433a; --neg: #2766c9; --rod: #2f6fd6; --metal: #c8c8c2; --grid: #e6e7ec; --warn: #b5560c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050;
+    --pos: #ff7a6e; --neg: #75a7ff; --rod: #7fb0ff; --metal: #4a4c58; --grid: #23253a; --warn: #f0a050; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); }
+h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
+h3 { font-size: 19px; margin-bottom: 8px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
+.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
+.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
+header.intro { padding: 30px 0 18px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; color: var(--ink); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px 10px; }
+.panel + .panel { margin-top: 16px; }
+.panel h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .01em; margin: 0 0 6px; color: var(--ink); }
+.panel .sub { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
+.phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.phead h3 { margin: 0; }
+canvas { display: block; width: 100%; touch-action: none; }
+#pom { max-width: 720px; margin: 0 auto; border-radius: 6px; cursor: crosshair; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.sq { width: 10px; height: 10px; display: inline-block; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.cbar { width: 110px; height: 10px; border-radius: 3px; display: inline-block; }
+.read { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 14px; margin: 0; }
+.read dt { color: var(--muted); }
+.read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.state { font-size: 14px; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--zone); }
+.kz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.kz figure { margin: 0; }
+.kz figcaption { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 0; }
+legend { font-family: Spectral, Georgia, serif; font-size: 19px; padding: 0 6px; }
+.ctl { display: block; margin: 9px 0 2px; font-size: 14px; }
+.ctl .row { display: flex; justify-content: space-between; gap: 10px; }
+.ctl output { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.ctl select { font: 14px Inter, sans-serif; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button { font: 500 14px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--zone); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+@media (prefers-color-scheme: dark) { button.primary { color: #0d0e18; } }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 5px 10px; font-size: 13px; }
+.seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
+.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
+.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
+.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink) !important; margin: 6px 0; line-height: 1.5; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 2px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+.cols ul { padding-left: 20px; margin: 0; }
+.cols li { margin-bottom: 8px; }
+footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .kz { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
+
+<main class="wrap">
+<header class="intro">
+  <h1>Topological defects in a liquid crystal</h1>
+  <p class="lede">A 5 µm film of nematic liquid crystal between two electrodes, its rod-like molecules standing upright. Ramp the voltage past threshold and they must tip over, but each region picks its own direction. Where those choices clash, the tilt direction winds around a point: a topological defect. This is the three-dimensional director simulation from our liquid crystal study, running live in your browser.</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <div class="phead">
+        <h3>Looking down through the cell</h3>
+        <div class="seg" role="group" aria-label="What to show">
+          <button type="button" data-view="pom" aria-pressed="true">Crossed polarizers</button><button type="button" data-view="phi" aria-pressed="false">Tilt direction φ</button><button type="button" data-view="theta" aria-pressed="false">Tilt angle θ</button>
+        </div>
+      </div>
+      <canvas id="pom" height="600" aria-label="Simulated view of the liquid crystal cell from above. Click to choose where the side view below is taken."></canvas>
+      <div class="legend" id="viewLegend"></div>
+    </div>
+    <div class="panel">
+      <h3>Side view through the cell</h3>
+      <p class="sub">The molecules along the short line marked on the image above, drawn to scale; fainter, shorter rods point out of the page. Click or drag on the image to move the line.</p>
+      <canvas id="side" height="210" aria-label="Cross-section of the cell showing the molecules between the two electrodes."></canvas>
+    </div>
+    <div class="panel">
+      <h3>Kibble–Zurek: what each run leaves behind</h3>
+      <p class="sub">Every finished run adds a point. Faster ramps freeze in more defects. <span id="kzNote"></span></p>
+      <div class="kz">
+        <figure><canvas id="kzRho" height="220" aria-label="Defect density at freeze-out versus rise time, log-log."></canvas><figcaption>Peak defect density vs rise time τ<sub>Q</sub>. Dashed: mean-field slope −½.</figcaption></figure>
+        <figure><canvas id="kzW" height="220" aria-label="Energy dissipated per cycle versus rise time, log-log."></canvas><figcaption>Energy dissipated per cycle vs rise time τ<sub>Q</sub>.</figcaption></figure>
+      </div>
+      <div class="btns"><button type="button" id="sweep">Sweep six rise times</button><button type="button" id="clearKz">Clear runs</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h3>Voltage ramp and defects</h3>
+      <canvas id="prot" height="250" aria-label="Applied voltage versus time with the threshold voltage, and the number of defects versus time."></canvas>
+    </div>
+    <div class="panel">
+      <h3>Free energy of the tilt</h3>
+      <p class="sub">A cut through the energy of a uniform tilt at this voltage. The ball is the present mid-plane tilt.</p>
+      <canvas id="land" height="210" aria-label="Free energy versus mid-plane tilt angle at the present voltage."></canvas>
+    </div>
+    <div class="panel">
+      <h3>Numbers now</h3>
+      <dl class="read" id="read"></dl>
+      <p class="state" id="state"></p>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <fieldset id="gRamp"><legend>Voltage ramp</legend>
+    <div class="btns"><button type="button" class="primary" id="play">Pause</button><button type="button" id="restart">Restart</button></div>
+    <label class="check"><input type="checkbox" id="repeat" checked> Start a new run when one finishes</label>
+  </fieldset>
+  <fieldset id="gLC"><legend>Liquid crystal</legend>
+    <div class="btns" id="presets"></div>
+  </fieldset>
+  <fieldset id="gCell"><legend>Cell and grid</legend>
+    <label class="ctl"><span class="row"><span>Grid (cells across)</span><select id="selL"><option>96</option><option selected>128</option><option>160</option><option>192</option></select></span></label>
+    <label class="ctl"><span class="row"><span>Layers through the cell</span><select id="selZ"><option>6</option><option selected>8</option><option>10</option></select></span></label>
+    <label class="ctl"><span class="row"><span>Lateral cell size</span><select id="selA"><option value="1">= layer spacing (as in the original)</option><option value="2" selected>2 × layer spacing (faster)</option></select></span></label>
+    <p class="note" id="gridNote"></p>
+  </fieldset>
+</div>
+
+<section class="text">
+  <h2>Essential equations</h2>
+  <div class="eqs">
+    <div class="eq">
+      <h3>Free energy of the director</h3>
+      <p class="m"><i>F</i> = ∫ [ <span class="frac"><span><i>K</i></span><span>2</span></span> (∇<b>n</b>)<sup>2</sup> − <span class="frac"><span>ε<sub>0</sub>Δε</span><span>2</span></span> (<b>n</b>·<b>E</b>)<sup>2</sup> ] d<i>V</i>, &nbsp; <b>E</b> = <span class="frac"><span><i>V</i></span><span><i>d</i></span></span> <b>ẑ</b></p>
+      <p>The director <b>n</b> is the local average direction of the molecules, a unit vector. Bending it costs elastic energy (one Frank constant K). Δε = ε<sub>∥</sub> − ε<sub>⊥</sub> &lt; 0, so the field lowers the energy when <b>n</b> lies <i>across</i> it. The surfaces hold <b>n</b> = <b>ẑ</b> (strong homeotropic anchoring).</p>
+    </div>
+    <div class="eq">
+      <h3>Relaxational dynamics with thermal noise</h3>
+      <p class="m">γ<sub>1</sub> <span class="frac"><span>∂<b>n</b></span><span>∂<i>t</i></span></span> = −(1 − <b>nn</b>)·<span class="frac"><span>δ<i>F</i></span><span>δ<b>n</b></span></span> + <b>ξ</b>, &nbsp; ⟨ξ<sub>i</sub>ξ<sub>j</sub>⟩ = 2γ<sub>1</sub><i>k</i><sub>B</sub><i>T</i> δ<sub>ij</sub> δ(<b>r</b>−<b>r</b>′) δ(<i>t</i>−<i>t</i>′)</p>
+      <p>The molecules slide downhill in energy against the rotational viscosity γ<sub>1</sub>, kicked by thermal noise; the projection keeps |<b>n</b>| = 1. Solved by explicit Euler steps on a periodic grid, with Δt = γ<sub>1</sub>Δx<sup>2</sup>/(10<i>K</i>) on an equally spaced grid, as in the original Python code (the same stability margin is kept on a coarser lateral grid).</p>
+    </div>
+    <div class="eq">
+      <h3>Threshold and the Mexican hat</h3>
+      <p class="m"><i>V</i><sub>th</sub> = π <span style="display:inline-block">√<span style="border-top:1px solid currentColor;padding:0 2px"><i>K</i> / ε<sub>0</sub>|Δε|</span></span> &nbsp;&nbsp; <i>f</i>(<b>η</b>) ≈ <i>a</i>(<i>V</i>) |<b>η</b>|<sup>2</sup> + <i>b</i> |<b>η</b>|<sup>4</sup>, &nbsp; <i>a</i> ∝ <i>V</i><sub>th</sub><sup>2</sup> − <i>V</i><sup>2</sup></p>
+      <p>With the tilt <b>η</b> = sin θ (cos φ, sin φ), the upright state is the only minimum below threshold. Above it, the minimum becomes a ring: every tilt direction φ costs the same, so each region chooses at random. Closed loops around which φ turns by ±2π cannot unwind: these are the ±1 defects. On the coarse grid the threshold is a little higher than the continuum value; the readout shows both.</p>
+    </div>
+    <div class="eq">
+      <h3>What the camera sees</h3>
+      <p class="m"><i>n</i><sub>eff</sub>(θ) = <span class="frac"><span><i>n</i><sub>o</sub><i>n</i><sub>e</sub></span><span>√(<i>n</i><sub>e</sub><sup>2</sup>cos<sup>2</sup>θ + <i>n</i><sub>o</sub><sup>2</sup>sin<sup>2</sup>θ)</span></span>, &nbsp; δ = <span class="frac"><span>2π</span><span>λ</span></span>(<i>n</i><sub>eff</sub> − <i>n</i><sub>o</sub>) Δ<i>z</i></p>
+      <p>Each layer is a wave plate with its slow axis along φ and retardance δ. Light polarized along x passes through all layers (Jones matrices) and only the y component gets through the analyzer, I = |E<sub>y</sub>|<sup>2</sup>. Upright molecules (θ = 0) and directions φ along either polarizer stay dark, so every ±1 defect wears four dark brushes.</p>
+    </div>
+    <div class="eq">
+      <h3>Kibble–Zurek scaling</h3>
+      <p class="m"><i>ρ</i><sub>defect</sub> ∝ τ<sub>Q</sub><sup>−2ν/(1+<i>zν</i>)</sup> = τ<sub>Q</sub><sup>−1/2</sup> &nbsp;(mean field: ν = ½, <i>z</i> = 2)</p>
+      <p>Close to threshold the system responds ever more slowly. Ramped over τ<sub>Q</sub>, it falls out of equilibrium and the domain size freezes at a scale set by how fast the threshold was crossed. Slower ramps give bigger domains and fewer defects.</p>
+    </div>
+    <div class="eq">
+      <h3>Work and dissipation</h3>
+      <p class="m"><i>W</i> = ∮ <span class="frac"><span>∂<i>F</i></span><span>∂<i>E</i></span></span> d<i>E</i> = ∮ −ε<sub>0</sub>Δε <i>E</i> d<i>E</i> ∫ <i>n<sub>z</sub></i><sup>2</sup> d<i>V</i> &nbsp;=&nbsp; <i>Q</i><sub>dissipated</sub></p>
+      <p>Over a full cycle the liquid crystal returns to where it started, so all the work the field does on it ends up as heat. The molecules lag behind the field, tilting late on the way up and standing up late on the way down; that lag is the dissipation. Shown per unit electrode area.</p>
+    </div>
+  </div>
+</section>
+
+<section class="text">
+  <h2>Things to try</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Watch one run.</b> Below threshold the cell is black. Just above it, the picture fills with fine grainy structure as fluctuations grow, then sharpens into a texture of dark brushes meeting at defects, which pair up and annihilate as the voltage is held.</li>
+      <li><b>Switch to tilt direction φ.</b> Every defect is a point where all colours meet. Going around it, the colours turn once forwards (+1) or once backwards (−1).</li>
+      <li><b>Sweep six rise times.</b> The defect density falls roughly as τ<sub>Q</sub><sup>−1/2</sup>. Very slow ramps leave so few defects that a small box runs out of statistics: a bigger grid helps.</li>
+    </ul>
+    <ul>
+      <li><b>Peak voltage below threshold.</b> Nothing happens: the energy has a single minimum and the molecules stay upright.</li>
+      <li><b>Make Δε positive</b> (ε<sub>∥</sub> &gt; ε<sub>⊥</sub>). The field now pulls the molecules along z, where they already are. That is why the experiment uses a negative-Δε material.</li>
+      <li><b>Temperature to zero.</b> Without noise nothing seeds the instability, and the cell stays upright well past threshold until rounding error finally tips it.</li>
+    </ul>
+  </div>
+  <p style="color:var(--muted);font-size:14.5px;margin-top:14px">Simplifications, kept from the original model: one elastic constant; a uniform field V/d (the field is not recomputed as the molecules turn); strong anchoring at both plates; no flow. The original Python simulation ran on a 160 × 160 × 8 grid with equal spacing in every direction. This page uses the same equations, parameters and time-step rule; by default the lateral grid is twice as coarse as the vertical one so that a full ramp takes seconds rather than minutes. Pick “= layer spacing” under Cell and grid for the original discretization. The default material is MBBA-like.</p>
+</section>
+<footer><a href="../">← Yuejun Shen</a></footer>
+</main>
+
+<script id="core">
+// Shared by the page and the simulation worker.
+const LCcore = (() => {
+  const EPS0 = 8.8541878128e-12, KB = 1.380649e-23, REST = 1;
+  function geom(p, grid) {
+    const d = p.d * 1e-6, dz = d / grid.LZ, dxy = dz * grid.ax, K = p.K * 1e-12, Gam = 1 / p.g1, de = p.epar - p.eper;
+    const Emax = Math.max(p.Vmax, 0.01) / d;
+    let dt = 1.2 / (K * Gam * (8 / (dxy * dxy) + 4 / (dz * dz)));          // = dx²/(10KΓ) on an isotropic grid, as in the Python code
+    const fieldRate = Gam * EPS0 * Math.abs(de) * Emax * Emax;
+    if (fieldRate * dt > 0.3) dt = 0.3 / fieldRate;
+    const lmin = (2 / (dz * dz)) * (1 - Math.cos(Math.PI / (grid.LZ - 1)));    // lowest bend mode between the two fixed layers
+    const Vth = de < 0 ? d * Math.sqrt(K * lmin / (EPS0 * -de)) : Infinity;
+    const VthC = de < 0 ? Math.PI * Math.sqrt(K / (EPS0 * -de)) : Infinity;
+    return { d, dz, dxy, K, Gam, de, dt, Vth, VthC };
+  }
+  const total = p => p.tq + p.hold + p.fall + REST;
+  function Vof(p, t) {
+    if (t <= p.tq) return p.Vmax * t / p.tq;
+    if (t <= p.tq + p.hold) return p.Vmax;
+    if (t <= p.tq + p.hold + p.fall) return p.fall > 0 ? p.Vmax * (1 - (t - p.tq - p.hold) / p.fall) : 0;
+    return 0;
+  }
+  return { EPS0, KB, REST, geom, total, Vof };
+})();
+</script>
+<script id="worker" type="text/plain">
+// Simulation worker: Langevin dynamics of the director on an L × L × LZ grid, plus optics and defect analysis for snapshots.
+const { EPS0, KB, geom, total, Vof } = LCcore;
+let p = null, grid = null, gen = 0, A = 0, N = 0, running = true, finished = false;
+let nx, ny, nz, bx, by, bz, xm, xp, t = 0, W = 0, Eold = 0, maxRho = 0, msPerStep = 3, pending = null;
+const G = new Float32Array(1 << 20);
+for (let i = 0; i < G.length; i += 2) { const r = Math.sqrt(-2 * Math.log(1 - Math.random())), a = 2 * Math.PI * Math.random(); G[i] = r * Math.cos(a); G[i + 1] = r * Math.sin(a); }
+
+function alloc() {
+  const { L, LZ } = grid; A = L * L; N = A * LZ;
+  nx = new Float32Array(N); ny = new Float32Array(N); nz = new Float32Array(N);
+  bx = new Float32Array(N); by = new Float32Array(N); bz = new Float32Array(N);
+  xm = new Int32Array(L); xp = new Int32Array(L);
+  for (let x = 0; x < L; x++) { xm[x] = (x + L - 1) % L; xp[x] = (x + 1) % L; }
+}
+function init() {   // upright director with a tiny random planar component; plates fixed along z
+  const LZ = grid.LZ;
+  for (let z = 0; z < LZ; z++) for (let j = 0; j < A; j++) {
+    const i = z * A + j;
+    if (z === 0 || z === LZ - 1) { nx[i] = ny[i] = bx[i] = by[i] = 0; nz[i] = bz[i] = 1; continue; }
+    const a = 1e-4 * G[(Math.random() * G.length) | 0], b = 1e-4 * G[(Math.random() * G.length) | 0], r = 1 / Math.sqrt(1 + a * a + b * b);
+    nx[i] = a * r; ny[i] = b * r; nz[i] = r;
+  }
+  t = 0; W = 0; Eold = 0; maxRho = 0; finished = false;
+}
+function stepMany(nsteps) {
+  const g = geom(p, grid), L = grid.L, LZ = grid.LZ, AA = A, xmL = xm, xpL = xp, GL = G, M = G.length - 1;
+  const cxy = g.K * g.Gam * g.dt / (g.dxy * g.dxy), cz = g.K * g.Gam * g.dt / (g.dz * g.dz);
+  const sig = Math.sqrt(2 * KB * p.T * g.Gam * g.dt / (g.dxy * g.dxy * g.dz));
+  const Tt = total(p);
+  let ax = nx, ay = ny, az = nz, cx = bx, cy = by, czz = bz;
+  let s = 0;
+  for (; s < nsteps && t < Tt; s++) {
+    const t1 = t + g.dt, E = Vof(p, t1) / g.d, fe = g.Gam * g.dt * EPS0 * g.de * E * E;
+    const off0 = (Math.random() * M) | 0;
+    let sumz2 = 2 * AA;
+    for (let z = 1; z < LZ - 1; z++) {
+      const zb = z * AA;
+      for (let y = 0; y < L; y++) {
+        const r = zb + y * L, rm = zb + ((y + L - 1) % L) * L, rp = zb + ((y + 1) % L) * L;
+        for (let x = 0; x < L; x++) {
+          const i = r + x, a = ax[i], b = ay[i], c = az[i];
+          const il = r + xmL[x], ir = r + xpL[x], id = rm + x, iu = rp + x, ib = i - AA, it = i + AA;
+          let hx = cxy * (ax[il] + ax[ir] + ax[id] + ax[iu] - 4 * a) + cz * (ax[ib] + ax[it] - 2 * a);
+          let hy = cxy * (ay[il] + ay[ir] + ay[id] + ay[iu] - 4 * b) + cz * (ay[ib] + ay[it] - 2 * b);
+          let hz = cxy * (az[il] + az[ir] + az[id] + az[iu] - 4 * c) + cz * (az[ib] + az[it] - 2 * c) + fe * c;
+          const k = (off0 + 3 * i) & M;
+          hx += sig * GL[k]; hy += sig * GL[(k + 1) & M]; hz += sig * GL[(k + 2) & M];
+          const dd = hx * a + hy * b + hz * c;                       // keep the update perpendicular to n
+          const u = a + hx - dd * a, v = b + hy - dd * b, w = c + hz - dd * c, q = 1 / Math.sqrt(u * u + v * v + w * w);
+          const wq = w * q;
+          cx[i] = u * q; cy[i] = v * q; czz[i] = wq; sumz2 += wq * wq;
+        }
+      }
+    }
+    let tmp = ax; ax = cx; cx = tmp; tmp = ay; ay = cy; cy = tmp; tmp = az; az = czz; czz = tmp;
+    W += -EPS0 * g.de * E * (E - Eold) * sumz2 * g.dz / AA;   // work on the LC, J per m² of electrode
+    Eold = E; t = t1;
+  }
+  nx = ax; ny = ay; nz = az; bx = cx; by = cy; bz = czz;
+  return s;
+}
+function snapshot(sideY) {
+  const g = geom(p, grid), L = grid.L, LZ = grid.LZ;
+  const zA = LZ % 2 === 0 ? LZ / 2 - 1 : (LZ - 1) / 2, zB = LZ % 2 === 0 ? zA + 1 : zA;
+  const phi = new Float32Array(A), sinT = new Float32Array(A), inten = new Float32Array(A);
+  let sumS = 0;
+  for (let j = 0; j < A; j++) {    // mid-plane director
+    const a = nx[zA * A + j] + nx[zB * A + j], b = ny[zA * A + j] + ny[zB * A + j], c = nz[zA * A + j] + nz[zB * A + j];
+    const r = 1 / Math.sqrt(a * a + b * b + c * c), st = Math.sqrt(a * a + b * b) * r;
+    sinT[j] = st; phi[j] = Math.atan2(b, a); sumS += st;
+  }
+  const meanSin = sumS / A;
+  // crossed polarizers: x-polarized light through every layer (Jones matrices), analyzer along y
+  const k0dz = 2 * Math.PI / (p.lam * 1e-9) * g.dz, no = p.no, ne = p.ne, no2 = no * no, ne2 = ne * ne;
+  let sumI = 0;
+  for (let j = 0; j < A; j++) {
+    let exr = 1, exi = 0, eyr = 0, eyi = 0;
+    for (let z = 1; z < LZ - 1; z++) {
+      const i = z * A + j, a = nx[i], b = ny[i], c = nz[i], r2 = a * a + b * b;
+      if (r2 < 1e-12) continue;
+      const rr = 1 / Math.sqrt(r2), cs = a * rr, sn = b * rr;
+      const neff = no * ne / Math.sqrt(ne2 * c * c + no2 * r2), del = k0dz * (neff - no);
+      const ec = Math.cos(del), es = Math.sin(del);
+      const j00r = cs * cs + sn * sn * ec, j00i = sn * sn * es, j01r = cs * sn * (1 - ec), j01i = -cs * sn * es, j11r = sn * sn + cs * cs * ec, j11i = cs * cs * es;
+      const nxr = j00r * exr - j00i * exi + j01r * eyr - j01i * eyi, nxi = j00r * exi + j00i * exr + j01r * eyi + j01i * eyr;
+      const nyr = j01r * exr - j01i * exi + j11r * eyr - j11i * eyi, nyi = j01r * exi + j01i * exr + j11r * eyi + j11i * eyr;
+      exr = nxr; exi = nxi; eyr = nyr; eyi = nyi;
+    }
+    const I = eyr * eyr + eyi * eyi; inten[j] = I; sumI += I;
+  }
+  // defects: winding of the mid-plane tilt direction around each plaquette (only once the tilt has developed)
+  const valid = meanSin > 0.3, list = [];
+  let np = 0, nm = 0;
+  if (valid) {
+    const TP = 2 * Math.PI, w = d => d > Math.PI ? d - TP : d < -Math.PI ? d + TP : d;
+    for (let y = 0; y < L; y++) {
+      const y1 = (y + 1) % L;
+      for (let x = 0; x < L; x++) {
+        const x1 = xp[x], p00 = phi[y * L + x], p10 = phi[y * L + x1], p11 = phi[y1 * L + x1], p01 = phi[y1 * L + x];
+        const s = w(p10 - p00) + w(p11 - p10) + w(p01 - p11) + w(p00 - p01);
+        if (s > 3) { list.push(x + 1, y + 1, 1); np++; } else if (s < -3) { list.push(x + 1, y + 1, -1); nm++; }
+      }
+    }
+  }
+  const areaMM2 = (L * g.dxy * 1e3) ** 2, rho = valid ? (np + nm) / areaMM2 : null;
+  if (valid) maxRho = Math.max(maxRho, rho);
+  const y = Math.min(L - 1, Math.max(0, sideY | 0)), sideNx = new Float32Array(LZ * L), sideNz = new Float32Array(LZ * L);
+  for (let z = 0; z < LZ; z++) for (let x = 0; x < L; x++) { sideNx[z * L + x] = nx[z * A + y * L + x]; sideNz[z * L + x] = nz[z * A + y * L + x]; }
+  const defects = new Int16Array(list);
+  return { msg: { type: 'snap', gen, t, W, finished, maxRho, meanSin, meanI: sumI / A, np, nm, valid, rho, areaMM2, msPerStep,
+    L, LZ, phi, sinT, inten, defects, sideY: y, sideNx, sideNz }, transfer: [phi.buffer, sinT.buffer, inten.buffer, defects.buffer, sideNx.buffer, sideNz.buffer] };
+}
+
+const chan = new MessageChannel(); let scheduled = false;
+const kick = () => { if (!scheduled) { scheduled = true; chan.port2.postMessage(0); } };
+chan.port1.onmessage = () => { scheduled = false; work(); };
+function work() {
+  if (!A) return;
+  if (running && !finished) {
+    const t0 = performance.now(); let n = 0;
+    while (performance.now() - t0 < 12 && !finished) { n += stepMany(4); if (t >= total(p) - 1e-12) finished = true; }
+    if (n) msPerStep = 0.8 * msPerStep + 0.2 * (performance.now() - t0) / n;
+  }
+  if (pending) { const s = snapshot(pending.sideY); pending = null; postMessage(s.msg, s.transfer); }
+  if (running && !finished) kick();
+}
+onmessage = e => {
+  const m = e.data;
+  if (m.type === 'setup') { p = m.p; grid = m.grid; gen = m.gen; alloc(); init(); }
+  else if (m.type === 'reset') { p = m.p; gen = m.gen; init(); }
+  else if (m.type === 'params') p = m.p;
+  else if (m.type === 'run') running = m.running;
+  else if (m.type === 'snap') pending = m;
+  kick();
+};
+</script>
+<script>
+(() => {
+'use strict';
+const { EPS0, REST } = LCcore;
+const DEFAULTS = { Vmax: 7, tq: 1, hold: 2, fall: 2, K: 7, g1: 0.09, epar: 4.4, eper: 5.0, T: 300, no: 1.57, ne: 1.69, lam: 590, d: 5 };
+const p = { ...DEFAULTS };
+const grid = { L: 128, LZ: 8, ax: 2 };
+const geom = () => LCcore.geom(p, grid), total = () => LCcore.total(p), Vof = t => LCcore.Vof(p, t);
+const S = { gen: 0, running: true, modified: false, handled: false, hist: [], view: 'pom', side: { cx: 64, y: 64 }, sweep: null, records: [],
+  snap: null, waiting: false, lastReq: 0, simRate: 0, lastSnapT: null, lastSnapWall: 0 };
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const worker = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('worker').textContent], { type: 'text/javascript' })));
+worker.onmessage = e => {
+  const m = e.data; S.waiting = false;
+  if (m.gen !== S.gen) return;
+  const now = performance.now();
+  if (S.lastSnapT != null && m.t >= S.lastSnapT) { const dw = (now - S.lastSnapWall) / 1000; if (dw > 0 && dw < 2) S.simRate = 0.8 * S.simRate + 0.2 * (m.t - S.lastSnapT) / dw; }
+  S.lastSnapT = m.t; S.lastSnapWall = now;
+  S.snap = m;
+  const last = S.hist[S.hist.length - 1];
+  if (!last || m.t > last[0]) S.hist.push([m.t, m.valid ? m.np + m.nm : null]);
+  drawLive();
+  if (m.finished && !S.handled) { S.handled = true; finishRun(); }
+};
+const send = (type, extra = {}) => worker.postMessage({ type, p: { ...p }, grid: { ...grid }, gen: S.gen, ...extra });
+function restart() { S.gen++; S.handled = false; S.modified = false; S.hist = []; S.lastSnapT = null; send('reset'); request(true); }
+function regrid() { S.gen++; S.handled = false; S.modified = false; S.hist = []; S.lastSnapT = null; S.side = { cx: grid.L >> 1, y: grid.L >> 1 }; send('setup'); request(true); }
+function request(force) {
+  const now = performance.now();
+  if ((S.waiting && !force) || (!force && now - S.lastReq < 80)) return;
+  S.waiting = true; S.lastReq = now; worker.postMessage({ type: 'snap', sideY: S.side.y });
+}
+function loop() { if (document.visibilityState === 'visible') request(false); requestAnimationFrame(loop); }
+
+// ------------------------------------------------------------ colour maps
+function lerpMap(stops, u) {
+  u = clamp(u, 0, 1) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(u)), f = u - i, a = stops[i], b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+const MAGMA = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 253, 191]];
+const TWILIGHT = [[226, 217, 226], [150, 168, 199], [94, 104, 183], [72, 43, 127], [47, 20, 55], [113, 32, 72], [170, 64, 62], [203, 135, 117], [226, 217, 226]];
+function lut(stops) { const o = new Uint8ClampedArray(256 * 3); for (let i = 0; i < 256; i++) { const c = lerpMap(stops, i / 255); o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2]; } return o; }
+const LUT_M = lut(MAGMA), LUT_T = lut(TWILIGHT);
+const cssGrad = stops => `linear-gradient(90deg, ${stops.map((c, i) => `rgb(${c.join(',')}) ${(100 * i / (stops.length - 1)).toFixed(0)}%`).join(', ')})`;
+
+// ------------------------------------------------------------ canvases
+function setup(cv, square) {
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = square ? w : +cv.dataset.h;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+}
+const C = {};
+function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'zone', 'accent', 'pos', 'neg', 'rod', 'metal', 'grid', 'bg', 'warn']) C[k] = cs.getPropertyValue('--' + k).trim(); }
+readColors(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawAll(); });
+function niceStep(range, target) { const raw = range / target, m = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / m; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * m; }
+function axes(g, L, T, R, B) { g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T); }
+let off = null, offCtx = null, img = null;
+
+function drawPom() {
+  const cv = $('pom'), { g, w } = setup(cv, true), sn = S.snap;
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, w);
+  if (!sn) return;
+  const L = sn.L, A = L * L;
+  if (!off || off.width !== L) { off = document.createElement('canvas'); off.width = off.height = L; offCtx = off.getContext('2d'); img = offCtx.createImageData(L, L); }
+  const dat = img.data;
+  for (let j = 0; j < A; j++) {
+    let r, gg, b;
+    if (S.view === 'pom') { r = gg = b = Math.min(255, sn.inten[j] * 255); }
+    else if (S.view === 'theta') { const u = Math.round(clamp(Math.asin(Math.min(1, sn.sinT[j])) / (Math.PI / 2), 0, 1) * 255) * 3; r = LUT_M[u]; gg = LUT_M[u + 1]; b = LUT_M[u + 2]; }
+    else { const u = Math.round(((sn.phi[j] + Math.PI) / (2 * Math.PI)) * 255) * 3; r = LUT_T[u]; gg = LUT_T[u + 1]; b = LUT_T[u + 2]; }
+    dat[4 * j] = r; dat[4 * j + 1] = gg; dat[4 * j + 2] = b; dat[4 * j + 3] = 255;
+  }
+  offCtx.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, w, w);
+  const px = w / L, geo = geom(), d = sn.defects;
+  if (sn.valid && d.length < 9000) {
+    const rad = clamp(px * 1.4, 3, 6);
+    g.lineWidth = 1.5; g.strokeStyle = '#fff';
+    for (let k = 0; k < d.length; k += 3) {
+      const X = d[k] * px, Y = d[k + 1] * px;
+      g.fillStyle = d[k + 2] > 0 ? '#d0433a' : '#2766c9';
+      g.beginPath(); if (d[k + 2] > 0) g.arc(X, Y, rad, 0, 2 * Math.PI); else g.rect(X - rad * .9, Y - rad * .9, rad * 1.8, rad * 1.8); g.fill(); g.stroke();
+    }
+  }
+  const Ws = sideWidth(), x0 = S.side.cx - Ws / 2, Y = (S.side.y + .5) * px;
+  g.save(); g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.setLineDash([5, 3]);
+  for (const sh of [0, -w, w]) { g.beginPath(); g.moveTo(x0 * px + sh, Y); g.lineTo((x0 + Ws) * px + sh, Y); g.stroke(); }
+  g.setLineDash([]); for (const sh of [0, -w, w]) for (const xx of [x0, x0 + Ws]) { g.beginPath(); g.moveTo(xx * px + sh, Y - 6); g.lineTo(xx * px + sh, Y + 6); g.stroke(); }
+  g.restore();
+  const boxUm = L * geo.dxy * 1e6, nice = [5, 10, 20, 25, 50, 100, 200].find(v => v >= boxUm / 6) || 200, bw = nice / boxUm * w;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(8, w - 34, bw + 16, 26);
+  g.fillStyle = '#fff'; g.fillRect(16, w - 15, bw, 4);
+  g.font = '500 12px Inter, sans-serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(nice + ' µm', 16, w - 19);
+  const lab = `t = ${sn.t.toFixed(2)} s   V = ${Vof(sn.t).toFixed(2)} V`;
+  g.font = '500 13px Inter, sans-serif'; const tw = g.measureText(lab).width;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(8, 8, tw + 16, 24); g.fillStyle = '#fff'; g.fillText(lab, 16, 25);
+  if (S.view === 'pom') {
+    const cx = w - 38, cy = 34; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(cx - 30, cy - 26, 60, 52);
+    g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx - 18, cy); g.lineTo(cx + 18, cy); g.moveTo(cx, cy - 18); g.lineTo(cx, cy + 18); g.stroke();
+    g.font = '11px Inter, sans-serif'; g.fillStyle = '#fff'; g.fillText('P', cx + 19, cy + 13); g.fillText('A', cx + 4, cy - 14);
+  }
+}
+function sideWidth() { const g = geom(); return clamp(Math.round(3.3 * grid.LZ * g.dz / g.dxy), 8, grid.L); }
+function drawSide() {
+  const { g, w, h } = setup($('side')), geo = geom(), sn = S.snap;
+  g.clearRect(0, 0, w, h);
+  if (!sn || sn.L !== grid.L || sn.LZ !== grid.LZ) return;
+  const L = sn.L, LZ = sn.LZ, Ws = sideWidth();
+  const plate = 12, padX = 40, top = 14, bot = h - 22;
+  const s = Math.min((w - 2 * padX) / (Ws * geo.dxy), (bot - top - 2 * plate) / (LZ * geo.dz));
+  const cw = Ws * geo.dxy * s, ch = LZ * geo.dz * s, X0 = (w - cw) / 2, Y0 = (top + bot) / 2 - ch / 2;
+  g.fillStyle = C.metal; g.fillRect(X0, Y0 - plate, cw, plate); g.fillRect(X0, Y0 + ch, cw, plate);
+  g.fillStyle = C.zone; g.fillRect(X0, Y0, cw, ch);
+  g.font = '600 14px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillStyle = C.pos; g.fillText('+', X0 - 8, Y0 - plate / 2); g.fillStyle = C.neg; g.fillText('−', X0 - 8, Y0 + ch + plate / 2);
+  g.textAlign = 'left'; g.fillStyle = C.muted; g.font = '12px Inter, sans-serif'; g.fillText(`${Vof(sn.t).toFixed(2)} V`, X0 + cw + 6, Y0 + ch / 2);
+  const x0 = Math.round(S.side.cx - Ws / 2), cellW = geo.dxy * s, cellH = geo.dz * s;
+  const len = 0.45 * Math.min(cellH * 1.9, cellW * 1.9), wid = Math.max(1.6, 0.2 * Math.min(cellW, cellH));
+  g.fillStyle = C.rod;
+  for (let z = 0; z < LZ; z++) for (let k = 0; k < Ws; k++) {
+    const x = ((x0 + k) % L + L) % L, a = sn.sideNx[z * L + x], c = sn.sideNz[z * L + x];
+    const pl = Math.min(1, Math.sqrt(a * a + c * c)), ang = Math.atan2(a, c);
+    g.save(); g.translate(X0 + (k + .5) * cellW, Y0 + ch - (z + .5) * cellH); g.rotate(ang); g.globalAlpha = 0.3 + 0.7 * pl;
+    g.beginPath(); g.ellipse(0, 0, wid, Math.max(wid, len * pl), 0, 0, 2 * Math.PI); g.fill(); g.restore();
+  }
+  g.globalAlpha = 1; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '12px Inter, sans-serif';
+  g.fillText(`${(Ws * geo.dxy * 1e6).toFixed(1)} µm across · ${p.d.toFixed(1)} µm thick`, w / 2, h - 3);
+}
+function drawProt() {
+  const { g, w, h } = setup($('prot')), geo = geom(), Tt = total(), tNow = S.snap ? S.snap.t : 0;
+  g.clearRect(0, 0, w, h);
+  const L = 40, R = w - 10, T1 = 10, B1 = 122, T2 = 142, B2 = h - 38;
+  const X = t => L + (R - L) * t / Tt;
+  const vmax = Math.max(p.Vmax, isFinite(geo.Vth) ? geo.Vth : 0, 1) * 1.12, Y1 = v => B1 - (B1 - T1) * v / vmax;
+  axes(g, L, T1, R, B1); axes(g, L, T2, R, B2);
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  const vs = niceStep(vmax, 3);
+  for (let v = 0; v <= vmax; v += vs) { g.fillText(+v.toFixed(2), L - 5, Y1(v)); if (v) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, Y1(v)); g.lineTo(R, Y1(v)); g.stroke(); } }
+  g.save(); g.translate(11, (T1 + B1) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('voltage (V)', 0, 0); g.restore();
+  g.fillStyle = C.accent; g.globalAlpha = .14; g.beginPath(); g.moveTo(X(0), Y1(0));
+  for (let k = 0; k <= 200; k++) { const t = Math.min(tNow, Tt * k / 200); g.lineTo(X(t), Y1(Vof(t))); }
+  g.lineTo(X(tNow), Y1(0)); g.closePath(); g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = C.accent; g.lineWidth = 2; g.beginPath();
+  for (let k = 0; k <= 400; k++) { const t = Tt * k / 400; k ? g.lineTo(X(t), Y1(Vof(t))) : g.moveTo(X(t), Y1(Vof(t))); } g.stroke();
+  if (isFinite(geo.Vth) && geo.Vth < vmax) {
+    g.strokeStyle = C.warn; g.setLineDash([5, 4]); g.lineWidth = 1.3; g.beginPath(); g.moveTo(L, Y1(geo.Vth)); g.lineTo(R, Y1(geo.Vth)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = C.warn; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('threshold', R - 4, Y1(geo.Vth) - 2);
+  }
+  let cmax = 10; for (const q of S.hist) if (q[1] != null && q[1] > cmax) cmax = q[1];
+  cmax *= 1.1; const Y2 = c => B2 - (B2 - T2) * c / cmax, cs = niceStep(cmax, 3);
+  g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let c = 0; c <= cmax; c += cs) { g.fillText(c, L - 5, Y2(c)); if (c) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, Y2(c)); g.lineTo(R, Y2(c)); g.stroke(); } }
+  g.save(); g.translate(11, (T2 + B2) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('defects', 0, 0); g.restore();
+  g.strokeStyle = C.pos; g.lineWidth = 2; g.beginPath(); let on = false;
+  for (const [t, c] of S.hist) { if (c == null) { on = false; continue; } on ? g.lineTo(X(t), Y2(c)) : g.moveTo(X(t), Y2(c)); on = true; } g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = C.muted;
+  const ts = niceStep(Tt, 5);
+  for (let t = 0; t <= Tt + 1e-9; t += ts) g.fillText(+t.toFixed(2), X(t), B2 + 4);
+  g.fillText('time (s)', (L + R) / 2, B2 + 19);
+  g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(tNow), T1); g.lineTo(X(tNow), B2); g.stroke();
+}
+function tiltEnergy(thm, E, geo) {   // per electrode area, single bend mode psi_z = thm sin(pi z/(LZ-1)) on the same grid
+  const LZ = grid.LZ; let e = 0;
+  const psi = z => thm * Math.sin(Math.PI * z / (LZ - 1));
+  for (let z = 0; z < LZ - 1; z++) { const dpsi = psi(z + 1) - psi(z); e += 0.5 * geo.K * 4 * Math.sin(dpsi / 2) ** 2 / geo.dz; }
+  for (let z = 1; z < LZ - 1; z++) e += -0.5 * EPS0 * geo.de * E * E * Math.cos(psi(z)) ** 2 * geo.dz;
+  return e;
+}
+function drawLand() {
+  const { g, w, h } = setup($('land')), geo = geom(), sn = S.snap, E = Vof(sn ? sn.t : 0) / geo.d;
+  g.clearRect(0, 0, w, h);
+  const L = 16, R = w - 10, T = 12, B = h - 34, n = 121, xs = [], ys = [];
+  const e0 = tiltEnergy(0, E, geo);
+  for (let k = 0; k < n; k++) { const th = -Math.PI / 2 + Math.PI * k / (n - 1); xs.push(th); ys.push(tiltEnergy(th, E, geo) - e0); }
+  const ymin = Math.min(...ys), ymax = Math.max(...ys);
+  let lo, hi;
+  if (ymin < 0) { lo = ymin * 1.15; hi = Math.max(-ymin * 1.3, ymax * 0.5); } else { lo = -0.08 * ymax; hi = ymax * 1.05; }
+  if (!(hi > lo)) { lo = -1; hi = 1; }
+  const X = th => L + (R - L) * (th + Math.PI / 2) / Math.PI, Y = v => B - (B - T) * (v - lo) / (hi - lo);
+  axes(g, L, T, R, B);
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  g.strokeStyle = C.grid; g.beginPath(); g.moveTo(X(0), T); g.lineTo(X(0), B); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke();
+  g.strokeStyle = C.accent; g.lineWidth = 2.2; g.beginPath(); xs.forEach((th, k) => k ? g.lineTo(X(th), Y(ys[k])) : g.moveTo(X(th), Y(ys[k]))); g.stroke();
+  const thNow = sn ? Math.asin(Math.min(1, sn.meanSin)) : 0, eb = tiltEnergy(thNow, E, geo) - e0;
+  g.fillStyle = C.ink; g.beginPath(); g.arc(X(thNow), clamp(Y(eb) - 7, T + 7, B - 7), 7, 0, 2 * Math.PI); g.fill();
+  g.restore();
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (const d of [-90, -45, 0, 45, 90]) g.fillText(d + '°', clamp(X(d * Math.PI / 180), L + 10, R - 10), B + 4);
+  g.fillText('mid-plane tilt θ, either way along one direction φ', (L + R) / 2, B + 18);
+}
+function logPlot(cv, pts, yLabel, guideSlope) {
+  const { g, w, h } = setup(cv); g.clearRect(0, 0, w, h);
+  const L = 50, R = w - 8, T = 8, B = h - 34, xlo = Math.log10(0.05), xhi = Math.log10(12);
+  const X = v => L + (R - L) * (Math.log10(v) - xlo) / (xhi - xlo);
+  const good = pts.filter(q => q[1] > 0);
+  let ylo = 0, yhi = 2;
+  if (good.length) { ylo = Math.floor(Math.log10(Math.min(...good.map(q => q[1]))) - 0.15); yhi = Math.ceil(Math.log10(Math.max(...good.map(q => q[1]))) + 0.15); if (yhi - ylo < 2) yhi = ylo + 2; }
+  const Y = v => B - (B - T) * (Math.log10(v) - ylo) / (yhi - ylo);
+  axes(g, L, T, R, B);
+  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (const v of [0.1, 1, 10]) { g.fillText(v, X(v), B + 4); g.strokeStyle = C.grid; g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), B); g.stroke(); }
+  g.fillText('rise time τQ (s)', (L + R) / 2, B + 18);
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let e = ylo; e <= yhi; e++) { g.fillText(e >= -1 && e <= 2 ? String(+(10 ** e).toPrecision(1)) : '10' + String(e).replace(/./g, ch => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(ch)]), L - 5, Y(10 ** e)); if (e > ylo && e < yhi) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, Y(10 ** e)); g.lineTo(R, Y(10 ** e)); g.stroke(); } }
+  g.save(); g.translate(10, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(yLabel, 0, 0); g.restore();
+  if (!good.length) { g.textAlign = 'center'; g.fillText('finished runs appear here', (L + R) / 2, (T + B) / 2); return; }
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  const lx = good.map(q => Math.log10(q[0])), ly = good.map(q => Math.log10(q[1]));
+  const mxv = lx.reduce((a, b) => a + b) / lx.length, myv = ly.reduce((a, b) => a + b) / ly.length;
+  const line = sl => { g.beginPath(); g.moveTo(X(0.05), Y(10 ** (myv + sl * (xlo - mxv)))); g.lineTo(X(12), Y(10 ** (myv + sl * (xhi - mxv)))); g.stroke(); };
+  if (guideSlope != null) { g.strokeStyle = C.muted; g.setLineDash([5, 4]); g.lineWidth = 1.2; line(guideSlope); g.setLineDash([]); }
+  let slope = null;
+  if (good.length >= 3 && Math.max(...lx) - Math.min(...lx) > 0.3) {
+    let sxy = 0, sxx = 0; for (let k = 0; k < lx.length; k++) { sxy += (lx[k] - mxv) * (ly[k] - myv); sxx += (lx[k] - mxv) ** 2; }
+    slope = sxy / sxx; g.strokeStyle = C.accent; g.lineWidth = 1.6; line(slope);
+  }
+  for (const [x, y] of good) { g.fillStyle = C.accent; g.strokeStyle = C.bg; g.lineWidth = 2; g.beginPath(); g.arc(X(x), Y(y), 4.5, 0, 2 * Math.PI); g.fill(); g.stroke(); }
+  g.restore();
+  if (slope != null) { g.fillStyle = C.ink; g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '500 12px Inter, sans-serif'; g.fillText(`fit slope ${slope.toFixed(2)}`, R - 6, T + 5); }
+}
+const sig = () => JSON.stringify([p.Vmax, p.hold, p.fall, p.K, p.g1, p.epar, p.eper, p.T, p.d, grid.L, grid.LZ, grid.ax]);
+function drawKZ() {
+  const key = sig(), recs = S.records.filter(r => r.key === key), other = S.records.length - recs.length;
+  logPlot($('kzRho'), recs.map(r => [r.tq, r.rho]), 'defects per mm²', -0.5);
+  logPlot($('kzW'), recs.map(r => [r.tq, r.W]), 'dissipated (µJ/m²)', null);
+  $('kzNote').textContent = recs.length ? `${recs.length} run${recs.length > 1 ? 's' : ''} with these settings${other ? `; ${other} with other settings hidden` : ''}.` : other ? `${other} run${other > 1 ? 's' : ''} with other settings hidden.` : '';
+}
+function readout() {
+  const geo = geom(), sn = S.snap, tNow = sn ? sn.t : 0, V = Vof(tNow);
+  const rows = [
+    ['time', `${tNow.toFixed(2)} / ${total().toFixed(1)} s`],
+    ['voltage V', `${V.toFixed(2)} V`],
+    ['threshold, grid · continuum', isFinite(geo.Vth) ? `${geo.Vth.toFixed(2)} · ${geo.VthC.toFixed(2)} V` : 'none (Δε ≥ 0)'],
+    ['Δε = ε<sub>∥</sub> − ε<sub>⊥</sub>', (p.epar - p.eper).toFixed(2)],
+    ['mid-plane tilt ⟨θ⟩', sn ? `${(Math.asin(Math.min(1, sn.meanSin)) * 180 / Math.PI).toFixed(1)}°` : '—'],
+    ['light through analyzer', sn ? `${(sn.meanI * 100).toFixed(1)} %` : '—'],
+    ['defects now (+1 / −1)', sn && sn.valid ? `${sn.np} / ${sn.nm}` : '— (no tilt yet)'],
+    ['defect density now · peak', sn && sn.valid ? `${sn.rho.toFixed(0)} · ${sn.maxRho.toFixed(0)} mm⁻²` : '—'],
+    ['work done on the LC so far', sn ? `${(sn.W * 1e6).toFixed(2)} µJ/m²` : '—'],
+    ['box', `${(grid.L * geo.dxy * 1e6).toFixed(0)} × ${(grid.L * geo.dxy * 1e6).toFixed(0)} × ${p.d.toFixed(1)} µm`],
+    ['time step · speed', `${(geo.dt * 1e3).toFixed(2)} ms · ${S.running ? S.simRate.toFixed(2) + ' s per s' : 'paused'}`],
+  ];
+  $('read').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const rising = tNow <= p.tq, holding = !rising && tNow <= p.tq + p.hold, falling = !rising && !holding && tNow <= p.tq + p.hold + p.fall;
+  let msg;
+  if (!isFinite(geo.Vth)) msg = 'With Δε ≥ 0 the field pulls the molecules along z, which is how they already stand. Nothing can happen: that is why the experiment uses a negative-Δε material.';
+  else if (p.Vmax < geo.Vth) msg = `The peak voltage is below threshold (${geo.Vth.toFixed(2)} V on this grid). Tilting costs more elastic energy than the field gives back, so the molecules stay upright and the cell stays dark.`;
+  else if (sn && sn.finished) msg = 'Run finished. Everything is upright again, so the work done on the liquid crystal over the cycle has all been dissipated as heat.';
+  else if (rising && V < geo.Vth) msg = 'Below threshold the upright state is the only minimum. The molecules only jiggle, and between crossed polarizers the cell looks black.';
+  else if ((rising || holding) && sn && sn.meanSin < 0.3) msg = 'Past threshold the upright state is a hilltop. Thermal fluctuations grow, and each region starts to tip in its own direction.';
+  else if (rising || holding) msg = 'Domains have formed. Where neighbouring regions chose different tilt directions, the direction winds by a full turn around a point: a defect. Opposite defects attract and annihilate, so the texture coarsens.';
+  else if (falling && V >= geo.Vth) msg = 'The voltage is coming down. The tilt shrinks, but the pattern of directions, and its defects, survives down to threshold.';
+  else msg = 'Below threshold again: elasticity and the surfaces pull the molecules upright and the texture fades.';
+  $('state').textContent = msg;
+}
+function legend() {
+  const marks = '<span><i class="dot" style="background:#d0433a"></i>+1 defect</span><span><i class="sq" style="background:#2766c9"></i>−1 defect</span><span><b style="color:#d9a400">- -</b> side-view line</span>';
+  $('viewLegend').innerHTML = S.view === 'pom' ? `<span>Light gets through where the molecules are tilted and not along either polarizer.</span>${marks}`
+    : S.view === 'phi' ? `<span><i class="cbar" style="background:${cssGrad(TWILIGHT)}"></i>φ from −180° to 180° (mid-plane)</span>${marks}`
+    : `<span><i class="cbar" style="background:${cssGrad(MAGMA)}"></i>θ from 0° (upright) to 90° (flat)</span>${marks}`;
+}
+function drawLive() { drawPom(); drawSide(); drawProt(); drawLand(); readout(); }
+function drawAll() { drawLive(); drawKZ(); }
+
+// ------------------------------------------------------------ runs
+function finishRun() {
+  const geo = geom(), sn = S.snap;
+  if (!S.modified && isFinite(geo.Vth) && p.Vmax > geo.Vth && sn) S.records.push({ key: sig(), tq: p.tq, rho: sn.maxRho, W: sn.W * 1e6 });
+  drawKZ();
+  if (S.sweep) {
+    S.sweep.i++;
+    if (S.sweep.i < S.sweep.list.length) { p.tq = S.sweep.list[S.sweep.i]; syncInputs(); restart(); return; }
+    p.tq = S.sweep.orig; S.sweep = null; syncInputs(); $('sweep').textContent = 'Sweep six rise times';
+  }
+  if ($('repeat').checked) setTimeout(() => { if (S.snap && S.snap.finished && S.handled) restart(); }, 900);
+}
+
+// ------------------------------------------------------------ controls
+const SLIDERS = [
+  { g: 'gRamp', k: 'Vmax', label: 'Peak voltage', min: 0, max: 15, step: 0.1, fmt: v => v.toFixed(1) + ' V', restart: true },
+  { g: 'gRamp', k: 'tq', label: 'Rise time τ_Q', min: 0.05, max: 10, log: true, fmt: v => v.toFixed(v < 1 ? 2 : 1) + ' s', restart: true },
+  { g: 'gRamp', k: 'hold', label: 'Hold at peak', min: 0, max: 6, step: 0.1, fmt: v => v.toFixed(1) + ' s', restart: true },
+  { g: 'gRamp', k: 'fall', label: 'Ramp down', min: 0, max: 6, step: 0.1, fmt: v => v.toFixed(1) + ' s', restart: true },
+  { g: 'gLC', k: 'K', label: 'Elastic constant K', min: 1, max: 30, log: true, fmt: v => v.toFixed(1) + ' pN' },
+  { g: 'gLC', k: 'g1', label: 'Rotational viscosity γ_1', min: 0.01, max: 0.5, log: true, fmt: v => v.toFixed(3) + ' Pa·s' },
+  { g: 'gLC', k: 'epar', label: 'ε_∥ (along the molecule)', min: 2, max: 12, step: 0.01, fmt: v => v.toFixed(2) },
+  { g: 'gLC', k: 'eper', label: 'ε_⊥ (across the molecule)', min: 2, max: 12, step: 0.01, fmt: v => v.toFixed(2) },
+  { g: 'gLC', k: 'T', label: 'Temperature (noise)', min: 0, max: 600, step: 1, fmt: v => v.toFixed(0) + ' K' },
+  { g: 'gLC', k: 'no', label: 'Ordinary index n_o', min: 1.4, max: 1.8, step: 0.001, fmt: v => v.toFixed(3), optics: true },
+  { g: 'gLC', k: 'ne', label: 'Extraordinary index n_e', min: 1.4, max: 1.9, step: 0.001, fmt: v => v.toFixed(3), optics: true },
+  { g: 'gLC', k: 'lam', label: 'Light wavelength λ', min: 400, max: 700, step: 1, fmt: v => v.toFixed(0) + ' nm', optics: true },
+  { g: 'gCell', k: 'd', label: 'Cell thickness d', min: 2, max: 15, step: 0.1, fmt: v => v.toFixed(1) + ' µm', restart: true },
+];
+const sub = s => s.replace(/_([A-Za-z0-9∥⊥]+)/g, '<sub>$1</sub>');
+const inputs = {};
+for (const s of SLIDERS) {
+  const lab = document.createElement('label'); lab.className = 'ctl';
+  lab.innerHTML = `<span class="row"><span>${sub(s.label)}</span><output></output></span><input type="range">`;
+  const inp = lab.querySelector('input');
+  if (s.log) { inp.min = 0; inp.max = 1000; inp.step = 1; } else { inp.min = s.min; inp.max = s.max; inp.step = s.step; }
+  inp.setAttribute('aria-label', s.label.replace(/_/g, ' '));
+  inp.addEventListener('input', () => {
+    p[s.k] = s.log ? s.min * Math.pow(s.max / s.min, inp.value / 1000) : +inp.value;
+    inputs[s.k].out.textContent = s.fmt(p[s.k]);
+    if (S.sweep && s.g === 'gRamp') { S.sweep = null; $('sweep').textContent = 'Sweep six rise times'; }
+    if (s.k === 'd') syncInputs();
+    if (s.restart) restart();
+    else { if (!s.optics) S.modified = true; send('params'); request(true); drawKZ(); }
+  });
+  const fs = $(s.g);
+  if (s.g === 'gRamp') fs.insertBefore(lab, fs.querySelector('.btns'));
+  else if (s.g === 'gLC') fs.insertBefore(lab, $('presets'));
+  else fs.insertBefore(lab, fs.querySelector('label.ctl'));
+  inputs[s.k] = { s, inp, out: lab.querySelector('output') };
+}
+function syncInputs() {
+  for (const k in inputs) { const { s, inp, out } = inputs[k]; inp.value = s.log ? 1000 * Math.log(p[k] / s.min) / Math.log(s.max / s.min) : p[k]; out.textContent = s.fmt(p[k]); }
+  $('selL').value = grid.L; $('selZ').value = grid.LZ; $('selA').value = grid.ax;
+  const geo = geom();
+  $('gridNote').textContent = `Layer spacing ${(geo.dz * 1e6).toFixed(3)} µm, lateral ${(geo.dxy * 1e6).toFixed(3)} µm, box ${(grid.L * geo.dxy * 1e6).toFixed(0)} µm across. The original ran 160 × 160 × 8 with equal spacings; finer grids are more faithful but slower.`;
+}
+const PRESETS = [
+  ['MBBA-like (default)', {}],
+  ['Negative-Δε mixture', { K: 14, g1: 0.095, epar: 3.42, eper: 6.18, no: 1.483, ne: 1.573, lam: 600 }],
+  ['Positive Δε', { epar: 5.6, eper: 5.0 }],
+];
+for (const [name, ch] of PRESETS) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+  b.addEventListener('click', () => { const keep = { Vmax: p.Vmax, tq: p.tq, hold: p.hold, fall: p.fall, d: p.d }; Object.assign(p, DEFAULTS, keep, ch); syncInputs(); restart(); drawKZ(); });
+  $('presets').appendChild(b);
+}
+for (const id of ['selL', 'selZ', 'selA']) $(id).addEventListener('change', () => { grid.L = +$('selL').value; grid.LZ = +$('selZ').value; grid.ax = +$('selA').value; syncInputs(); regrid(); drawKZ(); });
+$('play').addEventListener('click', () => { S.running = !S.running; $('play').textContent = S.running ? 'Pause' : 'Play'; send('run', { running: S.running }); readout(); });
+$('restart').addEventListener('click', restart);
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  S.view = b.dataset.view; document.querySelectorAll('[data-view]').forEach(o => o.setAttribute('aria-pressed', o === b)); legend(); drawPom();
+}));
+$('sweep').addEventListener('click', () => {
+  if (S.sweep) { p.tq = S.sweep.orig; S.sweep = null; syncInputs(); $('sweep').textContent = 'Sweep six rise times'; restart(); return; }
+  S.sweep = { list: [0.1, 0.2, 0.4, 0.8, 1.6, 3.2], i: 0, orig: p.tq }; p.tq = S.sweep.list[0];
+  $('sweep').textContent = 'Stop sweep'; syncInputs();
+  if (!S.running) { S.running = true; $('play').textContent = 'Pause'; send('run', { running: true }); }
+  restart();
+});
+$('clearKz').addEventListener('click', () => { S.records = []; drawKZ(); });
+function pickSide(e) {
+  const r = $('pom').getBoundingClientRect(), L = grid.L;
+  S.side.cx = clamp(Math.floor((e.clientX - r.left) / r.width * L), 0, L - 1); S.side.y = clamp(Math.floor((e.clientY - r.top) / r.height * L), 0, L - 1);
+  drawPom(); request(true);
+}
+let dragging = false;
+$('pom').addEventListener('pointerdown', e => { dragging = true; $('pom').setPointerCapture(e.pointerId); pickSide(e); });
+$('pom').addEventListener('pointermove', e => { if (dragging) pickSide(e); });
+$('pom').addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('resize', drawAll);
+
+syncInputs(); legend(); S.side = { cx: grid.L >> 1, y: grid.L >> 1 };
+send('setup'); request(true); drawAll(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
