@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaussian Process Regression</title>
+<meta name="description" content="An interactive explainer of Gaussian process regression: priors over functions, conditioning on data, noise, fitting the hyperparameters by maximising the marginal likelihood, and plotting the fitted landscape in two dimensions with Bayesian optimization.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f4f5fc'/%3E%3Cpath d='M6 40 C18 10 30 14 34 30 S50 52 58 22 L58 38 C50 62 32 44 30 38 S18 30 6 54Z' fill='%23c9cdf7'/%3E%3Cpath d='M6 47 C18 20 30 22 32 34 S50 56 58 30' fill='none' stroke='%231d2bd8' stroke-width='4'/%3E%3Ccircle cx='20' cy='27' r='4' fill='%2314110f'/%3E%3Ccircle cx='44' cy='45' r='4' fill='%2314110f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
+  --accent: #1d2bd8; --accent-soft: #e8eafc; --warm: #d9480f;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050; --warm: #ff8a4c; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); }
+h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
+.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
+.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
+header.intro { padding: 30px 0 22px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; }
+
+.lab { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-areas: "steps steps" "plot ctl"; gap: 16px 40px; align-items: start; border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 2.4vw, 28px); }
+.steps { grid-area: steps; display: flex; flex-wrap: wrap; gap: 8px; }
+.steps button { font: inherit; font-size: 14.5px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
+.steps button b { font-weight: 600; margin-right: 6px; color: var(--accent); }
+.steps button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.steps button:hover { border-color: var(--accent); }
+.plotcol { grid-area: plot; }
+.narr { font-size: 15.5px; margin: 0 0 12px; min-height: 5.2em; }
+.narr b { font-weight: 600; }
+.canvas { position: relative; width: 100%; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; touch-action: none; background: var(--bg); }
+.canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#c1box { aspect-ratio: 16 / 10; cursor: crosshair; }
+.hint { position: absolute; right: 10px; top: 10px; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 85%, transparent); color: var(--ink); pointer-events: none; transition: opacity .4s; }
+.readout { font-size: 14px; color: var(--muted); margin: 8px 0 0; font-variant-numeric: tabular-nums; min-height: 1.6em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--accent); }
+.legend i.band { height: 11px; border: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 2px; }
+.legend i.samp { border-top: 1.5px solid #c2410c; }
+.legend i.true { border-top: 1.5px dashed var(--muted); }
+.legend i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--ink); }
+.ctl { grid-area: ctl; }
+.ctl h3 { font-size: 22px; margin-bottom: 4px; }
+.desc { font-size: 14.5px; color: var(--muted); margin: 0 0 10px; }
+.sliders { display: grid; gap: 10px; margin: 12px 0 14px; }
+.sliders label { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; font-size: 15px; }
+.sliders output { font-variant-numeric: tabular-nums; font-weight: 500; }
+.sliders input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 26px; margin: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.seg button, .btnrow button { font: inherit; font-size: 14.5px; min-height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.seg button:hover, .btnrow button:hover { border-color: var(--accent); color: var(--accent); }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.btnrow button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btnrow button.primary:hover { filter: brightness(1.08); color: var(--bg); }
+button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.small { font-size: 13px; color: var(--muted); }
+.lml { font-size: 14.5px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.lml b { font-weight: 600; }
+.sub3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+#lmlbox { aspect-ratio: 4 / 3; cursor: pointer; }
+.kshape { width: 100%; height: auto; display: block; }
+.kshape text { font: 11px Inter, sans-serif; fill: var(--muted); }
+
+.lab2 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "plot ctl"; }
+#c2box { aspect-ratio: 1; cursor: crosshair; }
+.cbar { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.cbar div { height: 10px; border-radius: 3px; }
+.bars { display: grid; gap: 6px; margin: 6px 0 4px; }
+.bars div { display: grid; grid-template-columns: 70px 1fr 48px; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bars span.track { height: 10px; background: var(--zone); border-radius: 3px; overflow: hidden; }
+.bars span.fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
+.stat { font-size: 14.5px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+
+section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+section.text > p { max-width: 50em; }
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
+.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
+.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
+.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink) !important; margin: 6px 0; line-height: 1.5; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+.cols ul { padding-left: 20px; margin: 0; }
+.cols li { margin-bottom: 8px; }
+.code { position: relative; background: var(--zone); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.code pre { margin: 0; font: 13.5px/1.55 ui-monospace, Menlo, Consolas, monospace; }
+.code .c { color: var(--muted); }
+.code button { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) {
+  .lab, .lab2 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "steps" "plot" "ctl"; }
+  .lab2 { grid-template-areas: "plot" "ctl"; }
+  #c1box { aspect-ratio: 4 / 3; }
+  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
+
+<main class="wrap">
+<header class="intro">
+  <h1>Gaussian process regression</h1>
+  <p class="lede">A Gaussian process turns a handful of noisy measurements into a best guess for the whole function, together with an honest error bar everywhere. It is the model inside Bayesian optimization. Here you can build one step by step, fit it to data, and draw the landscape it predicts.</p>
+</header>
+
+<div class="lab" id="lab1">
+  <div class="steps" role="tablist" aria-label="Steps">
+    <button role="tab" data-step="0"><b>1</b>Prior over functions</button>
+    <button role="tab" data-step="1"><b>2</b>Condition on data</button>
+    <button role="tab" data-step="2"><b>3</b>Noisy data</button>
+    <button role="tab" data-step="3"><b>4</b>Fit the hyperparameters</button>
+    <button role="tab" data-step="4"><b>5</b>Your turn</button>
+  </div>
+  <div class="plotcol">
+    <p class="narr" id="narr" aria-live="polite"></p>
+    <div class="canvas" id="c1box">
+      <canvas id="c1" tabindex="0" aria-label="Gaussian process fit in one dimension. Click to add a measurement, drag to move one, right-click or shift-click to delete it."></canvas>
+      <span class="hint" id="hint1">Click to add a point · drag to move · right-click to delete</span>
+    </div>
+    <div class="legend">
+      <span><i></i>mean μ(x)</span><span><i class="band"></i>±1σ and ±2σ</span><span><i class="samp"></i>random functions</span><span><i class="dot"></i>measurements</span><span id="legTrue"><i class="true"></i>true function</span>
+    </div>
+    <p class="readout" id="read1">Move over the plot to read the prediction.</p>
+  </div>
+  <div class="ctl">
+    <h3>Kernel and hyperparameters</h3>
+    <p class="desc">The kernel says how alike the function's values at two inputs are, given how far apart the inputs are.</p>
+    <div class="seg" id="kern1" role="group" aria-label="Kernel">
+      <button data-k="rbf">Squared exp.</button><button data-k="m52">Matérn 5/2</button><button data-k="m32">Matérn 3/2</button><button data-k="m12">Matérn 1/2</button>
+    </div>
+    <svg class="kshape" id="kshape" viewBox="0 0 320 84" role="img" aria-label="Kernel: correlation against distance"></svg>
+    <p class="small" style="margin:0">Correlation k/σ<sub>f</sub><sup>2</sup> between f(x) and f(x′) against their distance; dashed at ℓ.</p>
+    <div class="sliders">
+      <label><span>Length scale ℓ</span> <output id="lsO"></output><input id="lsI" type="range" min="-1.3" max="0.9" step="0.01"></label>
+      <label><span>Signal amplitude σ<sub>f</sub></span> <output id="sfO"></output><input id="sfI" type="range" min="-1" max="0.6" step="0.01"></label>
+      <label><span>Noise σ<sub>n</sub></span> <output id="snO"></output><input id="snI" type="range" min="-2.3" max="0.18" step="0.01"></label>
+      <label><span>Random functions shown</span> <output id="nsO"></output><input id="nsI" type="range" min="0" max="8" step="1"></label>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="fit1" type="button">Fit hyperparameters</button>
+      <button id="ex1" type="button">Example data</button>
+      <button id="undo1" type="button">Remove last</button>
+      <button id="clr1" type="button">Clear</button>
+    </div>
+    <p class="lml" id="lml1"></p>
+    <p class="sub3">Log marginal likelihood over ℓ and σ<sub>n</sub></p>
+    <div class="canvas" id="lmlbox"><canvas id="cl" aria-label="Log marginal likelihood as a function of length scale and noise. Click to set both."></canvas></div>
+    <p class="small">Brighter is more likely, at the present σ<sub>f</sub>. The white path is the optimiser; click anywhere to start from there.</p>
+  </div>
+</div>
+
+<section class="text">
+  <h2>How it works</h2>
+  <div class="eqs">
+    <div class="eq">
+      <h3>1. A prior over functions</h3>
+      <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
+      <p>At any set of inputs, the values of f are jointly Gaussian. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
+      <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
+      <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
+    </div>
+    <div class="eq">
+      <h3>2. Condition on the measurements</h3>
+      <p class="m"><i>μ</i>(<i>x</i>) = <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>y</b></p>
+      <p class="m"><i>σ</i><sup>2</sup>(<i>x</i>) = <i>k</i>(<i>x</i>, <i>x</i>) − <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>k</b><sub>*</sub></p>
+      <p>K is the kernel between the n measured inputs, <b>k</b><sub>*</sub> between them and the new input x. Conditioning a Gaussian on part of itself gives another Gaussian, so the whole fit is these two lines of linear algebra. The mean is a weighted sum of the measurements; the variance is the prior's minus what the data explain.</p>
+    </div>
+    <div class="eq">
+      <h3>3. Computing it (Cholesky)</h3>
+      <p class="m"><i>L L</i><sup>T</sup> = <i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>, &nbsp; <b>α</b> = <i>L</i><sup>−T</sup><i>L</i><sup>−1</sup><b>y</b></p>
+      <p class="m"><i>μ</i> = <b>k</b><sub>*</sub><sup>T</sup><b>α</b>, &nbsp; <b>v</b> = <i>L</i><sup>−1</sup><b>k</b><sub>*</sub>, &nbsp; <i>σ</i><sup>2</sup> = <i>k</i><sub>**</sub> − <b>v</b><sup>T</sup><b>v</b></p>
+      <p>Factor once, O(n<sup>3</sup>); every prediction then costs O(n<sup>2</sup>). This page does exactly this in your browser. The random functions are <i>μ</i> + <i>L</i><sub>*</sub><b>z</b> with <b>z</b> standard normal and <i>L</i><sub>*</sub> the Cholesky factor of the posterior covariance on a grid.</p>
+    </div>
+    <div class="eq">
+      <h3>4. Fit the hyperparameters</h3>
+      <p class="m">log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>) = −½ <b>y</b><sup>T</sup><b>α</b> − Σ<sub><i>i</i></sub> log <i>L</i><sub><i>ii</i></sub> − (<i>n</i>/2) log 2π</p>
+      <p>The probability of the measured data under the prior, with f integrated out. The first term rewards fitting the data, the second penalises a flexible model (a short ℓ or a large σ<sub>f</sub> spreads probability over many functions). Maximising it picks ℓ, σ<sub>f</sub> and σ<sub>n</sub> with no separate validation set: an automatic Occam's razor.</p>
+    </div>
+  </div>
+</section>
+
+<section class="text">
+  <h2>From a fit to a landscape: two inputs</h2>
+  <p>Real problems have several inputs, for example the voltages that shape a pulse. The kernel then gets one length scale per input (automatic relevance determination): a short ℓ<sub>i</sub> means the output changes quickly along input i, so 1/ℓ<sub>i</sub> measures how sensitive the output is to it. The landscape is just the GP mean evaluated on a grid, plotted as a map; its standard deviation shows where the map is a guess. Below, a hidden function with a curved valley is measured with noise. Fit the GP, look at the landscape, then let Bayesian optimization pick where to measure next.</p>
+</section>
+
+<div class="lab lab2" id="lab2">
+  <div class="plotcol">
+    <div class="seg" id="view2" role="group" aria-label="What the map shows">
+      <button data-v="mean">GP mean</button><button data-v="sd">GP uncertainty σ</button><button data-v="ei">Expected improvement</button><button data-v="true">True function</button>
+    </div>
+    <div class="canvas" id="c2box" style="margin-top:8px">
+      <canvas id="c2" tabindex="0" aria-label="Two-dimensional landscape. Click to measure the hidden function at that point."></canvas>
+      <span class="hint" id="hint2">Click anywhere to measure there</span>
+    </div>
+    <div class="cbar"><span id="cbLo"></span><div id="cbG"></div><span id="cbHi"></span></div>
+    <p class="readout" id="read2"></p>
+  </div>
+  <div class="ctl">
+    <h3>Fit and explore</h3>
+    <p class="desc">Matérn 5/2 kernel with one length scale per input; the measured values are standardised before fitting, as scikit-learn does with <code>normalize_y=True</code>.</p>
+    <div class="sliders">
+      <label><span>Length scale ℓ<sub>1</sub> (input 1)</span> <output id="l1O"></output><input id="l1I" type="range" min="-1.5" max="0.48" step="0.01"></label>
+      <label><span>Length scale ℓ<sub>2</sub> (input 2)</span> <output id="l2O"></output><input id="l2I" type="range" min="-1.5" max="0.48" step="0.01"></label>
+      <label><span>Noise σ<sub>n</sub> (standardised)</span> <output id="n2O"></output><input id="n2I" type="range" min="-3" max="0" step="0.01"></label>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="fit2" type="button">Fit hyperparameters</button>
+      <button id="next2" type="button">Measure at max EI</button>
+      <button id="bo2" type="button">Run Bayesian optimization ×10</button>
+      <button id="rnd2" type="button">+5 random</button>
+      <button id="rst2" type="button">Reset</button>
+    </div>
+    <p class="sub3">Sensitivity 1/ℓ<sub>i</sub> (share)</p>
+    <div class="bars">
+      <div><span>input 1</span><span class="track"><span class="fill" id="b1"></span></span><span id="b1t"></span></div>
+      <div><span>input 2</span><span class="track"><span class="fill" id="b2"></span></span><span id="b2t"></span></div>
+    </div>
+    <p class="stat" id="stat2"></p>
+    <p class="small">Lower is better on this map. ★ best measurement so far, ◎ where expected improvement is largest: the next point Bayesian optimization would measure.</p>
+  </div>
+</div>
+
+<section class="text">
+  <h2>Fit and plot it yourself</h2>
+  <p>The same steps in Python with scikit-learn: fit (which maximises the log marginal likelihood), read the fitted length scales, predict on a grid and draw the mean and its uncertainty. With more than two inputs, choose a plane through the best point, for example spanned by two principal directions of the good measurements, and evaluate the GP on a grid in that plane.</p>
+  <div class="code"><button type="button" id="copy">Copy</button><pre id="pycode">import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
+
+<span class="c"># X: (n, 2) measured inputs, y: (n,) measured values</span>
+kernel = (ConstantKernel(1.0) * Matern(length_scale=[0.3, 0.3], nu=2.5)   <span class="c"># one ℓ per input</span>
+          + WhiteKernel(1e-2))                                              <span class="c"># measurement noise</span>
+gp = GaussianProcessRegressor(kernel, normalize_y=True, n_restarts_optimizer=5)
+gp.fit(X, y)                                  <span class="c"># maximises the log marginal likelihood</span>
+print(gp.kernel_)                             <span class="c"># fitted amplitude, length scales, noise</span>
+ls = gp.kernel_.k1.k2.length_scale
+print("sensitivity 1/ℓ (share):", (1 / ls) / (1 / ls).sum())
+
+g1, g2 = np.meshgrid(np.linspace(0, 1, 121), np.linspace(0, 1, 121))
+grid = np.column_stack([g1.ravel(), g2.ravel()])
+mean, sd = gp.predict(grid, return_std=True)  <span class="c"># the landscape and its error bar</span>
+
+fig, (a, b) = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
+im = a.pcolormesh(g1, g2, mean.reshape(g1.shape), cmap="viridis_r", shading="auto")
+a.contour(g1, g2, mean.reshape(g1.shape), colors="white", linewidths=0.6)
+a.scatter(*X.T, s=14, c="k")
+fig.colorbar(im, ax=a, label="GP mean")
+im = b.pcolormesh(g1, g2, sd.reshape(g1.shape), cmap="magma", shading="auto")
+b.scatter(*X.T, s=14, c="w")
+fig.colorbar(im, ax=b, label="GP standard deviation")
+for ax in (a, b):
+    ax.set(xlabel="input 1", ylabel="input 2", aspect="equal")
+plt.show()</pre></div>
+</section>
+
+<section class="text">
+  <h2>Things to try</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Leave a gap.</b> Put points only at both ends. The band balloons in the middle: the GP knows what it does not know.</li>
+      <li><b>Switch to Matérn 1/2.</b> The random functions become jagged, like a random walk, and the mean turns into straight-ish pieces between points.</li>
+      <li><b>Few points, many explanations.</b> Clear the plot and add three points. The likelihood map becomes broad: with so little data, many length scales and noise levels are about equally plausible.</li>
+    </ul>
+    <ul>
+      <li><b>Read the sensitivity.</b> In the 2-D landscape, fit after a dozen measurements. The valley is flat along input 1 and steep across input 2, so ℓ<sub>1</sub> comes out longer and input 2 takes most of the sensitivity.</li>
+      <li><b>Explore against exploit.</b> Look at the expected-improvement map: it is large both where the mean is low and where σ is large. Run Bayesian optimization and watch the points gather in the valley.</li>
+      <li><b>Overfit on purpose.</b> In step 3, set σ<sub>n</sub> to its minimum and ℓ short. The mean threads every point and the log marginal likelihood drops.</li>
+    </ul>
+  </div>
+</section>
+<footer><a href="../">← Yuejun Shen</a></footer>
+</main>
+
+<script>
+{
+  /* Gaussian process regression, all in the browser: Cholesky factorisation, posterior mean and variance,
+     posterior samples on a grid, log marginal likelihood, and Adam ascent on its numerical gradient. */
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LN10 = Math.LN10;
+
+  // ---------- linear algebra ----------
+  function chol(A, n) {
+    const L = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+      let s = A[i * n + j];
+      for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+      if (i === j) { if (!(s > 0)) return null; L[i * n + i] = Math.sqrt(s); } else L[i * n + j] = s / L[j * n + j];
+    }
+    return L;
+  }
+  const fwd = (L, n, b) => { const x = new Float64Array(n); for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i * n + k] * x[k]; x[i] = s / L[i * n + i]; } return x; };
+  const bwd = (L, n, b) => { const x = new Float64Array(n); for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let k = i + 1; k < n; k++) s -= L[k * n + i] * x[k]; x[i] = s / L[i * n + i]; } return x; };
+
+  // ---------- kernels: correlation as a function of the scaled distance u = |x - x'| / l ----------
+  const KERN = {
+    rbf: u => Math.exp(-0.5 * u * u),
+    m52: u => { const a = 2.2360679775 * u; return (1 + a + a * a / 3) * Math.exp(-a); },
+    m32: u => { const a = 1.7320508076 * u; return (1 + a) * Math.exp(-a); },
+    m12: u => Math.exp(-u),
+  };
+  const scaled = (a, b, ls) => { let s = 0; for (let d = 0; d < a.length; d++) { const t = (a[d] - b[d]) / ls[d]; s += t * t; } return Math.sqrt(s); };
+
+  function gpFit(X, y, p) {
+    const n = X.length, s2 = p.sf * p.sf, kf = KERN[p.kern];
+    if (!n) return { n: 0, p, s2, kf, lml: 0, fit: 0, cpx: 0 };
+    const K = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) { for (let j = 0; j < i; j++) { const v = s2 * kf(scaled(X[i], X[j], p.ls)); K[i * n + j] = v; K[j * n + i] = v; } }
+    let L = null;
+    for (let t = 0; t < 7 && !L; t++) {
+      const jit = t ? s2 * Math.pow(10, t - 10) : 0;
+      for (let i = 0; i < n; i++) K[i * n + i] = s2 + p.sn * p.sn + jit;
+      L = chol(K, n);
+    }
+    if (!L) return { n, p, s2, kf, lml: -1e12, fit: 0, cpx: 0, bad: true };
+    const alpha = bwd(L, n, fwd(L, n, y));
+    let q = 0, ld = 0;
+    for (let i = 0; i < n; i++) { q += y[i] * alpha[i]; ld += Math.log(L[i * n + i]); }
+    return { n, X, p, s2, kf, L, alpha, fit: -0.5 * q, cpx: -ld, lml: -0.5 * q - ld - 0.5 * n * Math.log(2 * Math.PI) };
+  }
+  function kvec(m, x) { const k = new Float64Array(m.n); for (let i = 0; i < m.n; i++) k[i] = m.s2 * m.kf(scaled(x, m.X[i], m.p.ls)); return k; }
+  function predict(m, x) {
+    if (!m.n || m.bad) return [0, m.s2];
+    const k = kvec(m, x); let mu = 0; for (let i = 0; i < m.n; i++) mu += k[i] * m.alpha[i];
+    const v = fwd(m.L, m.n, k); let vv = 0; for (let i = 0; i < m.n; i++) vv += v[i] * v[i];
+    return [mu, Math.max(m.s2 - vv, 1e-12)];
+  }
+
+  // Adam ascent in log space on a numerical gradient
+  function Adam(theta, lo, hi, lr) { return { th: theta.slice(), lo, hi, lr, m: theta.map(() => 0), v: theta.map(() => 0), t: 0, still: 0, last: -Infinity }; }
+  function adamStep(A, f) {
+    const h = 1e-4, g = A.th.map((_, i) => { const a = A.th.slice(), b = A.th.slice(); a[i] += h; b[i] -= h; return (f(a) - f(b)) / (2 * h); });
+    A.t++;
+    for (let i = 0; i < g.length; i++) {
+      const gi = isFinite(g[i]) ? g[i] : 0;
+      A.m[i] = 0.9 * A.m[i] + 0.1 * gi; A.v[i] = 0.999 * A.v[i] + 0.001 * gi * gi;
+      const mh = A.m[i] / (1 - Math.pow(0.9, A.t)), vh = A.v[i] / (1 - Math.pow(0.999, A.t));
+      A.th[i] = Math.min(A.hi[i], Math.max(A.lo[i], A.th[i] + A.lr * mh / (Math.sqrt(vh) + 1e-8)));
+    }
+    const val = f(A.th);
+    A.still = Math.abs(val - A.last) < 1e-5 ? A.still + 1 : 0; A.last = val;
+    return A.still > 25 || A.t > 900;
+  }
+
+  // ---------- helpers ----------
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const gauss = r => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function rgba(hex, a) { const h = hex.replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; }
+  const VIR = [[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[109,205,89],[180,222,44],[253,231,37]];
+  const MAG = [[0,0,4],[28,16,68],[79,18,123],[129,37,129],[181,54,122],[229,80,100],[251,135,97],[254,194,135],[252,253,191]];
+  function cmap(A, t) { t = Math.min(1, Math.max(0, t)) * (A.length - 1); const i = Math.min(A.length - 2, Math.floor(t)), f = t - i; return [0, 1, 2].map(c => A[i][c] + (A[i + 1][c] - A[i][c]) * f); }
+  const grad = (A, rev) => 'linear-gradient(90deg,' + (rev ? A.slice().reverse() : A).map(c => `rgb(${c})`).join(',') + ')';
+  function fitCanvas(cv) {
+    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return d;
+  }
+  const fmt = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+
+  // =====================================================================
+  // 1-D lab
+  // =====================================================================
+  const XMAX = 10, YR = 3, M = 120;
+  const GRID = Array.from({ length: M }, (_, i) => [i / (M - 1) * XMAX]);
+  const trueF = x => 1.1 * Math.sin(0.9 * x) + 0.5 * Math.sin(2.3 * x + 1);
+  const S = { pts: [], kern: 'rbf', ls: 1, sf: 1, sn: 0.1, ns: 4, mode: 'post', showTrue: false, step: 0,
+              model: null, mu: null, sd: null, Lc: null, dirty: true, za: [], zb: [], th: 0,
+              hover: null, drag: -1, fit: null, path: [], heat: null, heatDirty: true, heatT: 0, visible: true };
+
+  function exampleData() {
+    const r = rng(7), pts = [];
+    for (let i = 0; i < 18; i++) {
+      let x; do { x = 0.4 + r() * 9.2; } while (x > 5.9 && x < 7.9);
+      pts.push({ x, y: trueF(x) + 0.18 * gauss(r) });
+    }
+    return pts.sort((a, b) => a.x - b.x);
+  }
+
+  function recompute() {
+    const data = S.mode === 'prior' ? [] : S.pts;
+    const p = { kern: S.kern, ls: [S.ls], sf: S.sf, sn: S.sn };
+    const m = gpFit(data.map(q => [q.x]), data.map(q => q.y), p);
+    S.model = m;
+    // posterior mean and covariance on the grid
+    const mu = new Float64Array(M), C = new Float64Array(M * M), V = [];
+    for (let i = 0; i < M; i++) {
+      if (m.n && !m.bad) { const k = kvec(m, GRID[i]); let s = 0; for (let j = 0; j < m.n; j++) s += k[j] * m.alpha[j]; mu[i] = s; V.push(fwd(m.L, m.n, k)); }
+      for (let j = 0; j <= i; j++) {
+        let c = m.s2 * m.kf(Math.abs(GRID[i][0] - GRID[j][0]) / S.ls);
+        if (V.length) { const a = V[i], b = V[j]; for (let q = 0; q < m.n; q++) c -= a[q] * b[q]; }
+        C[i * M + j] = c; C[j * M + i] = c;
+      }
+    }
+    S.mu = mu; S.sd = new Float64Array(M);
+    for (let i = 0; i < M; i++) S.sd[i] = Math.sqrt(Math.max(C[i * M + i], 0));
+    let Lc = null;
+    for (let t = 0; t < 6 && !Lc; t++) {
+      const jit = m.s2 * Math.pow(10, t - 7);
+      const A = C.slice(); for (let i = 0; i < M; i++) A[i * M + i] += jit;
+      Lc = chol(A, M);
+    }
+    S.Lc = Lc; S.dirty = false;
+  }
+
+  function newZ() { const z = new Float64Array(M); for (let i = 0; i < M; i++) z[i] = gauss(Math.random); return z; }
+  for (let j = 0; j < 8; j++) { S.za.push(newZ()); S.zb.push(newZ()); }
+
+  // ---- LML heat map over (log10 l, log10 sigma_n) at the present sigma_f
+  const HL = [-1.3, 0.9], HN = [-2.3, 0.18], HW = 46, HH = 34;
+  function lml1(lsv, sfv, snv) {
+    const m = gpFit(S.pts.map(q => [q.x]), S.pts.map(q => q.y), { kern: S.kern, ls: [lsv], sf: sfv, sn: snv });
+    return m.lml;
+  }
+  function computeHeat() {
+    if (!S.pts.length) { S.heat = null; S.heatDirty = false; return; }
+    const H = new Float64Array(HW * HH); let mx = -Infinity, at = [0, 0];
+    for (let j = 0; j < HH; j++) for (let i = 0; i < HW; i++) {
+      const lsv = Math.pow(10, HL[0] + (i + 0.5) / HW * (HL[1] - HL[0])), snv = Math.pow(10, HN[0] + (j + 0.5) / HH * (HN[1] - HN[0]));
+      const v = lml1(lsv, S.sf, snv); H[j * HW + i] = v; if (v > mx) { mx = v; at = [i, j]; }
+    }
+    S.heat = { H, mx, at }; S.heatDirty = false; S.heatT = performance.now();
+  }
+  function drawHeat() {
+    const cv = $('cl'), d = fitCanvas(cv), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const pl = 40 * d, pr = 8 * d, pt = 8 * d, pb = 30 * d, w = W - pl - pr, h = H - pt - pb;
+    ctx.clearRect(0, 0, W, H);
+    const muted = css('--muted'), ink = css('--ink');
+    if (!S.heat) {
+      ctx.fillStyle = css('--zone'); ctx.fillRect(pl, pt, w, h);
+      ctx.fillStyle = muted; ctx.font = `${12.5 * d}px Inter, sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText('Add measurements to see it', pl + w / 2, pt + h / 2);
+    } else {
+      const off = document.createElement('canvas'); off.width = HW; off.height = HH;
+      const oc = off.getContext('2d'), img = oc.createImageData(HW, HH);
+      for (let j = 0; j < HH; j++) for (let i = 0; i < HW; i++) {
+        const v = S.heat.H[j * HW + i], c = cmap(VIR, 1 + (v - S.heat.mx) / 30), k = 4 * ((HH - 1 - j) * HW + i);
+        img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+      }
+      oc.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(off, pl, pt, w, h);
+    }
+    const px = l => pl + (Math.log10(l) - HL[0]) / (HL[1] - HL[0]) * w, py = s => pt + h - (Math.log10(s) - HN[0]) / (HN[1] - HN[0]) * h;
+    if (S.path.length > 1) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * d; ctx.beginPath();
+      S.path.forEach((q, i) => i ? ctx.lineTo(px(q[0]), py(q[1])) : ctx.moveTo(px(q[0]), py(q[1]))); ctx.stroke();
+    }
+    if (S.heat) { ctx.beginPath(); ctx.arc(px(S.ls), py(S.sn), 5 * d, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.5 * d; ctx.strokeStyle = '#14110f'; ctx.stroke(); }
+    ctx.fillStyle = muted; ctx.font = `${11 * d}px Inter, sans-serif`; ctx.textAlign = 'center';
+    [0.1, 0.3, 1, 3].forEach(l => ctx.fillText(l, px(l), pt + h + 13 * d));
+    ctx.fillText('length scale ℓ', pl + w / 2, pt + h + 26 * d);
+    ctx.textAlign = 'right'; [0.01, 0.1, 1].forEach(s => ctx.fillText(s, pl - 5 * d, py(s) + 4 * d));
+    ctx.save(); ctx.translate(11 * d, pt + h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('noise σn', 0, 0); ctx.restore();
+    ctx.strokeStyle = ink; ctx.globalAlpha = 0.25; ctx.lineWidth = 1; ctx.strokeRect(pl, pt, w, h); ctx.globalAlpha = 1;
+  }
+  $('cl').addEventListener('click', e => {
+    const cv = $('cl'), r = cv.getBoundingClientRect(), pl = 40, pr = 8, pt = 8, pb = 30;
+    const fx = (e.clientX - r.left - pl) / (r.width - pl - pr), fy = 1 - (e.clientY - r.top - pt) / (r.height - pt - pb);
+    if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+    S.fit = null; setFitBtn();
+    S.ls = Math.pow(10, HL[0] + fx * (HL[1] - HL[0])); S.sn = Math.pow(10, HN[0] + fy * (HN[1] - HN[0]));
+    S.path = [[S.ls, S.sn]]; syncSliders(); S.dirty = true; drawHeat();
+  });
+
+  // ---- kernel shape
+  function drawKernel() {
+    const svg = $('kshape'), x0 = 34, x1 = 312, y0 = 8, y1 = 66, D = 4;
+    const pts = []; for (let i = 0; i <= 80; i++) { const dd = i / 80 * D; pts.push([x0 + dd / D * (x1 - x0), y1 - KERN[S.kern](dd / S.ls) * (y1 - y0)]); }
+    const lx = x0 + Math.min(S.ls, D) / D * (x1 - x0);
+    svg.innerHTML = `
+      <line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" stroke="var(--line)"/><line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}" stroke="var(--line)"/>
+      <path d="${pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      ${S.ls <= D ? `<line x1="${lx}" x2="${lx}" y1="${y0}" y2="${y1}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${lx + 4}" y="${y0 + 10}">ℓ</text>` : ''}
+      <text x="${x0 - 6}" y="${y0 + 8}" text-anchor="end">1</text><text x="${x0 - 6}" y="${y1}" text-anchor="end">0</text>
+      <text x="${x0}" y="${y1 + 14}" text-anchor="middle">0</text><text x="${(x0 + x1) / 2}" y="${y1 + 14}" text-anchor="middle">distance |x − x′|</text><text x="${x1}" y="${y1 + 14}" text-anchor="end">4</text>`;
+  }
+
+  // ---- main 1-D plot
+  const SAMPC = ['#c2410c', '#0f766e', '#7c3aed', '#b45309', '#be185d', '#15803d', '#0369a1', '#a16207'];
+  let geo = null;
+  function draw1() {
+    const cv = $('c1'), d = fitCanvas(cv), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const pl = 34 * d, pr = 10 * d, pt = 10 * d, pb = 24 * d, w = W - pl - pr, h = H - pt - pb;
+    const X = x => pl + x / XMAX * w, Y = y => pt + (YR - y) / (2 * YR) * h;
+    geo = { d, pl, pr, pt, pb, w, h };
+    const ink = css('--ink'), muted = css('--muted'), line = css('--line'), acc = css('--accent'), bg = css('--bg');
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 1; ctx.strokeStyle = line; ctx.fillStyle = muted; ctx.font = `${11 * d}px Inter, sans-serif`;
+    ctx.textAlign = 'right';
+    for (let y = -2; y <= 2; y++) { ctx.beginPath(); ctx.moveTo(pl, Y(y)); ctx.lineTo(pl + w, Y(y)); ctx.stroke(); ctx.fillText(y < 0 ? '−' + (-y) : y, pl - 6 * d, Y(y) + 4 * d); }
+    ctx.textAlign = 'center';
+    for (let x = 0; x <= XMAX; x += 2) ctx.fillText(x, X(x), pt + h + 16 * d);
+    ctx.save(); ctx.beginPath(); ctx.rect(pl, pt, w, h); ctx.clip();
+    const band = k => {
+      ctx.beginPath();
+      for (let i = 0; i < M; i++) ctx.lineTo(X(GRID[i][0]), Y(S.mu[i] + k * S.sd[i]));
+      for (let i = M - 1; i >= 0; i--) ctx.lineTo(X(GRID[i][0]), Y(S.mu[i] - k * S.sd[i]));
+      ctx.closePath(); ctx.fill();
+    };
+    ctx.fillStyle = rgba(acc, 0.11); band(2); ctx.fillStyle = rgba(acc, 0.13); band(1);
+    if (S.showTrue) {
+      ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = muted; ctx.lineWidth = 1.4 * d; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const x = i / 200 * XMAX; ctx.lineTo(X(x), Y(trueF(x))); } ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (S.Lc && S.ns) {
+      const c = Math.cos(S.th), s = Math.sin(S.th);
+      for (let j = 0; j < S.ns; j++) {
+        const za = S.za[j], zb = S.zb[j];
+        ctx.strokeStyle = rgba(SAMPC[j], 0.8); ctx.lineWidth = 1.3 * d; ctx.beginPath();
+        for (let i = 0; i < M; i++) {
+          let f = S.mu[i];
+          for (let k = 0; k <= i; k++) f += S.Lc[i * M + k] * (za[k] * c + zb[k] * s);
+          ctx.lineTo(X(GRID[i][0]), Y(f));
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = acc; ctx.lineWidth = 2.6 * d; ctx.beginPath();
+    for (let i = 0; i < M; i++) ctx.lineTo(X(GRID[i][0]), Y(S.mu[i])); ctx.stroke();
+    if (S.hover !== null) {
+      ctx.strokeStyle = ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(S.hover), pt); ctx.lineTo(X(S.hover), pt + h); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (S.mode !== 'prior') for (const q of S.pts) {
+      ctx.beginPath(); ctx.arc(X(q.x), Y(q.y), 5 * d, 0, 7); ctx.fillStyle = ink; ctx.fill(); ctx.lineWidth = 2 * d; ctx.strokeStyle = bg; ctx.stroke();
+    }
+  }
+
+  function readout() {
+    if (S.hover === null) return;
+    const [mu, v] = predict(S.model, [S.hover]);
+    $('read1').textContent = `x = ${S.hover.toFixed(2)}:  μ = ${fmt(mu)},  σ = ${Math.sqrt(v).toFixed(2)},  95 % of functions between ${fmt(mu - 2 * Math.sqrt(v))} and ${fmt(mu + 2 * Math.sqrt(v))}`;
+  }
+  function lmlText() {
+    const m = S.model;
+    $('lml1').innerHTML = m.n ? `log marginal likelihood <b>${fmt(m.lml, 1)}</b> = data fit ${fmt(m.fit, 1)} + complexity ${fmt(m.cpx, 1)} − ${(0.5 * m.n * Math.log(2 * Math.PI)).toFixed(1)}`
+      : (S.mode === 'prior' ? 'Prior only: no data yet, so no likelihood.' : 'No measurements yet.');
+  }
+
+  // ---- controls
+  const sl = { ls: $('lsI'), sf: $('sfI'), sn: $('snI') };
+  function syncSliders() {
+    sl.ls.value = Math.log10(S.ls); sl.sf.value = Math.log10(S.sf); sl.sn.value = Math.log10(S.sn); $('nsI').value = S.ns;
+    $('lsO').textContent = S.ls.toFixed(2); $('sfO').textContent = S.sf.toFixed(2); $('snO').textContent = S.sn < 0.1 ? S.sn.toFixed(3) : S.sn.toFixed(2); $('nsO').textContent = S.ns;
+    document.querySelectorAll('#kern1 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === S.kern));
+    $('legTrue').style.display = S.showTrue ? '' : 'none';
+    drawKernel();
+  }
+  const changed = (heat = true) => { S.dirty = true; if (heat) S.heatDirty = true; syncSliders(); };
+  sl.ls.addEventListener('input', () => { S.ls = Math.pow(10, +sl.ls.value); stopFit(); S.path = [[S.ls, S.sn]]; changed(false); });
+  sl.sn.addEventListener('input', () => { S.sn = Math.pow(10, +sl.sn.value); stopFit(); S.path = [[S.ls, S.sn]]; changed(false); });
+  sl.sf.addEventListener('input', () => { S.sf = Math.pow(10, +sl.sf.value); stopFit(); changed(true); });
+  $('nsI').addEventListener('input', () => { S.ns = +$('nsI').value; syncSliders(); });
+  document.querySelectorAll('#kern1 button').forEach(b => b.addEventListener('click', () => { S.kern = b.dataset.k; stopFit(); changed(true); }));
+
+  function setFitBtn() { $('fit1').textContent = S.fit ? 'Stop' : 'Fit hyperparameters'; }
+  function stopFit() { if (S.fit) { S.fit = null; setFitBtn(); } }
+  function startFit() {
+    if (!S.pts.length) { $('lml1').textContent = 'Add measurements first: the likelihood needs data.'; return; }
+    if (S.mode === 'prior') S.mode = 'post';
+    S.fit = Adam([Math.log(S.ls), Math.log(S.sf), Math.log(S.sn)], [Math.log(0.05), Math.log(0.1), Math.log(0.005)], [Math.log(8), Math.log(4), Math.log(1.5)], 0.035);
+    S.path = [[S.ls, S.sn]]; setFitBtn();
+    if (reduce) { while (!fitTick(50)); }
+  }
+  function fitTick(nsteps) {
+    const X = S.pts.map(q => [q.x]), y = S.pts.map(q => q.y);
+    const f = th => gpFit(X, y, { kern: S.kern, ls: [Math.exp(th[0])], sf: Math.exp(th[1]), sn: Math.exp(th[2]) }).lml;
+    let done = false;
+    for (let k = 0; k < nsteps && !done; k++) done = adamStep(S.fit, f);
+    [S.ls, S.sf, S.sn] = S.fit.th.map(Math.exp);
+    S.path.push([S.ls, S.sn]); S.dirty = true; syncSliders();
+    if (performance.now() - S.heatT > 250) S.heatDirty = true;
+    if (done) { S.fit = null; S.heatDirty = true; setFitBtn(); }
+    return done;
+  }
+  $('fit1').addEventListener('click', () => S.fit ? stopFit() : startFit());
+  $('ex1').addEventListener('click', () => { stopFit(); S.pts = exampleData(); S.showTrue = true; S.mode = 'post'; S.path = [[S.ls, S.sn]]; changed(); });
+  $('undo1').addEventListener('click', () => { stopFit(); S.pts.pop(); changed(); });
+  $('clr1').addEventListener('click', () => { stopFit(); S.pts = []; S.showTrue = false; S.path = []; changed(); });
+
+  // ---- pointer on the plot
+  const cv1 = $('c1');
+  const toData = e => { const r = cv1.getBoundingClientRect(), g = geo; return [((e.clientX - r.left) * g.d - g.pl) / g.w * XMAX, YR - ((e.clientY - r.top) * g.d - g.pt) / g.h * 2 * YR]; };
+  function nearest(e) {
+    const r = cv1.getBoundingClientRect(), g = geo; let best = -1, bd = 14 * 14;
+    S.pts.forEach((q, i) => { const dx = g.pl / g.d + q.x / XMAX * g.w / g.d - (e.clientX - r.left), dy = g.pt / g.d + (YR - q.y) / (2 * YR) * g.h / g.d - (e.clientY - r.top); const dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } });
+    return best;
+  }
+  const clampX = x => Math.min(XMAX - 0.05, Math.max(0.05, x)), clampY = y => Math.min(YR - 0.1, Math.max(-YR + 0.1, y));
+  cv1.addEventListener('contextmenu', e => e.preventDefault());
+  cv1.addEventListener('pointerdown', e => {
+    if (!geo) return;
+    stopFit(); $('hint1').style.opacity = 0;
+    if (S.mode === 'prior') { S.mode = 'post'; S.pts = []; }
+    const i = nearest(e);
+    if (i >= 0 && (e.button === 2 || e.shiftKey || e.altKey)) { S.pts.splice(i, 1); changed(); return; }
+    if (e.button === 2) return;
+    if (i >= 0) S.drag = i;
+    else { const [x, y] = toData(e); S.pts.push({ x: clampX(x), y: clampY(y) }); S.drag = S.pts.length - 1; changed(); }
+    cv1.setPointerCapture(e.pointerId);
+  });
+  cv1.addEventListener('pointermove', e => {
+    if (!geo) return;
+    const [x, y] = toData(e);
+    if (S.drag >= 0) { S.pts[S.drag] = { x: clampX(x), y: clampY(y) }; S.dirty = true; S.heatDirty = true; }
+    S.hover = x >= 0 && x <= XMAX ? x : null;
+  });
+  cv1.addEventListener('pointerleave', () => { if (S.drag < 0) { S.hover = null; $('read1').textContent = 'Move over the plot to read the prediction.'; } });
+  ['pointerup', 'pointercancel'].forEach(ev => cv1.addEventListener(ev, () => { S.drag = -1; }));
+
+  // ---- narrated steps
+  const STEPS = [
+    { text: '<b>A distribution over functions.</b> Before any data, a Gaussian process says: the value of the function at every x is Gaussian, with mean 0 and spread σ<sub>f</sub>, and values at nearby x are strongly correlated. Each coloured curve is one random function drawn from this prior; the band holds 68 % and 95 % of them. Change ℓ or the kernel and watch how wiggly the functions become.',
+      set: () => { S.mode = 'prior'; S.pts = []; S.showTrue = false; S.kern = 'rbf'; S.ls = 1; S.sf = 1; S.sn = 0.1; S.ns = 5; } },
+    { text: '<b>Condition on data.</b> Keep only the functions that pass through the four measured points. For Gaussians this has an exact answer: again a Gaussian, with the mean (thick line) and variance (band) in the formulas below. Near a point the band pinches to almost nothing; far from all points it relaxes back to the prior. Drag a point and watch everything follow.',
+      set: () => { S.mode = 'post'; S.pts = [{ x: 1.4, y: 0.8 }, { x: 3.6, y: -0.7 }, { x: 6.1, y: 1.2 }, { x: 8.6, y: -0.3 }]; S.showTrue = false; S.kern = 'rbf'; S.ls = 1; S.sf = 1; S.sn = 0.01; S.ns = 5; } },
+    { text: '<b>Real measurements are noisy.</b> Here are 18 noisy measurements of the dashed function. With σ<sub>n</sub> tiny and ℓ short, the GP must thread every point and the mean wiggles: it is fitting the noise. Raise σ<sub>n</sub> and the GP treats the scatter as noise; the mean smooths out. Raise it too far and the GP ignores the data.',
+      set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.01; S.ns = 3; } },
+    { text: '<b>Let the data choose ℓ, σ<sub>f</sub> and σ<sub>n</sub>.</b> The fit maximises the log marginal likelihood: how probable the measured data are under the GP, with every possible function averaged over. It trades fitting the data against the model\'s flexibility. The map on the right is that likelihood over ℓ and σ<sub>n</sub>; the white path is the optimiser climbing it. Here it settles at ℓ ≈ 1.2 and σ<sub>n</sub> ≈ 0.08: a smooth curve, with the rest of the scatter put down to noise.',
+      set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.15; S.ns = 3; }, after: () => startFit() },
+    { text: '<b>Your turn.</b> Click to add measurements, drag them, right-click or shift-click to delete. Try a gap between two clusters, or the rough Matérn 1/2 kernel. Click the likelihood map to restart the fit from anywhere and watch the path find the peak.',
+      set: () => { S.mode = 'post'; S.ns = 3; } },
+  ];
+  function goStep(i) {
+    stopFit(); S.step = i;
+    document.querySelectorAll('.steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.step === i));
+    $('narr').innerHTML = STEPS[i].text; STEPS[i].set(); S.path = S.pts.length ? [[S.ls, S.sn]] : []; changed();
+    if (STEPS[i].after) setTimeout(() => { if (S.step === i) STEPS[i].after(); }, reduce ? 0 : 500);
+  }
+  document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => goStep(+b.dataset.step)));
+
+  // ---- loop
+  let lastT = performance.now();
+  new IntersectionObserver(es => { S.visible = es[0].isIntersecting; }).observe($('lab1'));
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (S.visible && !document.hidden) {
+      if (S.fit) fitTick(2);
+      const was = S.dirty;
+      if (S.dirty) { recompute(); lmlText(); }
+      if (S.heatDirty && S.drag < 0) { computeHeat(); drawHeat(); }
+      else if (S.fit || was) drawHeat();
+      if (!reduce) {
+        S.th += dt * 0.9;
+        if (S.th >= Math.PI / 2) { S.th -= Math.PI / 2; for (let j = 0; j < 8; j++) { S.za[j] = S.zb[j]; S.zb[j] = newZ(); } }
+      }
+      draw1(); readout();
+    }
+    requestAnimationFrame(tick);
+  }
+  goStep(0);
+  requestAnimationFrame(tick);
+  addEventListener('resize', () => { S.heatDirty = true; });
+
+  // =====================================================================
+  // 2-D landscape and Bayesian optimization
+  // =====================================================================
+  const F2 = (x, y) => 4 * Math.pow(y - 0.25 - 0.55 * x * x, 2) + 0.4 * Math.pow(x - 0.72, 2);
+  const G = 64, NOISE2 = 0.02, LEVELS = [0.02, 0.05, 0.1, 0.2, 0.35, 0.55, 0.8, 1.1, 1.5, 2.0];
+  const T = { pts: [], ls: [0.3, 0.3], sf: 1, sn: 0.05, view: 'mean', model: null, ym: 0, ys: 1,
+              mu: null, sd: null, ei: null, next: null, fit: null, bo: 0, r: rng(11), dirty: true, trueGrid: null };
+  const lo2 = [Math.log(0.03), Math.log(0.03), Math.log(0.1), Math.log(0.001)], hi2 = [Math.log(3), Math.log(3), Math.log(10), Math.log(1)];
+  const measure = (x, y) => T.pts.push({ x, y, v: F2(x, y) + NOISE2 * gauss(T.r) });
+  function data2() {
+    const v = T.pts.map(p => p.v), n = v.length, ym = n ? v.reduce((a, b) => a + b) / n : 0;
+    let ys = n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - ym) * (b - ym), 0) / n) : 1; if (!(ys > 1e-9)) ys = 1;
+    return { X: T.pts.map(p => [p.x, p.y]), y: v.map(q => (q - ym) / ys), ym, ys };
+  }
+  const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2)), phi = z => Math.exp(-0.5 * z * z) / 2.5066282746;
+  function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); }
+  function recompute2() {
+    const D = data2(); T.ym = D.ym; T.ys = D.ys;
+    const m = gpFit(D.X, D.y, { kern: 'm52', ls: T.ls, sf: T.sf, sn: T.sn }); T.model = m;
+    const best = D.y.length ? Math.min(...D.y) : 0;
+    T.mu = new Float64Array(G * G); T.sd = new Float64Array(G * G); T.ei = new Float64Array(G * G);
+    let eiMax = -1;
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const x = (i + 0.5) / G, y = (j + 0.5) / G, [mu, v] = predict(m, [x, y]), s = Math.sqrt(v), k = j * G + i;
+      T.mu[k] = D.ym + D.ys * mu; T.sd[k] = D.ys * s;
+      const imp = best - mu - 0.01, z = imp / s, ei = imp * Phi(z) + s * phi(z);
+      T.ei[k] = ei; if (ei > eiMax) { eiMax = ei; T.next = [x, y]; }
+    }
+    T.dirty = false;
+  }
+  function fitQuiet(steps) {
+    const D = data2(); if (D.X.length < 2) return;
+    const A = Adam([Math.log(T.ls[0]), Math.log(T.ls[1]), Math.log(T.sf), Math.log(T.sn)], lo2, hi2, 0.05);
+    const f = th => gpFit(D.X, D.y, { kern: 'm52', ls: [Math.exp(th[0]), Math.exp(th[1])], sf: Math.exp(th[2]), sn: Math.exp(th[3]) }).lml;
+    for (let k = 0; k < steps; k++) if (adamStep(A, f)) break;
+    [T.ls[0], T.ls[1], T.sf, T.sn] = A.th.map(Math.exp);
+  }
+  function contour(ctx, Z, lv, P) {
+    const E = (i, j, e, a, b, c, dd) => {
+      const t = (u, v) => (lv - u) / (v - u);
+      if (e === 0) return [i + t(a, b), j]; if (e === 1) return [i + 1, j + t(b, c)];
+      if (e === 2) return [i + t(dd, c), j + 1]; return [i, j + t(a, dd)];
+    };
+    const TAB = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[0, 1], [2, 3]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[3, 0], [1, 2]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
+    ctx.beginPath();
+    for (let j = 0; j < G - 1; j++) for (let i = 0; i < G - 1; i++) {
+      const a = Z[j * G + i], b = Z[j * G + i + 1], c = Z[(j + 1) * G + i + 1], dd = Z[(j + 1) * G + i];
+      const idx = (a > lv) | (b > lv) << 1 | (c > lv) << 2 | (dd > lv) << 3;
+      const segs = TAB[idx]; if (!segs) continue;
+      for (const [e1, e2] of segs) { const p = E(i, j, e1, a, b, c, dd), q = E(i, j, e2, a, b, c, dd); ctx.moveTo(...P(p)); ctx.lineTo(...P(q)); }
+    }
+    ctx.stroke();
+  }
+  function draw2() {
+    const cv = $('c2'), d = fitCanvas(cv), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const pl = 42 * d, pb = 30 * d, pt = 8 * d, pr = 8 * d, w = W - pl - pr, h = H - pt - pb;
+    T.geo = { d, pl, pb, pt, pr, w, h };
+    if (!T.trueGrid) { T.trueGrid = new Float64Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) T.trueGrid[j * G + i] = F2((i + 0.5) / G, (j + 0.5) / G); }
+    const view = T.view, Z = view === 'mean' ? T.mu : view === 'sd' ? T.sd : view === 'ei' ? T.ei : T.trueGrid;
+    let lo, hi, A, rev;
+    if (view === 'mean' || view === 'true') { lo = 0; hi = 2.2; A = VIR; rev = true; }
+    else { lo = 0; hi = 0; for (const v of Z) hi = Math.max(hi, v); hi = hi || 1; A = MAG; rev = false; }
+    const off = document.createElement('canvas'); off.width = G; off.height = G;
+    const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      let t = (Z[j * G + i] - lo) / (hi - lo); if (rev) t = 1 - t;
+      const c = cmap(A, t), k = 4 * ((G - 1 - j) * G + i);
+      img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+    }
+    oc.putImageData(img, 0, 0);
+    ctx.clearRect(0, 0, W, H); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, pl, pt, w, h);
+    const P = q => [pl + (q[0] + 0.5) / G * w, pt + h - (q[1] + 0.5) / G * h];
+    if (view === 'mean' || view === 'true') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.9 * d;
+      for (const lv of LEVELS) contour(ctx, Z, lv, P);
+    }
+    const X = x => pl + x * w, Y = y => pt + h - y * h;
+    let bi = -1; T.pts.forEach((p, i) => { if (bi < 0 || p.v < T.pts[bi].v) bi = i; });
+    T.pts.forEach((p, i) => {
+      if (i === bi) return;
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 4 * d, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.3 * d; ctx.strokeStyle = '#14110f'; ctx.stroke();
+    });
+    if (bi >= 0) {
+      const cx = X(T.pts[bi].x), cy = Y(T.pts[bi].y), R = 9 * d; ctx.beginPath();
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? R * 0.45 : R, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+      ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.3 * d; ctx.strokeStyle = '#14110f'; ctx.stroke();
+    }
+    if (T.next && T.pts.length) {
+      const cx = X(T.next[0]), cy = Y(T.next[1]);
+      ctx.lineWidth = 2 * d; ctx.strokeStyle = '#ff4d6d';
+      ctx.beginPath(); ctx.arc(cx, cy, 8 * d, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 3 * d, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = css('--muted'); ctx.font = `${11 * d}px Inter, sans-serif`; ctx.textAlign = 'center';
+    [0, 0.5, 1].forEach(v => ctx.fillText(v, X(v), pt + h + 14 * d)); ctx.fillText('input 1', pl + w / 2, pt + h + 25 * d);
+    ctx.textAlign = 'right'; [0, 0.5, 1].forEach(v => ctx.fillText(v, pl - 5 * d, Y(v) + 4 * d));
+    ctx.save(); ctx.translate(12 * d, pt + h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('input 2', 0, 0); ctx.restore();
+    $('cbG').style.background = grad(A, rev);
+    $('cbLo').textContent = view === 'ei' ? '0' : lo.toFixed(1);
+    $('cbHi').textContent = (view === 'mean' || view === 'true' ? '≥ ' : '') + hi.toFixed(view === 'ei' ? 3 : 2) +
+      { mean: '  GP mean', sd: '  GP σ', ei: '  expected improvement', true: '  true value' }[view];
+  }
+  function ui2() {
+    $('l1I').value = Math.log10(T.ls[0]); $('l2I').value = Math.log10(T.ls[1]); $('n2I').value = Math.log10(T.sn);
+    $('l1O').textContent = T.ls[0].toFixed(2); $('l2O').textContent = T.ls[1].toFixed(2); $('n2O').textContent = T.sn.toFixed(3);
+    const a = 1 / T.ls[0], b = 1 / T.ls[1];
+    $('b1').style.width = (100 * a / (a + b)).toFixed(0) + '%'; $('b2').style.width = (100 * b / (a + b)).toFixed(0) + '%';
+    $('b1t').textContent = (100 * a / (a + b)).toFixed(0) + ' %'; $('b2t').textContent = (100 * b / (a + b)).toFixed(0) + ' %';
+    document.querySelectorAll('#view2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === T.view));
+    let bi = -1; T.pts.forEach((p, i) => { if (bi < 0 || p.v < T.pts[bi].v) bi = i; });
+    $('stat2').innerHTML = T.pts.length ? `${T.pts.length} measurements · best measured <b>${T.pts[bi].v.toFixed(3)}</b> at (${T.pts[bi].x.toFixed(2)}, ${T.pts[bi].y.toFixed(2)}) · true minimum 0 at (0.72, 0.53)<br>log marginal likelihood ${fmt(T.model.lml, 1)}` : 'No measurements yet: click the map.';
+    $('bo2').textContent = T.bo ? `Running… ${10 - T.bo + 1}/10` : 'Run Bayesian optimization ×10';
+    $('fit2').textContent = T.fit ? 'Stop' : 'Fit hyperparameters';
+  }
+  function refresh2() { recompute2(); draw2(); ui2(); }
+  function reset2() {
+    T.pts = []; T.r = rng(11); T.ls = [0.3, 0.3]; T.sf = 1; T.sn = 0.05; T.fit = null; T.bo = 0;
+    const r = rng(5); for (let k = 0; k < 6; k++) measure(0.05 + 0.9 * r(), 0.05 + 0.9 * r());
+    refresh2();
+  }
+  [['l1I', 0], ['l2I', 1]].forEach(([id, k]) => $(id).addEventListener('input', () => { T.ls[k] = Math.pow(10, +$(id).value); T.fit = null; refresh2(); }));
+  $('n2I').addEventListener('input', () => { T.sn = Math.pow(10, +$('n2I').value); T.fit = null; refresh2(); });
+  document.querySelectorAll('#view2 button').forEach(b => b.addEventListener('click', () => { T.view = b.dataset.v; draw2(); ui2(); }));
+  $('fit2').addEventListener('click', () => {
+    if (T.fit) { T.fit = null; ui2(); return; }
+    if (T.pts.length < 2) return;
+    T.fit = Adam([Math.log(T.ls[0]), Math.log(T.ls[1]), Math.log(T.sf), Math.log(T.sn)], lo2, hi2, 0.04);
+    if (reduce) { fitQuiet(900); T.fit = null; refresh2(); } else { ui2(); loop2(); }
+  });
+  $('next2').addEventListener('click', () => { if (T.next) { measure(...T.next); refresh2(); } });
+  $('rnd2').addEventListener('click', () => { for (let k = 0; k < 5; k++) measure(T.r(), T.r()); refresh2(); });
+  $('rst2').addEventListener('click', reset2);
+  $('bo2').addEventListener('click', () => { if (T.bo) { T.bo = 0; ui2(); return; } T.bo = 10; boStep(); });
+  function boStep() {
+    if (!T.bo) return;
+    fitQuiet(150); recompute2();
+    if (T.next) measure(...T.next);
+    T.bo--; refresh2();
+    if (T.bo) setTimeout(boStep, reduce ? 0 : 550);
+  }
+  let looping2 = false;
+  function loop2() {
+    if (looping2) return; looping2 = true;
+    requestAnimationFrame(function f() {
+      if (!T.fit) { looping2 = false; ui2(); return; }
+      const D = data2();
+      const fn = th => gpFit(D.X, D.y, { kern: 'm52', ls: [Math.exp(th[0]), Math.exp(th[1])], sf: Math.exp(th[2]), sn: Math.exp(th[3]) }).lml;
+      let done = false; for (let k = 0; k < 3 && !done; k++) done = adamStep(T.fit, fn);
+      [T.ls[0], T.ls[1], T.sf, T.sn] = T.fit.th.map(Math.exp);
+      if (done) T.fit = null;
+      refresh2(); requestAnimationFrame(f);
+    });
+  }
+  const cv2 = $('c2');
+  cv2.addEventListener('pointerdown', e => {
+    if (!T.geo) return;
+    const r = cv2.getBoundingClientRect(), g = T.geo;
+    const x = ((e.clientX - r.left) * g.d - g.pl) / g.w, y = 1 - ((e.clientY - r.top) * g.d - g.pt) / g.h;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    $('hint2').style.opacity = 0; measure(x, y); refresh2();
+  });
+  cv2.addEventListener('pointermove', e => {
+    if (!T.geo || !T.model) return;
+    const r = cv2.getBoundingClientRect(), g = T.geo;
+    const x = ((e.clientX - r.left) * g.d - g.pl) / g.w, y = 1 - ((e.clientY - r.top) * g.d - g.pt) / g.h;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    const [mu, v] = predict(T.model, [x, y]);
+    $('read2').textContent = `(${x.toFixed(2)}, ${y.toFixed(2)}):  GP ${(T.ym + T.ys * mu).toFixed(3)} ± ${(T.ys * Math.sqrt(v)).toFixed(3)},  true ${F2(x, y).toFixed(3)}`;
+  });
+  reset2();
+  new ResizeObserver(() => draw2()).observe($('c2box'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw2(); S.heatDirty = true; drawKernel(); });
+
+  $('copy').addEventListener('click', () => { navigator.clipboard.writeText($('pycode').innerText).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); }); });
+}
+</script>
+</body>
+</html>
