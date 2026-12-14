@@ -1,217 +1,305 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hans" data-lang="both">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turing Patterns in Reaction–Diffusion</title>
-<meta name="description" content="Live 2D Brusselator reaction–diffusion simulation of Turing patterns: drag reaction rates and diffusion coefficients, inspect the linear dispersion relation and stability phase diagram, and explore the equations of motion.">
+<title>图灵斑图 Turing patterns</title>
+<meta name="description" content="A live, bilingual (Chinese and English) Brusselator reaction–diffusion simulation of Turing patterns, with a guided seven-step story of how spots and stripes grow, a draggable stability phase diagram, the dispersion relation and the equations of motion.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23141936'/%3E%3Ccircle cx='18' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e05a47'/%3E%3Ccircle cx='18' cy='46' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='46' r='7' fill='%23f3d98b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root {
   color-scheme: light dark;
-  --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
-  --accent: #1d2bd8; --accent-soft: #e8eafc;
-  --pos: #d0433a; --neg: #2766c9; --inh: #0b8f83; --grid: #e6e7ec; --warn: #b5560c;
+  --bg: #ffffff; --ink: #15142a; --muted: #5f6275; --line: #e5e6ee; --zone: #f5f4fa; --hd: #131836;
+  --acc: #d9472f; --accent-soft: #fde6e0; --inh: #0b8f83; --warn: #b5560c; --grid: #ebebf2; --gold: #f3d98b;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0d0e18; --ink: #ebebf2; --muted: #a2a5b6; --line: #262839; --zone: #141626; --accent: #9aa4ff; --accent-soft: #1c2050;
-    --pos: #ff7a6e; --neg: #75a7ff; --inh: #3fd0c2; --grid: #23253a; --warn: #f0a050; }
+  :root { --bg: #0c0e1d; --ink: #ecebf5; --muted: #a3a6ba; --line: #262a44; --zone: #14172b; --hd: #0a0d22;
+    --acc: #ff7a66; --accent-soft: #3a1d22; --inh: #3fd0c2; --warn: #f0a050; --grid: #222640; }
 }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
-a { color: var(--accent); text-decoration: none; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Figtree, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; overflow-x: clip; }
+a { color: var(--acc); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
-h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(32px, 4.6vw, 48px); }
-h2 { font-size: clamp(24px, 3vw, 30px); margin-bottom: 14px; }
-h3 { font-size: 19px; margin-bottom: 8px; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
-.top { border-bottom: 1px solid var(--line); }
-.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 16px; }
-.top .name { font-family: Spectral, Georgia, serif; font-size: 20px; color: var(--ink); white-space: nowrap; }
-.top .back { color: var(--muted); font-size: 15px; white-space: nowrap; }
-header.intro { padding: 30px 0 18px; }
-.lede { font-family: Spectral, Georgia, serif; font-size: clamp(18px, 2vw, 21px); line-height: 1.45; max-width: 46em; margin: 12px 0 0; color: var(--ink); }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
-.panel { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px 10px; }
-.panel + .panel { margin-top: 16px; }
-.panel h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .01em; margin: 0 0 6px; color: var(--ink); }
-.panel .sub { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
-.phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
-.phead h3 { margin: 0; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.band { padding: clamp(22px, 3.2vw, 44px) max(4vw, 16px); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+h1, h2, h3 { line-height: 1.1; margin: 0; }
+
+/* language */
+[data-lang=zh] .en { display: none; }
+[data-lang=en] .zh { display: none; }
+[data-lang=both] .en { display: block; color: var(--muted); font-size: .88em; font-weight: 500; }
+[data-lang=both] .in .en { display: inline; margin-left: .35em; font-size: .85em; }
+
+/* header */
+.hd { background: var(--hd); color: #fff; padding-bottom: clamp(24px, 3vw, 36px); }
+.top { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; font-size: 15px; }
+.top a { color: #fff; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+[data-lang=both] .top .en { color: #c9cdf0; }
+.hrow { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; }
+h1 { font-size: clamp(34px, 4.8vw, 52px); font-weight: 900; }
+[data-lang=both] h1 .en { color: var(--gold); font-size: .5em; font-weight: 600; margin-top: 8px; }
+.lede { margin: 12px 0 0; max-width: 64ch; color: #e7e9fb; }
+[data-lang=both] .lede .en { color: #b8bde6; }
+.seg { display: flex; border: 2px solid #fff; border-radius: 999px; padding: 3px; gap: 3px; flex: none; }
+.seg button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 600; }
+.seg button[aria-pressed=true] { background: #fff; color: var(--hd); }
+
+/* stage */
+.stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+@media (max-width: 960px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.pills { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: var(--zone); }
+.pills button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; }
+.pills button[aria-pressed=true] { background: var(--bg); color: var(--acc); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 canvas { display: block; width: 100%; touch-action: none; }
-#field { max-width: 720px; margin: 0 auto; border-radius: 6px; cursor: crosshair; }
+#field { border-radius: 10px; cursor: crosshair; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.cbar { width: 110px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+
+/* story */
+.story { margin-top: 18px; background: var(--zone); border-radius: 16px; padding: 18px clamp(14px, 2.4vw, 24px); }
+.sh { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.sh h2 { font-size: 22px; }
+.nav { display: flex; gap: 6px; }
+.nav button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 0; background: var(--bg); font-weight: 700; padding: 0 14px; }
+#splay { background: var(--acc); color: #fff; padding: 0 20px; }
+[data-lang=both] #splay .en { color: #ffe3dc; }
+#steps { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 700px) { #steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+#steps button { width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--bg); text-align: left; padding: 6px 9px; position: relative; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.25; }
+#steps button i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--acc); width: 0; }
+#steps button[aria-current=step] { outline: 2px solid var(--acc); }
+#steps .en { font-size: .8em; }
+#cap { min-height: 6.5em; margin: 4px 0 0; }
+#cap b { display: block; font-size: 17px; }
+
+/* now panel */
+.kick { margin: 0; color: var(--acc); font-weight: 700; font-size: 14px; }
+[data-lang=both] .kick .en { color: var(--acc); opacity: .75; }
+#regime { font-size: clamp(28px, 3vw, 38px); font-weight: 900; margin: 6px 0 10px; }
+[data-lang=both] #regime .en { font-size: .55em; font-weight: 600; margin-top: 4px; }
+.fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; padding: 10px 0; border-block: 1px solid var(--line); }
+.fig b { font-size: clamp(30px, 3.4vw, 42px); font-weight: 800; color: var(--acc); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fig span { font-size: 15px; color: var(--muted); }
+#state { margin: 0 0 16px; font-size: 15.5px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; margin-top: 14px; }
+.card h3 { font-size: 16px; }
+.card .sub { font-size: 13.5px; color: var(--muted); margin: 2px 0 8px; }
+.card .sub .en { font-size: inherit; }
 #phase { cursor: grab; }
 #phase:active { cursor: grabbing; }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 13px; color: var(--muted); margin-top: 8px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.cbar { width: 110px; height: 10px; border-radius: 3px; display: inline-block; }
-.read { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 14px; margin: 0; }
-.read dt { color: var(--muted); }
-.read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
-.state { font-size: 14px; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--zone); }
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
-fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 0; }
-legend { font-family: Spectral, Georgia, serif; font-size: 19px; padding: 0 6px; }
-.ctl { display: block; margin: 9px 0 2px; font-size: 14px; }
-.ctl .row { display: flex; justify-content: space-between; gap: 10px; }
+
+/* controls */
+.zone { background: var(--zone); }
+.sec-h { font-size: clamp(24px, 2.6vw, 30px); font-weight: 900; margin-bottom: 16px; }
+[data-lang=both] .sec-h .en { font-size: .6em; font-weight: 600; margin-top: 4px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 960px) { .controls { grid-template-columns: minmax(0, 1fr); } }
+fieldset { border: 0; border-radius: 14px; background: var(--bg); padding: 14px 16px 16px; margin: 0; }
+legend { float: left; width: 100%; padding: 0; font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+.ctl { display: block; margin: 10px 0 2px; font-size: 14.5px; clear: both; }
+.ctl .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .ctl output { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-.ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
-.ctl select { font: 14px Inter, sans-serif; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-button { font: 500 14px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--zone); color: var(--ink); cursor: pointer; }
-button:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-@media (prefers-color-scheme: dark) { button.primary { color: #0d0e18; } }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; border-radius: 0; background: transparent; padding: 5px 10px; font-size: 13px; }
-.seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
-.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
-.eq { background: var(--zone); border-radius: 12px; padding: 14px 18px; }
-.eq h3 { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
-.eq p { margin: 4px 0; font-size: 14.5px; color: var(--muted); }
-.m { font-family: Spectral, Georgia, serif; font-size: 19px; color: var(--ink) !important; margin: 6px 0; line-height: 1.5; }
+.ctl input[type=range] { width: 100%; accent-color: var(--acc); margin: 6px 0 0; height: 28px; }
+.ctl select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; clear: both; }
+.btn { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--zone); font-size: 14.5px; font-weight: 600; text-align: left; }
+.btn:hover { border-color: var(--acc); }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+[data-lang=both] .btn.primary .en { color: #ffe3dc; }
+.note { font-size: 14px; color: var(--muted); margin: 10px 0 0; clear: both; }
+.lower { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 960px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--bg); border-radius: 14px; padding: 14px 16px; }
+.panel h3 { font-size: 16px; }
+.read { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 14.5px; margin: 8px 0 0; }
+.read dt { color: var(--muted); }
+.read dt .en { font-size: .9em; }
+.read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* equations */
+.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+@media (max-width: 860px) { .eqs { grid-template-columns: minmax(0, 1fr); } }
+.eq { background: var(--zone); border-radius: 14px; padding: 16px 18px; }
+.eq h3 { font-size: 17px; margin-bottom: 6px; }
+.eq p { margin: 6px 0; font-size: 15px; }
+.eq p .en { font-size: 14px; }
+.m { font-family: "Times New Roman", Georgia, serif; font-size: 19px; margin: 8px 0; line-height: 1.5; overflow-x: auto; }
 .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 2px; }
 .frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
 .mat { display: inline-grid; grid-template-columns: auto auto; gap: 2px 12px; padding: 3px 9px; border-left: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 4px; vertical-align: middle; font-size: 16px; line-height: 1.25; margin: 0 2px; }
-.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
-.cols ul { padding-left: 20px; margin: 0; }
-.cols li { margin-bottom: 8px; }
-footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
-@media (max-width: 1000px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .controls { grid-template-columns: minmax(0, 1fr); }
-  .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
-}
+
+/* nature timeline */
+.tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.tl li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 22px; padding: 14px 0; border-top: 1px solid var(--line); }
+.tl .y { font-size: 26px; font-weight: 800; color: var(--acc); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tl h3 { font-size: 17px; margin-bottom: 4px; }
+.tl p { margin: 0; font-size: 15px; }
+.tl p .en { font-size: 14px; }
+footer { color: var(--muted); font-size: 14px; }
+footer p { margin: 0; }
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap"><a class="name" href="../">Yuejun Shen</a><a class="back" href="../#explainers">← All explainers</a></div></div>
-
-<main class="wrap">
-<header class="intro">
-  <h1>Turing patterns in reaction–diffusion</h1>
-  <p class="lede">Usually diffusion smears everything flat. Yet in 1952, Alan Turing showed that two reacting chemicals—a local <em>activator</em> <i>u</i> and a faster-diffusing <em>inhibitor</em> <i>v</i>—can spontaneously break symmetry from a uniform state and lock into spots, stripes, or labyrinths. Drag any parameter below and watch the dispersion curve, phase diagram, and 2D pattern respond live.</p>
+<header class="band hd">
+  <nav class="wrap top"><a href="../">Yuejun Shen</a><a href="../#explainers" class="in">← <span class="zh">全部讲解</span><span class="en">All explainers</span></a></nav>
+  <div class="wrap hrow">
+    <div>
+      <h1><span class="zh">图灵斑图</span><span class="en">Turing patterns in reaction–diffusion</span></h1>
+      <p class="lede"><span class="zh">扩散通常会把一切抹平。但在 1952 年，图灵指出：两种相互反应的化学物质——原地自我放大的活化剂 u 和扩散更快的抑制剂 v——能从均匀状态中自发长出斑点、条纹和迷宫。</span><span class="en">Diffusion usually smears everything flat. Yet in 1952 Alan Turing showed that two reacting chemicals, a self-amplifying activator u and a faster-diffusing inhibitor v, can break a uniform state into spots, stripes and labyrinths all by themselves.</span></p>
+    </div>
+    <div class="seg" role="group" aria-label="Language 语言">
+      <button id="l-zh" data-l="zh" aria-pressed="false">中文</button>
+      <button id="l-en" data-l="en" aria-pressed="false">English</button>
+      <button id="l-both" data-l="both" aria-pressed="true">中英</button>
+    </div>
+  </div>
 </header>
 
-<div class="layout">
-  <div>
-    <div class="panel">
-      <div class="phead">
-        <h3>Concentrations in space</h3>
-        <div class="seg" role="group" aria-label="What to show">
-          <button type="button" data-view="u" aria-pressed="true">Activator u</button><button type="button" data-view="v" aria-pressed="false">Inhibitor v</button><button type="button" data-view="diff" aria-pressed="false">Contrast u − v</button>
+<main class="band">
+  <div class="wrap stage">
+    <div>
+      <div class="bar">
+        <div class="pills" role="group" aria-label="显示 Show">
+          <button type="button" class="in" data-view="u" aria-pressed="true"><span class="zh">活化剂 u</span><span class="en">Activator</span></button>
+          <button type="button" class="in" data-view="v" aria-pressed="false"><span class="zh">抑制剂 v</span><span class="en">Inhibitor</span></button>
+          <button type="button" class="in" data-view="diff" aria-pressed="false"><span class="zh">对比 u − v</span><span class="en">Contrast</span></button>
+        </div>
+        <div class="pills" role="group" aria-label="画笔 Brush">
+          <button type="button" class="in" data-brush="add" aria-pressed="true"><span class="zh">加 +u</span><span class="en">Add</span></button>
+          <button type="button" class="in" data-brush="sub" aria-pressed="false"><span class="zh">擦 −u</span><span class="en">Erase</span></button>
+          <button type="button" class="in" data-brush="slice" aria-pressed="false"><span class="zh">切片</span><span class="en">Slice</span></button>
         </div>
       </div>
-      <canvas id="field" height="600" aria-label="2D reaction-diffusion simulation showing Turing patterns. Click or drag to perturb the field."></canvas>
+      <canvas id="field" height="600" aria-label="二维反应扩散模拟 2D reaction–diffusion simulation. Click or drag to perturb the field."></canvas>
       <div class="legend" id="viewLegend"></div>
-    </div>
-    <div class="panel">
-      <h3>One-dimensional slice across the box</h3>
-      <p class="sub">Concentrations <i>u</i>(<i>x</i>) and <i>v</i>(<i>x</i>) along the dashed horizontal line above. Notice how <i>u</i> forms sharp peaks while the faster-diffusing <i>v</i> spreads into broader clouds.</p>
-      <canvas id="slice" height="195" aria-label="1D cross-section of activator u and inhibitor v along the selected row."></canvas>
-    </div>
-  </div>
-  <div>
-    <div class="panel">
-      <h3>Dispersion relation λ(<i>k</i>)</h3>
-      <p class="sub">Linear growth rate of spatial waves of wavenumber <i>k</i>. Patterns grow only across the shaded band where Re λ(<i>k</i>) &gt; 0.</p>
-      <canvas id="disp" height="230" aria-label="Dispersion relation plotting growth rate versus wavenumber k."></canvas>
-    </div>
-    <div class="panel">
-      <h3>Stability phase diagram</h3>
-      <p class="sub">Feedback <i>b</i> vs diffusion ratio <i>D</i><sub>v</sub>/<i>D</i><sub>u</sub> at current <i>a</i>. Drag the dot to move between regimes.</p>
-      <canvas id="phase" height="225" aria-label="Stability phase diagram of feedback b versus diffusion ratio Dv/Du. Drag the dot to adjust parameters."></canvas>
-    </div>
-    <div class="panel">
-      <h3>Numbers now</h3>
-      <dl class="read" id="read"></dl>
-      <p class="state" id="state"></p>
-    </div>
-  </div>
-</div>
 
-<div class="controls">
-  <fieldset id="gReact"><legend>Reaction (Brusselator)</legend>
-    <div class="btns" id="presets"></div>
-  </fieldset>
-  <fieldset id="gDiff"><legend>Diffusion</legend>
-    <div class="btns"><button type="button" id="equalD">Set D<sub>v</sub> = D<sub>u</sub> (kill instability)</button></div>
-    <p class="note">Turing patterns require the inhibitor to outrun the activator: <i>D</i><sub>v</sub> / <i>D</i><sub>u</sub> must exceed the threshold shown in the phase diagram.</p>
-  </fieldset>
-  <fieldset id="gSim"><legend>Simulation and brush</legend>
-    <div class="btns"><button type="button" class="primary" id="play">Pause</button><button type="button" id="reseed">Reseed noise</button><button type="button" id="uniform">Reset flat</button></div>
-    <div style="margin-top:12px">
-      <div style="font-size:14px;margin-bottom:4px">Canvas click / drag</div>
-      <div class="seg" role="group" aria-label="Canvas pointer action">
-        <button type="button" data-brush="add" aria-pressed="true">Add +u</button><button type="button" data-brush="sub" aria-pressed="false">Erase −u</button><button type="button" data-brush="slice" aria-pressed="false">Move slice</button>
+      <section class="story" aria-labelledby="st-h">
+        <div class="sh">
+          <h2 id="st-h"><span class="zh">图案是怎样长出来的</span><span class="en">How a pattern grows</span></h2>
+          <div class="nav">
+            <button type="button" id="sprev" aria-label="上一步 Previous step">‹</button>
+            <button type="button" id="splay" class="in"></button>
+            <button type="button" id="snext" aria-label="下一步 Next step">›</button>
+          </div>
+        </div>
+        <ol id="steps"></ol>
+        <p id="cap" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <aside>
+      <p class="kick in"><span class="zh">线性稳定性判断</span><span class="en">What linear stability says</span></p>
+      <h2 id="regime"></h2>
+      <p class="fig"><b id="lam"></b><span id="lamLab"></span></p>
+      <p id="state"></p>
+      <div class="card">
+        <h3><span class="zh">稳定性相图</span><span class="en">Stability phase diagram</span></h3>
+        <p class="sub"><span class="zh">纵轴为反馈 b，横轴为扩散比 D<sub>v</sub>/D<sub>u</sub>。拖动圆点切换区域。</span><span class="en">Feedback b against diffusion ratio D<sub>v</sub>/D<sub>u</sub>. Drag the dot to move between regimes.</span></p>
+        <canvas id="phase" height="240" aria-label="稳定性相图 Stability phase diagram. Drag the dot to adjust parameters."></canvas>
+      </div>
+      <div class="card">
+        <h3><span class="zh">色散关系 λ(k)</span><span class="en">Dispersion relation λ(k)</span></h3>
+        <p class="sub"><span class="zh">波数为 k 的空间波的线性增长率；只有阴影波段（Re λ &gt; 0）里的波会增长。</span><span class="en">Linear growth rate of spatial waves of wavenumber k; only the shaded band, where Re λ &gt; 0, grows.</span></p>
+        <canvas id="disp" height="210" aria-label="色散关系 Dispersion relation"></canvas>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="band zone" aria-labelledby="ctl-h">
+  <div class="wrap">
+    <h2 class="sec-h" id="ctl-h"><span class="zh">自己调参数</span><span class="en">Try it yourself</span></h2>
+    <div class="controls">
+      <fieldset id="gReact"><legend><span class="zh">反应（布鲁塞尔子）</span><span class="en">Reaction (Brusselator)</span></legend>
+        <div class="btns" id="presets"></div>
+      </fieldset>
+      <fieldset id="gDiff"><legend><span class="zh">扩散</span><span class="en">Diffusion</span></legend>
+        <div class="btns"><button type="button" class="btn" id="equalD"><span class="zh">令 D<sub>v</sub> = D<sub>u</sub>（消除失稳）</span><span class="en">Set D<sub>v</sub> = D<sub>u</sub> (kills the instability)</span></button></div>
+        <p class="note"><span class="zh">图灵斑图要求抑制剂跑得比活化剂快：D<sub>v</sub> / D<sub>u</sub> 必须超过相图中的阈值。</span><span class="en">Turing patterns need the inhibitor to outrun the activator: D<sub>v</sub> / D<sub>u</sub> must exceed the threshold in the phase diagram.</span></p>
+      </fieldset>
+      <fieldset id="gSim"><legend><span class="zh">模拟</span><span class="en">Simulation</span></legend>
+        <div class="btns"><button type="button" class="btn primary in" id="play"></button><button type="button" class="btn in" id="reseed"><span class="zh">重新加噪声</span><span class="en">Reseed noise</span></button><button type="button" class="btn in" id="uniform"><span class="zh">重置为均匀</span><span class="en">Reset flat</span></button></div>
+        <label class="ctl"><span class="row"><span class="in"><span class="zh">网格分辨率</span><span class="en">Grid resolution</span></span><select id="selL"><option>96</option><option selected>128</option><option>160</option></select></span></label>
+        <p class="note" id="gridNote"></p>
+      </fieldset>
+    </div>
+    <div class="lower">
+      <div class="panel">
+        <h3><span class="zh">沿虚线的一维切片</span><span class="en">One-dimensional slice along the dashed line</span></h3>
+        <p class="note" style="margin-top:4px"><span class="zh">活化剂 u 形成尖峰，而扩散更快的抑制剂 v 铺展成更宽的“云”——这就是“局部激活、远程抑制”。</span><span class="en">The activator u forms sharp peaks while the faster inhibitor v spreads into broader clouds: local activation, long-range inhibition.</span></p>
+        <canvas id="slice" height="200" aria-label="一维切片 1D slice of activator u and inhibitor v"></canvas>
+      </div>
+      <div class="panel">
+        <h3><span class="zh">当前数值</span><span class="en">Numbers now</span></h3>
+        <dl class="read" id="read"></dl>
       </div>
     </div>
-    <label class="ctl" style="margin-top:12px"><span class="row"><span>Grid resolution</span><select id="selL"><option>96</option><option selected>128</option><option>160</option></select></span></label>
-    <p class="note" id="gridNote"></p>
-  </fieldset>
-</div>
+  </div>
+</section>
 
-<section class="text">
-  <h2>Essential equations</h2>
-  <div class="eqs">
-    <div class="eq">
-      <h3>Equations of motion (Brusselator PDE)</h3>
-      <p class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>u</sub>∇<sup>2</sup><i>u</i> + <i>a</i> − (<i>b</i> + 1)<i>u</i> + <i>u</i><sup>2</sup><i>v</i></p>
-      <p class="m"><span class="frac"><span>∂<i>v</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>v</sub>∇<sup>2</sup><i>v</i> + <i>b</i><i>u</i> − <i>u</i><sup>2</sup><i>v</i></p>
-      <p>The activator <i>u</i> feeds its own production nonlinearly via +<i>u</i><sup>2</sup><i>v</i> (self-activation) while consuming the inhibitor <i>v</i>. Parameter <i>a</i> supplies <i>u</i> at a steady rate; <i>b</i> drives conversion from <i>u</i> into <i>v</i>. Integrated on a periodic square of width <i>W</i> = 64 using a 9-point isotropic Laplacian.</p>
-    </div>
-    <div class="eq">
-      <h3>Steady state and local Jacobian</h3>
-      <p class="m"><i>u</i><sup>*</sup> = <i>a</i>, &nbsp;&nbsp; <i>v</i><sup>*</sup> = <span class="frac"><span><i>b</i></span><span><i>a</i></span></span>, &nbsp;&nbsp;&nbsp; <i>J</i>(0) = <span class="mat"><span><i>b</i> − 1</span><span><i>a</i><sup>2</sup></span><span>−<i>b</i></span><span>−<i>a</i><sup>2</sup></span></span></p>
-      <p>Without spatial variations (<i>k</i> = 0), linear perturbations evolve by <i>J</i>(0). Here det <i>J</i>(0) = <i>a</i><sup>2</sup> &gt; 0 always, while tr <i>J</i>(0) = <i>b</i> − 1 − <i>a</i><sup>2</sup>. For the uniform state to stay stable against homogeneous perturbations, we need <i>b</i> &lt; <i>b</i><sub>Hopf</sub> = 1 + <i>a</i><sup>2</sup>.</p>
-    </div>
-    <div class="eq">
-      <h3>Dispersion relation λ(<i>k</i>)</h3>
-      <p class="m"><i>J</i>(<i>k</i>) = <i>J</i>(0) − <i>k</i><sup>2</sup><span class="mat"><span><i>D</i><sub>u</sub></span><span>0</span><span>0</span><span><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp; λ<sub>±</sub>(<i>k</i>) = <span class="frac"><span>tr(<i>k</i>) ± √(tr(<i>k</i>)<sup>2</sup> − 4 det(<i>k</i>))</span><span>2</span></span></p>
-      <p class="m">det(<i>k</i>) = <i>D</i><sub>u</sub><i>D</i><sub>v</sub><i>k</i><sup>4</sup> + (<i>D</i><sub>u</sub><i>a</i><sup>2</sup> − <i>D</i><sub>v</sub>(<i>b</i> − 1))<i>k</i><sup>2</sup> + <i>a</i><sup>2</sup></p>
-      <p>Plane waves δ<i>u</i>, δ<i>v</i> ∝ e<sup>λ<i>t</i> + <i>i</i><b>k</b>·<b>r</b></sup> grow whenever Re λ(<i>k</i>) &gt; 0. Because diffusion enters only through −<i>D</i><sub>u</sub><i>k</i><sup>2</sup> and −<i>D</i><sub>v</sub><i>k</i><sup>2</sup>, a sufficiently large <i>D</i><sub>v</sub> makes det(<i>k</i>) dip negative over a finite band [<i>k</i><sub>−</sub>, <i>k</i><sub>+</sub>] even though <i>k</i> = 0 is stable.</p>
-    </div>
-    <div class="eq">
-      <h3>Why the inhibitor must diffuse faster</h3>
-      <p class="m"><i>b</i><sub>Turing</sub> = <span style="font-size:21px">(</span>1 + <i>a</i> √<span style="border-top:1px solid currentColor;padding:0 2px"><i>D</i><sub>u</sub> / <i>D</i><sub>v</sub></span><span style="font-size:21px">)</span><sup>2</sup> &nbsp;&lt;&nbsp; <i>b</i> &nbsp;&lt;&nbsp; 1 + <i>a</i><sup>2</sup> = <i>b</i><sub>Hopf</sub></p>
-      <p>Minimizing det(<i>k</i>) gives the Turing instability threshold <i>b</i><sub>Turing</sub>. If <i>D</i><sub>v</sub> = <i>D</i><sub>u</sub>, then <i>b</i><sub>Turing</sub> = (1 + <i>a</i>)<sup>2</sup> &gt; 1 + <i>a</i><sup>2</sup>, so the Turing window vanishes completely. Intuitively: a small bump in <i>u</i> amplifies itself locally while the <i>v</i> it creates races outward to suppress neighbors.</p>
-    </div>
-    <div class="eq">
-      <h3>Intrinsic wavelength Λ<sub>*</sub></h3>
-      <p class="m"><i>k</i><sub>det</sub><sup>2</sup> = <span class="frac"><span><i>D</i><sub>v</sub>(<i>b</i> − 1) − <i>D</i><sub>u</sub><i>a</i><sup>2</sup></span><span>2 <i>D</i><sub>u</sub><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp;&nbsp; Λ<sub>*</sub> = <span class="frac"><span>2π</span><span><i>k</i><sub>*</sub></span></span></p>
-      <p>Minimizing det(<i>k</i>) locates the center <i>k</i><sub>det</sub> of the unstable band; the fastest-growing mode <i>k</i><sub>*</sub> maximizes Re λ(<i>k</i>) nearby. Unlike Cahn–Hilliard phase separation (which coarsens indefinitely until one droplet remains), Turing patterns lock into an intrinsic length scale Λ<sub>*</sub> independent of the box size.</p>
-    </div>
-    <div class="eq">
-      <h3>Nonlinear selection: spots vs. stripes</h3>
-      <p class="m"><i>u</i><sup>2</sup><i>v</i> &nbsp;→&nbsp; resonant triads (<b>k</b><sub>1</sub> + <b>k</b><sub>2</sub> + <b>k</b><sub>3</sub> = 0) &amp; cubic saturation</p>
-      <p>Linear stability chooses the ring |<b>k</b>| ≈ <i>k</i><sub>*</sub>, but not the geometry. Near threshold (<i>b</i> just above <i>b</i><sub>Turing</sub>), quadratic asymmetry favors hexagonal spots; deeper inside the Turing region, competing modes saturate into stripes and labyrinths; near the top, they invert into dark spots (honeycombs).</p>
+<section class="band" aria-labelledby="eq-h">
+  <div class="wrap">
+    <h2 class="sec-h" id="eq-h"><span class="zh">核心方程</span><span class="en">Essential equations</span></h2>
+    <div class="eqs">
+      <div class="eq">
+        <h3><span class="zh">运动方程（布鲁塞尔子偏微分方程）</span><span class="en">Equations of motion (Brusselator PDE)</span></h3>
+        <p class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>u</sub>∇<sup>2</sup><i>u</i> + <i>a</i> − (<i>b</i> + 1)<i>u</i> + <i>u</i><sup>2</sup><i>v</i></p>
+        <p class="m"><span class="frac"><span>∂<i>v</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>v</sub>∇<sup>2</sup><i>v</i> + <i>b</i><i>u</i> − <i>u</i><sup>2</sup><i>v</i></p>
+        <p><span class="zh">活化剂 u 通过 +u²v 项非线性地促进自身生成（自催化），同时消耗抑制剂 v。参数 a 以恒定速率供应 u；b 控制 u 向 v 的转化。方程在宽 W = 64 的周期性正方形区域上，用 9 点各向同性拉普拉斯算子积分。</span><span class="en">The activator u feeds its own production through +u²v (autocatalysis) while consuming the inhibitor v. Parameter a supplies u at a steady rate; b drives conversion of u into v. Integrated on a periodic square of width W = 64 with a 9-point isotropic Laplacian.</span></p>
+      </div>
+      <div class="eq">
+        <h3><span class="zh">稳态与局部雅可比矩阵</span><span class="en">Steady state and local Jacobian</span></h3>
+        <p class="m"><i>u</i><sup>*</sup> = <i>a</i>, &nbsp; <i>v</i><sup>*</sup> = <span class="frac"><span><i>b</i></span><span><i>a</i></span></span>, &nbsp;&nbsp; <i>J</i>(0) = <span class="mat"><span><i>b</i> − 1</span><span><i>a</i><sup>2</sup></span><span>−<i>b</i></span><span>−<i>a</i><sup>2</sup></span></span></p>
+        <p><span class="zh">没有空间变化（k = 0）时，微扰按 J(0) 演化。det J(0) = a² &gt; 0 恒成立，而 tr J(0) = b − 1 − a²。要让均匀态对均匀微扰保持稳定，需要 b &lt; b<sub>Hopf</sub> = 1 + a²。</span><span class="en">Without spatial variation (k = 0), perturbations evolve by J(0). det J(0) = a² &gt; 0 always, while tr J(0) = b − 1 − a². The uniform state is stable against uniform perturbations only if b &lt; b<sub>Hopf</sub> = 1 + a².</span></p>
+      </div>
+      <div class="eq">
+        <h3><span class="zh">色散关系 λ(k)</span><span class="en">Dispersion relation λ(k)</span></h3>
+        <p class="m"><i>J</i>(<i>k</i>) = <i>J</i>(0) − <i>k</i><sup>2</sup><span class="mat"><span><i>D</i><sub>u</sub></span><span>0</span><span>0</span><span><i>D</i><sub>v</sub></span></span>, &nbsp; λ<sub>±</sub> = <span class="frac"><span>tr ± √(tr<sup>2</sup> − 4 det)</span><span>2</span></span></p>
+        <p class="m">det(<i>k</i>) = <i>D</i><sub>u</sub><i>D</i><sub>v</sub><i>k</i><sup>4</sup> + (<i>D</i><sub>u</sub><i>a</i><sup>2</sup> − <i>D</i><sub>v</sub>(<i>b</i> − 1))<i>k</i><sup>2</sup> + <i>a</i><sup>2</sup></p>
+        <p><span class="zh">平面波微扰 ∝ e<sup>λt + ik·r</sup> 在 Re λ(k) &gt; 0 时增长。扩散只通过 −D<sub>u</sub>k² 和 −D<sub>v</sub>k² 进入，所以足够大的 D<sub>v</sub> 能让 det(k) 在有限波段 [k<sub>−</sub>, k<sub>+</sub>] 内变负，而 k = 0 仍然稳定。</span><span class="en">Plane waves ∝ e<sup>λt + ik·r</sup> grow when Re λ(k) &gt; 0. Diffusion enters only through −D<sub>u</sub>k² and −D<sub>v</sub>k², so a large enough D<sub>v</sub> makes det(k) dip negative over a finite band [k<sub>−</sub>, k<sub>+</sub>] even though k = 0 is stable.</span></p>
+      </div>
+      <div class="eq">
+        <h3><span class="zh">为什么抑制剂必须扩散得更快</span><span class="en">Why the inhibitor must diffuse faster</span></h3>
+        <p class="m"><i>b</i><sub>Turing</sub> = (1 + <i>a</i>√(<i>D</i><sub>u</sub>/<i>D</i><sub>v</sub>))<sup>2</sup> &lt; <i>b</i> &lt; 1 + <i>a</i><sup>2</sup> = <i>b</i><sub>Hopf</sub></p>
+        <p><span class="zh">对 det(k) 求极小得到图灵失稳阈值 b<sub>Turing</sub>。若 D<sub>v</sub> = D<sub>u</sub>，则 b<sub>Turing</sub> = (1 + a)² &gt; 1 + a²，图灵窗口完全消失。直观地说：u 的小凸起在原地自我放大，而它产生的 v 迅速向外扩散，压制邻近区域。</span><span class="en">Minimising det(k) gives the Turing threshold b<sub>Turing</sub>. If D<sub>v</sub> = D<sub>u</sub>, then b<sub>Turing</sub> = (1 + a)² &gt; 1 + a², and the Turing window vanishes. Intuitively, a small bump in u amplifies itself while the v it makes races outward to suppress its neighbours.</span></p>
+      </div>
+      <div class="eq">
+        <h3><span class="zh">固有波长 Λ<sub>*</sub></span><span class="en">Intrinsic wavelength Λ<sub>*</sub></span></h3>
+        <p class="m"><i>k</i><sub>det</sub><sup>2</sup> = <span class="frac"><span><i>D</i><sub>v</sub>(<i>b</i> − 1) − <i>D</i><sub>u</sub><i>a</i><sup>2</sup></span><span>2<i>D</i><sub>u</sub><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp; Λ<sub>*</sub> = <span class="frac"><span>2π</span><span><i>k</i><sub>*</sub></span></span></p>
+        <p><span class="zh">det(k) 的极小点 k<sub>det</sub> 是不稳定波段的中心；增长最快的模式 k<sub>*</sub> 使 Re λ(k) 最大，就在它附近。与会不断粗化、直到只剩一个液滴的 Cahn–Hilliard 相分离不同，图灵斑图锁定在与盒子大小无关的固有尺度 Λ<sub>*</sub>。</span><span class="en">The minimum k<sub>det</sub> of det(k) centres the unstable band; the fastest-growing mode k<sub>*</sub> maximises Re λ(k) nearby. Unlike Cahn–Hilliard phase separation, which coarsens until one droplet remains, Turing patterns lock into an intrinsic length Λ<sub>*</sub> independent of box size.</span></p>
+      </div>
+      <div class="eq">
+        <h3><span class="zh">非线性选择：斑点还是条纹</span><span class="en">Nonlinear selection: spots or stripes</span></h3>
+        <p class="m"><i>u</i><sup>2</sup><i>v</i> → <span class="zh" style="display:inline">共振三波组</span><span class="en" style="display:inline;color:inherit;font-size:inherit">resonant triads</span> (<b>k</b><sub>1</sub> + <b>k</b><sub>2</sub> + <b>k</b><sub>3</sub> = 0)</p>
+        <p><span class="zh">线性稳定性只选出了 |k| ≈ k<sub>*</sub> 的圆环，并不决定几何形状。形状由非线性项决定：u²v 带来的共振三波组偏向六角形，三次饱和偏向条纹，结果随参数而变。在这里的参数下（a = 3，D<sub>v</sub>/D<sub>u</sub> = 8），刚越过阈值时出现条纹与迷宫，再往上是六角斑点；越过霍普夫线后斑点依然稳定。用上面的预设可以亲自验证。</span><span class="en">Linear stability picks the ring |k| ≈ k<sub>*</sub>, not the geometry. Nonlinear terms decide it: resonant triads from u²v favour hexagons, cubic saturation favours stripes, and the outcome depends on the parameters. Here (a = 3, D<sub>v</sub>/D<sub>u</sub> = 8) stripes and labyrinths appear just above threshold, hexagonal spots deeper in, and the spots stay stable even past the Hopf line. Check it with the presets above.</span></p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="text">
-  <h2>Things to try</h2>
-  <div class="cols">
-    <ul>
-      <li><b>Spots to stripes to honeycombs.</b> Keep <i>a</i> = 3.0, <i>D</i><sub>u</sub> = 1.0, <i>D</i><sub>v</sub> = 8.0 and slowly drag <i>b</i> up from 4.5 to 9.5 (or drag the dot vertically on the phase diagram). Watch hexagonal spots elongate into worm-like labyrinths and then invert into a honeycomb.</li>
-      <li><b>Kill diffusion asymmetry.</b> Click <i>Set D</i><sub>v</sub> = <i>D</i><sub>u</sub> (or drag <i>D</i><sub>v</sub> down to 1.0). The shaded unstable band on λ(<i>k</i>) vanishes, Re λ(<i>k</i>) drops below zero everywhere, and the entire pattern melts back to flat gray.</li>
-      <li><b>Stretch the pattern scale.</b> Double both <i>D</i><sub>u</sub> and <i>D</i><sub>v</sub> together (keeping their ratio fixed). The stability thresholds <i>b</i><sub>Turing</sub> and <i>b</i><sub>Hopf</sub> stay identical, while Λ<sub>*</sub> grows by √2—you can compare the new spot spacing directly against the Λ<sub>*</sub> scale bar.</li>
-    </ul>
-    <ul>
-      <li><b>Cross the Hopf boundary.</b> Drag <i>b</i> above <i>b</i><sub>Hopf</sub> = 1 + <i>a</i><sup>2</sup> (the dashed horizontal line). Notice Re λ(0) turns positive with nonzero Im λ(0), and stationary patterns give way to breathing oscillations and traveling waves.</li>
-      <li><b>Turn thermal noise to zero.</b> Click <i>Reset flat</i> with noise set to 0. Even well inside the unstable Turing region, a perfectly uniform field stays trapped on the steady-state hilltop until you paint a small seed on the canvas—then patterns ripple outward from your brushstroke.</li>
-      <li><b>Read the 1D slice.</b> Switch to <i>Contrast u − v</i> or watch the slice panel below the box: activator peaks sit inside broader inhibitor halos, showing the exact "local activation, lateral inhibition" mechanism at work.</li>
-    </ul>
+<section class="band zone" aria-labelledby="nat-h">
+  <div class="wrap">
+    <h2 class="sec-h" id="nat-h"><span class="zh">从理论到自然</span><span class="en">From theory to nature</span></h2>
+    <ol class="tl">
+      <li><span class="y">1952</span><div><h3><span class="zh">图灵的论文</span><span class="en">Turing's paper</span></h3><p><span class="zh">图灵发表《形态发生的化学基础》，提出两种扩散速度不同的反应物质可以自发形成图案。</span><span class="en">Alan Turing publishes “The Chemical Basis of Morphogenesis”, proposing that two reacting substances diffusing at different rates can form patterns on their own.</span></p></div></li>
+      <li><span class="y">1968</span><div><h3><span class="zh">布鲁塞尔子模型</span><span class="en">The Brusselator</span></h3><p><span class="zh">普里戈金与勒弗弗提出这里模拟的反应模型，因布鲁塞尔学派而得名。</span><span class="en">Prigogine and Lefever introduce the reaction model simulated here, named after the Brussels school.</span></p></div></li>
+      <li><span class="y">1972</span><div><h3><span class="zh">活化剂–抑制剂</span><span class="en">Activator and inhibitor</span></h3><p><span class="zh">吉雷尔与迈因哈特提出“局部激活、远程抑制”的通用框架，用来解释生物发育中的图案。</span><span class="en">Gierer and Meinhardt frame the general rule of local activation and long-range inhibition to explain patterns in development.</span></p></div></li>
+      <li><span class="y">1990</span><div><h3><span class="zh">第一次在试管里看到</span><span class="en">First seen in a gel</span></h3><p><span class="zh">波尔多的研究团队在 CIMA（亚氯酸盐–碘化物–丙二酸）反应中首次观察到真正的化学图灵斑图。</span><span class="en">A team in Bordeaux observes the first true chemical Turing pattern, in the CIMA (chlorite–iodide–malonic acid) reaction.</span></p></div></li>
+      <li><span class="y">1995</span><div><h3><span class="zh">会移动的鱼纹</span><span class="en">Fish stripes that move</span></h3><p><span class="zh">近藤滋与浅井发现，神仙鱼长大时体表条纹会分叉、重排，正如反应扩散模型预言的那样。</span><span class="en">Kondo and Asai find that angelfish stripes split and rearrange as the fish grows, just as reaction–diffusion predicts.</span></p></div></li>
+      <li><span class="y">2014</span><div><h3><span class="zh">手指的间距</span><span class="en">Spacing your fingers</span></h3><p><span class="zh">研究表明，小鼠肢芽中由 Bmp、Sox9 和 Wnt 构成的图灵网络决定了指（趾）的排列。</span><span class="en">A Turing network of Bmp, Sox9 and Wnt is shown to space the digits in developing mouse limbs.</span></p></div></li>
+    </ol>
   </div>
 </section>
-<footer><a href="../">← Yuejun Shen</a></footer>
-</main>
+
+<footer class="band"><div class="wrap"><p><a href="../">← Yuejun Shen</a></p></div></footer>
 
 <script id="core">
 const TuringCore = (() => {
@@ -271,7 +359,6 @@ const TuringCore = (() => {
   return { BOX, thresholds, eigAtK2, dispersionStats };
 })();
 </script>
-
 <script id="worker" type="text/plain">
 const { BOX } = TuringCore;
 let p = null, L = 128, A = 0, running = true;
@@ -394,23 +481,23 @@ onmessage = e => {
   kick();
 };
 </script>
-
 <script>
 (() => {
 'use strict';
 const { BOX, thresholds, eigAtK2, dispersionStats } = TuringCore;
-const DEFAULTS = { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 };
+const DEFAULTS = { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 };
 const p = { ...DEFAULTS };
-const S = { L: 128, speed: 1.0, running: true, view: 'u', brush: 'add', sliceY: 64, snap: null, waiting: false, lastReq: 0 };
+const S = { L: 128, speed: 1.0, running: true, view: 'u', brush: 'add', sliceY: 64, snap: null, waiting: false, lastReq: 0, lang: 'both' };
 const $ = id => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const html = document.documentElement;
+const t = (z, e) => `<span class="zh" lang="zh-Hans">${z}</span><span class="en" lang="en">${e}</span>`;
+const tx = (z, e) => S.lang === 'zh' ? z : S.lang === 'en' ? e : `${z} ${e}`;
+const FONT = 'Figtree, "Noto Sans SC", "PingFang SC", sans-serif';
+try { const l = localStorage.getItem('turing-lang'); if (['zh', 'en', 'both'].includes(l)) S.lang = l; } catch (e) {}
 
 const worker = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('worker').textContent], { type: 'text/javascript' })));
-worker.onmessage = e => {
-  S.waiting = false;
-  S.snap = e.data;
-  drawLive();
-};
+worker.onmessage = e => { S.waiting = false; S.snap = e.data; if (SG.i >= 0 && !SG.fresh && e.data.t < 1) SG.fresh = true; drawLive(); };
 const send = (type, extra = {}) => worker.postMessage({ type, p: { ...p }, L: S.L, speed: S.speed, ...extra });
 function request(force) {
   const now = performance.now();
@@ -418,12 +505,8 @@ function request(force) {
   S.waiting = true; S.lastReq = now;
   worker.postMessage({ type: 'snap', sliceY: S.sliceY });
 }
-function loop() {
-  if (document.visibilityState === 'visible') request(false);
-  requestAnimationFrame(loop);
-}
 
-// ------------------------------------------------------------ colour maps
+/* ---------------- colour maps ---------------- */
 function lerpMap(stops, u) {
   u = clamp(u, 0, 1) * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(u)), f = u - i, a = stops[i], b = stops[i + 1];
@@ -434,16 +517,13 @@ const PAL_V = [[16, 26, 38], [23, 74, 92], [11, 143, 131], [122, 207, 193], [228
 const PAL_DIFF = [[39, 102, 201], [128, 169, 229], [244, 245, 249], [232, 139, 122], [208, 67, 58]];
 function lut(stops) {
   const o = new Uint8ClampedArray(256 * 3);
-  for (let i = 0; i < 256; i++) {
-    const c = lerpMap(stops, i / 255);
-    o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2];
-  }
+  for (let i = 0; i < 256; i++) { const c = lerpMap(stops, i / 255); o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2]; }
   return o;
 }
 const LUT_U = lut(PAL_U), LUT_V = lut(PAL_V), LUT_D = lut(PAL_DIFF);
 const cssGrad = stops => `linear-gradient(90deg, ${stops.map((c, i) => `rgb(${c.join(',')}) ${(100 * i / (stops.length - 1)).toFixed(0)}%`).join(', ')})`;
 
-// ------------------------------------------------------------ canvas helpers
+/* ---------------- canvas helpers ---------------- */
 function setup(cv, square) {
   if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
   const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = square ? w : +cv.dataset.h;
@@ -455,10 +535,8 @@ function setup(cv, square) {
 }
 const C = {};
 function readColors() {
-  const cs = getComputedStyle(document.documentElement);
-  for (const k of ['ink', 'muted', 'line', 'zone', 'accent', 'accent-soft', 'pos', 'neg', 'inh', 'grid', 'bg', 'warn']) {
-    C[k] = cs.getPropertyValue('--' + k).trim();
-  }
+  const cs = getComputedStyle(html);
+  for (const k of ['ink', 'muted', 'line', 'zone', 'acc', 'accent-soft', 'inh', 'grid', 'bg', 'warn']) C[k] = cs.getPropertyValue('--' + k).trim();
 }
 readColors();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawLive(); });
@@ -469,10 +547,7 @@ function drawField() {
   g.fillStyle = '#131836'; g.fillRect(0, 0, w, w);
   if (!sn) return;
   const L = sn.L, A = L * L;
-  if (!off || off.width !== L) {
-    off = document.createElement('canvas'); off.width = off.height = L;
-    offCtx = off.getContext('2d'); img = offCtx.createImageData(L, L);
-  }
+  if (!off || off.width !== L) { off = document.createElement('canvas'); off.width = off.height = L; offCtx = off.getContext('2d'); img = offCtx.createImageData(L, L); }
   const dat = img.data;
   const uLo = Math.min(p.a * 0.35, sn.uMin), uHi = Math.max(p.a * 2.1, sn.uMax, uLo + 0.5);
   const v0 = p.b / Math.max(p.a, 1e-4);
@@ -480,13 +555,10 @@ function drawField() {
   const uSpan = Math.max(0.25, uHi - uLo), vSpan = Math.max(0.25, vHi - vLo);
   for (let i = 0; i < A; i++) {
     let idx, pal;
-    if (S.view === 'u') {
-      idx = Math.round(clamp((sn.u[i] - uLo) / uSpan, 0, 1) * 255) * 3; pal = LUT_U;
-    } else if (S.view === 'v') {
-      idx = Math.round(clamp((sn.v[i] - vLo) / vSpan, 0, 1) * 255) * 3; pal = LUT_V;
-    } else {
-      const du = (sn.u[i] - p.a) / Math.max(1, p.a * 0.8);
-      const dv = (sn.v[i] - v0) / Math.max(1, v0 * 0.45);
+    if (S.view === 'u') { idx = Math.round(clamp((sn.u[i] - uLo) / uSpan, 0, 1) * 255) * 3; pal = LUT_U; }
+    else if (S.view === 'v') { idx = Math.round(clamp((sn.v[i] - vLo) / vSpan, 0, 1) * 255) * 3; pal = LUT_V; }
+    else {
+      const du = (sn.u[i] - p.a) / Math.max(1, p.a * 0.8), dv = (sn.v[i] - v0) / Math.max(1, v0 * 0.45);
       idx = Math.round(clamp(0.5 + 0.45 * (du - dv), 0, 1) * 255) * 3; pal = LUT_D;
     }
     dat[4 * i] = pal[idx]; dat[4 * i + 1] = pal[idx + 1]; dat[4 * i + 2] = pal[idx + 2]; dat[4 * i + 3] = 255;
@@ -495,33 +567,27 @@ function drawField() {
   g.imageSmoothingEnabled = true;
   g.drawImage(off, 0, 0, w, w);
 
-  // slice line
   const sy = ((S.sliceY + 0.5) / L) * w;
-  g.save();
-  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.8; g.setLineDash([6, 5]);
-  g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke();
-  g.restore();
+  g.save(); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.8; g.setLineDash([6, 5]);
+  g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke(); g.restore();
 
-  // HUD: time & mean
-  const lab = `t = ${sn.t.toFixed(1)}   ⟨u⟩ = ${sn.uMean.toFixed(2)}   contrast Δu = ${(sn.uMax - sn.uMin).toFixed(2)}`;
-  g.font = '500 12.5px Inter, sans-serif';
+  const lab = `t = ${sn.t.toFixed(1)}   ⟨u⟩ = ${sn.uMean.toFixed(2)}   Δu = ${(sn.uMax - sn.uMin).toFixed(2)}`;
+  g.font = `500 13px ${FONT}`;
   const tw = g.measureText(lab).width;
-  g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, 8, tw + 16, 24);
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left';
-  g.fillText(lab, 16, 20);
+  g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, 8, tw + 16, 26);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(lab, 16, 21);
 
-  // Predicted wavelength scale bar (shown only when a finite-k mode is unstable)
   const st = dispersionStats(p);
   if (st.peakRe > 0 && st.peakK > 0) {
     const lam = (2 * Math.PI) / st.peakK;
     if (lam < BOX * 0.9) {
       const bw = clamp((lam / BOX) * w, 18, w * 0.45);
-      const barLab = `Λ* = ${lam.toFixed(2)} (1 wavelength)`;
-      g.font = '500 12px Inter, sans-serif';
+      const barLab = `Λ* = ${lam.toFixed(2)}  ${tx('一个波长', '1 wavelength')}`;
+      g.font = `500 13px ${FONT}`;
       const blw = Math.max(bw, g.measureText(barLab).width);
-      g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, w - 36, blw + 18, 28);
-      g.fillStyle = '#fff'; g.fillRect(16, w - 16, bw, 3.5);
-      g.fillText(barLab, 16, w - 24);
+      g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, w - 40, blw + 18, 32);
+      g.fillStyle = '#fff'; g.fillRect(16, w - 17, bw, 3.5);
+      g.fillText(barLab, 16, w - 28);
     }
   }
 }
@@ -530,54 +596,44 @@ function drawSlice() {
   const { g, w, h } = setup($('slice')), sn = S.snap;
   g.clearRect(0, 0, w, h);
   if (!sn) return;
-  const L = 44, R = w - 14, T = 14, B = h - 26;
+  const L = 44, R = w - 10, T = 26, B = h - 28;
   const v0 = p.b / Math.max(p.a, 1e-4);
   let yMax = Math.max(p.a * 1.8, v0 * 1.5, 4);
   for (let i = 0; i < sn.L; i++) yMax = Math.max(yMax, sn.sliceU[i], sn.sliceV[i]);
   yMax = Math.ceil(yMax * 1.08);
   const X = i => L + (R - L) * i / (sn.L - 1);
   const Y = val => B - (B - T) * clamp(val / yMax, 0, 1);
-
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
-  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
-  for (let t = 0; t <= 4; t++) {
-    const val = yMax * t / 4, yy = Y(val);
-    if (t > 0 && t < 4) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke(); }
+  g.font = `12px ${FONT}`; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let k = 0; k <= 4; k++) {
+    const val = yMax * k / 4, yy = Y(val);
+    if (k > 0 && k < 4) { g.strokeStyle = C.grid; g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke(); }
     g.fillText(val.toFixed(1), L - 5, yy);
   }
   g.textAlign = 'center'; g.textBaseline = 'top';
-  g.fillText(`position x along row ${sn.sliceY} (box width W = ${BOX})`, (L + R) / 2, B + 7);
-
-  // steady state lines
-  g.save(); g.setLineDash([3, 4]); g.lineWidth = 1;
-  g.strokeStyle = C.pos; g.globalAlpha = 0.4; g.beginPath(); g.moveTo(L, Y(p.a)); g.lineTo(R, Y(p.a)); g.stroke();
+  g.fillText(tx(`位置 x（第 ${sn.sliceY} 行，盒宽 W = ${BOX}）`, `position x along row ${sn.sliceY} (box width W = ${BOX})`), (L + R) / 2, B + 8);
+  g.save(); g.setLineDash([3, 4]); g.lineWidth = 1; g.globalAlpha = 0.45;
+  g.strokeStyle = C.acc; g.beginPath(); g.moveTo(L, Y(p.a)); g.lineTo(R, Y(p.a)); g.stroke();
   g.strokeStyle = C.inh; g.beginPath(); g.moveTo(L, Y(v0)); g.lineTo(R, Y(v0)); g.stroke();
   g.restore();
-
-  // curves
   g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
-  g.strokeStyle = C.inh; g.lineWidth = 2; g.setLineDash([5, 3]);
-  g.beginPath();
+  g.strokeStyle = C.inh; g.lineWidth = 2; g.setLineDash([5, 3]); g.beginPath();
   for (let i = 0; i < sn.L; i++) { const xx = X(i), yy = Y(sn.sliceV[i]); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
   g.stroke();
-
-  g.setLineDash([]); g.strokeStyle = C.pos; g.lineWidth = 2.2;
-  g.beginPath();
+  g.setLineDash([]); g.strokeStyle = C.acc; g.lineWidth = 2.2; g.beginPath();
   for (let i = 0; i < sn.L; i++) { const xx = X(i), yy = Y(sn.sliceU[i]); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
-  g.stroke();
-  g.restore();
-
-  // mini legend
-  g.font = '500 11.5px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
-  g.fillStyle = C.pos; g.fillText('— activator u', R - 86, T + 5);
-  g.fillStyle = C.inh; g.fillText('- - inhibitor v', R - 6, T + 5);
+  g.stroke(); g.restore();
+  g.font = `600 12.5px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  const li = '- - ' + tx('抑制剂 v', 'inhibitor v'), la = '— ' + tx('活化剂 u', 'activator u');
+  g.fillStyle = C.inh; g.fillText(li, R, T - 6);
+  g.fillStyle = C.acc; g.fillText(la, R - g.measureText(li).width - 16, T - 6);
 }
 
 function drawDispersion() {
   const { g, w, h } = setup($('disp'));
   g.clearRect(0, 0, w, h);
   const st = dispersionStats(p);
-  const L = 46, R = w - 12, T = 14, B = h - 30;
+  const L = 42, R = w - 8, T = 24, B = h - 32;
   const kHi = Math.max(3.5, (st.kPlus || st.kStar || 1.5) * 1.65);
   const pts = [];
   let yMin = -0.6, yMax = 0.4;
@@ -591,332 +647,316 @@ function drawDispersion() {
   yMax = Math.max(0.5, yMax * 1.25);
   const X = k => L + (R - L) * (k / kHi);
   const Y = lam => B - (B - T) * ((lam - yMin) / (yMax - yMin));
-
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
-
-  // Shaded unstable band
   g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
-  g.fillStyle = C['accent-soft'];
-  g.beginPath();
+  g.fillStyle = C['accent-soft']; g.beginPath();
   let inPos = false;
-  for (let i = 0; i < pts.length; i++) {
-    const pt = pts[i], xx = X(pt.k), yy = Y(Math.max(0, pt.re));
-    if (pt.re > 0) {
-      if (!inPos) { g.moveTo(xx, Y(0)); inPos = true; }
-      g.lineTo(xx, yy);
-    } else if (inPos) {
-      g.lineTo(xx, Y(0)); g.closePath(); inPos = false;
-    }
+  for (const pt of pts) {
+    const xx = X(pt.k), yy = Y(Math.max(0, pt.re));
+    if (pt.re > 0) { if (!inPos) { g.moveTo(xx, Y(0)); inPos = true; } g.lineTo(xx, yy); }
+    else if (inPos) { g.lineTo(xx, Y(0)); g.closePath(); inPos = false; }
   }
   if (inPos) { g.lineTo(X(kHi), Y(0)); g.closePath(); }
   g.fill();
-
-  // Zero line
   g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([4, 4]);
-  g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke();
-  g.setLineDash([]);
-
-  // Im(lambda) curve if nonzero
+  g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke(); g.setLineDash([]);
   if (pts.some(pt => pt.im > 0.01)) {
-    g.strokeStyle = C.warn; g.lineWidth = 1.3; g.setLineDash([3, 3]);
-    g.beginPath();
+    g.strokeStyle = C.warn; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.beginPath();
     let started = false;
     for (const pt of pts) {
       if (pt.im <= 0) { started = false; continue; }
       const xx = X(pt.k), yy = Y(pt.im);
       if (!started) { g.moveTo(xx, yy); started = true; } else g.lineTo(xx, yy);
     }
-    g.stroke();
-    g.setLineDash([]);
+    g.stroke(); g.setLineDash([]);
   }
-
-  // Re(lambda) curve
-  g.strokeStyle = C.accent; g.lineWidth = 2.2;
-  g.beginPath();
+  g.strokeStyle = C.acc; g.lineWidth = 2.2; g.beginPath();
   pts.forEach((pt, i) => { const xx = X(pt.k), yy = Y(pt.re); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); });
   g.stroke();
-
-  // Peak marker
   if (st.peakRe > 0 && st.peakK > 0) {
     const px = X(st.peakK), py = Y(st.peakRe);
-    g.strokeStyle = C.accent; g.lineWidth = 1; g.setLineDash([2, 3]);
-    g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke();
-    g.setLineDash([]);
-    g.fillStyle = C.accent; g.beginPath(); g.arc(px, py, 4, 0, 2 * Math.PI); g.fill();
+    g.strokeStyle = C.acc; g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.beginPath(); g.moveTo(px, Y(0)); g.lineTo(px, py); g.stroke(); g.setLineDash([]);
+    g.fillStyle = C.acc; g.beginPath(); g.arc(px, py, 4, 0, 2 * Math.PI); g.fill();
   }
   g.restore();
-
-  // Labels
-  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
-  g.fillText('0', L - 5, Y(0));
-  g.fillText(yMax.toFixed(1), L - 5, T + 5);
-  g.fillText(yMin.toFixed(1), L - 5, B - 4);
+  g.font = `12px ${FONT}`; g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText('0', L - 5, Y(0)); g.fillText(yMax.toFixed(1), L - 5, T + 5); g.fillText(yMin.toFixed(1), L - 5, B - 4);
   g.textAlign = 'center'; g.textBaseline = 'top';
-  for (let i = 0; i <= 3; i++) {
-    const kv = (kHi * i / 3);
-    g.fillText(kv.toFixed(1), X(kv), B + 4);
-  }
-  g.fillText('wavenumber k', (L + R) / 2, B + 17);
-
-  if (st.peakRe > 0 && st.peakK > 0) {
-    g.fillStyle = C.accent; g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '500 11.5px Inter, sans-serif';
-    g.fillText(`k* = ${st.peakK.toFixed(2)} (Λ* = ${(2 * Math.PI / st.peakK).toFixed(2)})`, R - 6, T + 5);
-  } else {
-    g.fillStyle = C.muted; g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '500 11.5px Inter, sans-serif';
-    g.fillText(st.e0.re > 0 ? 'oscillatory at k = 0' : 'all modes damped', R - 6, T + 5);
-  }
+  for (let i = 0; i <= 3; i++) { const kv = kHi * i / 3; g.fillText(kv.toFixed(1), X(kv), B + 4); }
+  g.fillText(tx('波数 k', 'wavenumber k'), (L + R) / 2, B + 18);
+  g.font = `600 12.5px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  if (st.peakRe > 0 && st.peakK > 0) { g.fillStyle = C.acc; g.fillText(`k* = ${st.peakK.toFixed(2)}   Λ* = ${(2 * Math.PI / st.peakK).toFixed(2)}`, R, T - 6); }
+  else { g.fillStyle = C.muted; g.fillText(st.e0.re > 0 ? tx('k = 0 处振荡', 'oscillatory at k = 0') : tx('所有模式都衰减', 'all modes damped'), R, T - 6); }
 }
 
-const PHASE_BOUNDS = { rLo: 0.4, rHi: 24, bLo: 1.0, bHi: 14.0 };
+const PB = { rLo: 0.4, rHi: 24, bLo: 1.0, bHi: 14.0 };
 function phaseCoords(w, h) {
-  const L = 42, R = w - 12, T = 14, B = h - 30;
-  const lr0 = Math.log10(PHASE_BOUNDS.rLo), lr1 = Math.log10(PHASE_BOUNDS.rHi);
-  const X = r => L + (R - L) * (Math.log10(clamp(r, PHASE_BOUNDS.rLo, PHASE_BOUNDS.rHi)) - lr0) / (lr1 - lr0);
-  const Y = b => B - (B - T) * (clamp(b, PHASE_BOUNDS.bLo, PHASE_BOUNDS.bHi) - PHASE_BOUNDS.bLo) / (PHASE_BOUNDS.bHi - PHASE_BOUNDS.bLo);
+  const L = 40, R = w - 8, T = 10, B = h - 32;
+  const lr0 = Math.log10(PB.rLo), lr1 = Math.log10(PB.rHi);
+  const X = r => L + (R - L) * (Math.log10(clamp(r, PB.rLo, PB.rHi)) - lr0) / (lr1 - lr0);
+  const Y = b => B - (B - T) * (clamp(b, PB.bLo, PB.bHi) - PB.bLo) / (PB.bHi - PB.bLo);
   const invX = px => Math.pow(10, lr0 + clamp((px - L) / (R - L), 0, 1) * (lr1 - lr0));
-  const invY = py => PHASE_BOUNDS.bLo + clamp((B - py) / (B - T), 0, 1) * (PHASE_BOUNDS.bHi - PHASE_BOUNDS.bLo);
+  const invY = py => PB.bLo + clamp((B - py) / (B - T), 0, 1) * (PB.bHi - PB.bLo);
   return { L, R, T, B, X, Y, invX, invY };
 }
 function drawPhase() {
   const { g, w, h } = setup($('phase'));
   g.clearRect(0, 0, w, h);
   const { L, R, T, B, X, Y } = phaseCoords(w, h);
-  const bH = 1 + p.a * p.a;
-  const bT = r => Math.pow(1 + p.a * Math.sqrt(1 / r), 2);
-
+  const bH = 1 + p.a * p.a, bT = r => Math.pow(1 + p.a * Math.sqrt(1 / r), 2);
   g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
-  // Shade Turing region: bT(r) < b < min(bH, bHi)
-  g.fillStyle = C['accent-soft'];
-  g.beginPath();
-  let started = false;
+  g.fillStyle = C['accent-soft']; g.beginPath();
   const pts = [];
-  for (let i = 0; i <= 120; i++) {
-    const r = PHASE_BOUNDS.rLo * Math.pow(PHASE_BOUNDS.rHi / PHASE_BOUNDS.rLo, i / 120);
-    const bt = bT(r);
-    if (bt < bH) pts.push([r, bt]);
-  }
+  for (let i = 0; i <= 120; i++) { const r = PB.rLo * Math.pow(PB.rHi / PB.rLo, i / 120), bt = bT(r); if (bt < bH) pts.push([r, bt]); }
   if (pts.length > 1) {
-    g.moveTo(X(pts[0][0]), Y(Math.min(bH, PHASE_BOUNDS.bHi)));
-    for (const [r] of pts) g.lineTo(X(r), Y(Math.min(bH, PHASE_BOUNDS.bHi)));
+    g.moveTo(X(pts[0][0]), Y(Math.min(bH, PB.bHi)));
+    for (const [r] of pts) g.lineTo(X(r), Y(Math.min(bH, PB.bHi)));
     for (let i = pts.length - 1; i >= 0; i--) g.lineTo(X(pts[i][0]), Y(pts[i][1]));
     g.closePath(); g.fill();
   }
-
-  // Equal diffusion line Dv = Du
-  g.strokeStyle = C.grid; g.lineWidth = 1.2;
-  g.beginPath(); g.moveTo(X(1), T); g.lineTo(X(1), B); g.stroke();
-
-  // Hopf threshold line
-  if (bH >= PHASE_BOUNDS.bLo && bH <= PHASE_BOUNDS.bHi) {
+  g.strokeStyle = C.grid; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(1), T); g.lineTo(X(1), B); g.stroke();
+  if (bH >= PB.bLo && bH <= PB.bHi) {
     g.strokeStyle = C.warn; g.lineWidth = 1.4; g.setLineDash([5, 4]);
-    g.beginPath(); g.moveTo(L, Y(bH)); g.lineTo(R, Y(bH)); g.stroke();
-    g.setLineDash([]);
+    g.beginPath(); g.moveTo(L, Y(bH)); g.lineTo(R, Y(bH)); g.stroke(); g.setLineDash([]);
   }
-
-  // Turing curve
-  g.strokeStyle = C.accent; g.lineWidth = 1.8;
-  g.beginPath();
-  for (let i = 0; i <= 120; i++) {
-    const r = PHASE_BOUNDS.rLo * Math.pow(PHASE_BOUNDS.rHi / PHASE_BOUNDS.rLo, i / 120);
-    const xx = X(r), yy = Y(bT(r));
-    if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy);
-  }
+  g.strokeStyle = C.acc; g.lineWidth = 1.8; g.beginPath();
+  for (let i = 0; i <= 120; i++) { const r = PB.rLo * Math.pow(PB.rHi / PB.rLo, i / 120), xx = X(r), yy = Y(bT(r)); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
   g.stroke();
-
-  // Region labels
-  g.font = '500 11px Inter, sans-serif';
-  g.fillStyle = C.accent; g.textAlign = 'right'; g.textBaseline = 'middle';
-  if (bH > 4.2) g.fillText('Turing', R - 8, Y(Math.min(bH - 0.8, (bT(12) + Math.min(bH, PHASE_BOUNDS.bHi)) / 2)));
-  g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'bottom';
-  g.fillText('uniform', L + 8, B - 6);
-  if (bH < PHASE_BOUNDS.bHi - 1.2) {
-    g.fillStyle = C.warn; g.textBaseline = 'top';
-    g.fillText('Hopf / waves', L + 8, T + 6);
-  }
+  g.font = `600 12.5px ${FONT}`;
+  g.fillStyle = C.acc; g.textAlign = 'right'; g.textBaseline = 'middle';
+  if (bH > 4.2) g.fillText(tx('图灵斑图', 'Turing'), R - 8, Y(Math.min(bH - 0.8, (bT(12) + Math.min(bH, PB.bHi)) / 2)));
+  g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(tx('均匀', 'uniform'), L + 8, B - 6);
+  if (bH < PB.bHi - 1.2) { g.fillStyle = C.warn; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx('霍普夫振荡 / 波', 'Hopf / waves'), R - 8, T + 6); }
   g.restore();
-
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
-
-  // Axes ticks
-  g.font = '11px Inter, sans-serif'; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
-  for (const rv of [1, 2, 5, 10, 20]) {
-    g.fillText(String(rv), X(rv), B + 4);
-  }
-  g.fillText('diffusion ratio Dᵥ / Dᵤ', (L + R) / 2, B + 17);
+  g.font = `12px ${FONT}`; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (const rv of [1, 2, 5, 10, 20]) g.fillText(String(rv), X(rv), B + 4);
+  g.fillText(tx('扩散比 Dᵥ / Dᵤ', 'diffusion ratio Dᵥ / Dᵤ'), (L + R) / 2, B + 18);
   g.textAlign = 'right'; g.textBaseline = 'middle';
-  for (const bv of [2, 6, 10, 14]) {
-    g.fillText(String(bv), L - 5, Y(bv));
-  }
-  g.save(); g.translate(12, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('feedback b', 0, 0); g.restore();
-
-  // Current parameter dot
-  const ratio = p.Dv / Math.max(p.Du, 1e-6);
-  const cx = X(ratio), cy = Y(p.b);
-  g.fillStyle = C.ink; g.strokeStyle = C.bg; g.lineWidth = 2.2;
-  g.beginPath(); g.arc(cx, cy, 5.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+  for (const bv of [2, 6, 10, 14]) g.fillText(String(bv), L - 5, Y(bv));
+  g.save(); g.translate(11, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(tx('反馈 b', 'feedback b'), 0, 0); g.restore();
+  const cx = X(p.Dv / Math.max(p.Du, 1e-6)), cy = Y(p.b);
+  g.fillStyle = C.ink; g.strokeStyle = C.bg; g.lineWidth = 2.4;
+  g.beginPath(); g.arc(cx, cy, 7, 0, 2 * Math.PI); g.fill(); g.stroke();
 }
 
-function drawReadout() {
-  const st = dispersionStats(p), sn = S.snap;
-  const v0 = p.b / Math.max(p.a, 1e-4);
+/* ---------------- now panel ---------------- */
+const f2 = x => x.toFixed(2);
+function regime(st) {
+  if (st.bT >= st.bH || p.b <= st.bT) return ['均匀态', 'Uniform state'];
+  if (p.b >= st.bH) return ['图灵–霍普夫区', 'Turing–Hopf region'];
+  return ['静止图灵斑图', 'Stationary Turing pattern'];
+}
+function stateMsg(st) {
+  if (st.bT >= st.bH) return [`扩散差太小（D<sub>v</sub>/D<sub>u</sub> = ${f2(st.ratio)}）：图灵阈值 b<sub>T</sub> = ${f2(st.bT)} 高于霍普夫阈值 b<sub>H</sub> = ${f2(st.bH)}，这里不可能出现静止的图灵斑图。请增大 D<sub>v</sub>/D<sub>u</sub>。`,
+    `Diffusion is too similar (D<sub>v</sub>/D<sub>u</sub> = ${f2(st.ratio)}): the Turing threshold b<sub>T</sub> = ${f2(st.bT)} lies above the Hopf threshold b<sub>H</sub> = ${f2(st.bH)}, so no stationary pattern can exist. Increase D<sub>v</sub>/D<sub>u</sub>.`];
+  if (p.b <= st.bT) return [`低于图灵阈值（b ≤ ${f2(st.bT)}）：所有空间模式的 Re λ(k) ≤ 0，任何扰动都会衰减回均匀态。`,
+    `Below the Turing threshold (b ≤ ${f2(st.bT)}): every spatial mode has Re λ(k) ≤ 0, so any disturbance decays back to the uniform state.`];
+  if (p.b < st.bH) return [`处于图灵窗口（${f2(st.bT)} &lt; b &lt; ${f2(st.bH)}）：均匀模式 k = 0 稳定（Re λ(0) = ${f2(st.e0.re)}），而 k* = ${f2(st.peakK)} 附近的模式增长成静止图案。线性理论只给出波长；是斑点还是条纹由非线性决定——在 a = 3、D<sub>v</sub>/D<sub>u</sub> = 8 时，刚过阈值是条纹，更深处是斑点。`,
+    `Inside the Turing window (${f2(st.bT)} &lt; b &lt; ${f2(st.bH)}): the uniform mode k = 0 is stable (Re λ(0) = ${f2(st.e0.re)}), while modes near k* = ${f2(st.peakK)} grow into a stationary pattern. Linear theory fixes only the wavelength; spots or stripes are decided nonlinearly. At a = 3, D<sub>v</sub>/D<sub>u</sub> = 8, stripes appear just above threshold and spots deeper in.`];
+  return [`超过霍普夫阈值（b &gt; ${f2(st.bH)}）：均匀态本身会振荡失稳（Re λ(0) = +${f2(st.e0.re)}）。但线性理论只说明谁先增长，不说明谁最终胜出：在 a = 3、D<sub>v</sub>/D<sub>u</sub> = 8 时，模拟中图灵斑点仍会胜出并保持静止。`,
+    `Above the Hopf threshold (b &gt; ${f2(st.bH)}): the uniform state itself is oscillatory-unstable (Re λ(0) = +${f2(st.e0.re)}). But linear theory says what grows first, not what wins: at a = 3, D<sub>v</sub>/D<sub>u</sub> = 8 the Turing spots still win in the simulation and stay stationary.`];
+}
+function drawNow() {
+  const st = dispersionStats(p), sn = S.snap, v0 = p.b / Math.max(p.a, 1e-4);
+  $('regime').innerHTML = t(...regime(st));
+  const has = st.peakRe > 0 && st.peakK > 0;
+  $('lam').textContent = has ? `Λ* = ${(2 * Math.PI / st.peakK).toFixed(1)}` : 'Λ* —';
+  $('lamLab').innerHTML = has ? t(`固有波长，盒宽 ${BOX}`, `intrinsic wavelength, box width ${BOX}`) : t('没有选出波长', 'no wavelength selected');
+  $('state').innerHTML = t(...stateMsg(st));
   const rows = [
-    ['steady state (u*, v*)', `(${p.a.toFixed(2)}, ${v0.toFixed(2)})`],
-    ['diffusion ratio Dᵥ / Dᵤ', `${st.ratio.toFixed(2)}×`],
-    ['Turing threshold b_T', `${st.bT.toFixed(2)}`],
-    ['Hopf threshold b_H = 1 + a²', `${st.bH.toFixed(2)}`],
-    ['peak growth max Re λ(k)', `${st.peakRe.toFixed(3)}`],
-    ['selected wavelength Λ*', st.peakRe > 0 && st.peakK > 0 ? `${(2 * Math.PI / st.peakK).toFixed(2)} (box ${BOX})` : 'none'],
-    ['activator range (min – max)', sn ? `${sn.uMin.toFixed(2)} – ${sn.uMax.toFixed(2)}` : '—'],
-    ['time t', sn ? `${sn.t.toFixed(1)}${S.running ? '' : ' (paused)'}` : '—'],
+    [['稳态', 'steady state'], '(u*, v*)', `(${f2(p.a)}, ${f2(v0)})`],
+    [['扩散比', 'diffusion ratio'], 'Dᵥ/Dᵤ', `${f2(st.ratio)}×`],
+    [['图灵阈值', 'Turing threshold'], 'b_T', f2(st.bT)],
+    [['霍普夫阈值', 'Hopf threshold'], 'b_H = 1 + a²', f2(st.bH)],
+    [['最大增长率', 'peak growth'], 'max Re λ', st.peakRe.toFixed(3)],
+    [['活化剂范围', 'activator range'], 'u', sn ? `${f2(sn.uMin)} – ${f2(sn.uMax)}` : '—'],
+    [['时间', 'time'], 't', sn ? `${sn.t.toFixed(1)}${S.running ? '' : ' ‖'}` : '—'],
   ];
-  $('read').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-
-  let msg;
-  if (st.bT >= st.bH) {
-    msg = `Diffusion asymmetry is too weak (Dᵥ / Dᵤ = ${st.ratio.toFixed(2)}): b_T (${st.bT.toFixed(2)}) sits above b_H (${st.bH.toFixed(2)}), so stationary Turing patterns cannot exist here. Increase Dᵥ / Dᵤ.`;
-  } else if (p.b <= st.bT) {
-    msg = `Below the Turing threshold (b ≤ ${st.bT.toFixed(2)}). All spatial modes have Re λ(k) ≤ 0, so perturbations decay back to the uniform state (u*, v*).`;
-  } else if (p.b < st.bH) {
-    msg = `Inside the Turing window (${st.bT.toFixed(2)} < b < ${st.bH.toFixed(2)}): the uniform mode k = 0 is stable (Re λ(0) = ${st.e0.re.toFixed(2)}), while modes around k* = ${st.peakK.toFixed(2)} grow into stationary patterns of wavelength Λ* ≈ ${(2 * Math.PI / st.peakK).toFixed(2)}.`;
-  } else {
-    msg = `Above the Hopf threshold (b > ${st.bH.toFixed(2)}): even the uniform state k = 0 oscillates (Re λ(0) = +${st.e0.re.toFixed(2)}). Spatial Turing modes compete with time-periodic waves.`;
-  }
-  $('state').textContent = msg;
+  $('read').innerHTML = rows.map(([[z, e], sym, v]) => `<dt>${t(`${z} ${sym}`, `${e} ${sym}`)}</dt><dd>${v}</dd>`).join('');
 }
-
 function updateLegend() {
   const v0 = p.b / Math.max(p.a, 1e-4);
+  const hint = t('在图上点击或拖动来扰动；虚线是切片位置', 'Click or drag to disturb the field; the dashed line is the slice');
   $('viewLegend').innerHTML =
-    S.view === 'u' ? `<span><i class="cbar" style="background:${cssGrad(PAL_U)}"></i>activator u (low → high around u* = ${p.a.toFixed(2)})</span><span>Click/drag to paint; dashed line shows slice</span>`
-    : S.view === 'v' ? `<span><i class="cbar" style="background:${cssGrad(PAL_V)}"></i>inhibitor v (low → high around v* = ${v0.toFixed(2)})</span><span>Click/drag to paint; dashed line shows slice</span>`
-    : `<span><i class="cbar" style="background:${cssGrad(PAL_DIFF)}"></i>inhibitor-rich (−) to activator-rich (+)</span><span>Click/drag to paint; dashed line shows slice</span>`;
+    S.view === 'u' ? `<span><i class="cbar" style="background:${cssGrad(PAL_U)}"></i>${t(`活化剂 u：低 → 高（稳态 u* = ${f2(p.a)}）`, `activator u, low → high (u* = ${f2(p.a)})`)}</span><span>${hint}</span>`
+    : S.view === 'v' ? `<span><i class="cbar" style="background:${cssGrad(PAL_V)}"></i>${t(`抑制剂 v：低 → 高（稳态 v* = ${f2(v0)}）`, `inhibitor v, low → high (v* = ${f2(v0)})`)}</span><span>${hint}</span>`
+    : `<span><i class="cbar" style="background:${cssGrad(PAL_DIFF)}"></i>${t('抑制剂多（蓝）→ 活化剂多（红）', 'inhibitor-rich (blue) → activator-rich (red)')}</span><span>${hint}</span>`;
 }
+function drawLive() { drawField(); drawSlice(); drawDispersion(); drawPhase(); drawNow(); }
+const paramsChanged = () => { send('params'); updateLegend(); drawDispersion(); drawPhase(); drawNow(); };
 
-function drawLive() { drawField(); drawSlice(); drawDispersion(); drawPhase(); drawReadout(); }
-
-// ------------------------------------------------------------ controls
+/* ---------------- controls ---------------- */
 const SLIDERS = [
-  { g: 'gReact', k: 'a', label: 'Precursor supply a', min: 0.8, max: 4.5, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gReact', k: 'b', label: 'Feedback rate b', min: 1.0, max: 14.0, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gReact', k: 'noise', label: 'Thermal noise η', min: 0, max: 0.08, step: 0.002, fmt: v => v.toFixed(3) },
-  { g: 'gDiff', k: 'Du', label: 'Activator diffusion D_u', min: 0.2, max: 6.0, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gDiff', k: 'Dv', label: 'Inhibitor diffusion D_v', min: 0.2, max: 24.0, step: 0.1, fmt: v => v.toFixed(1) },
-  { g: 'gSim', k: 'speed', label: 'Simulation speed', min: 0.25, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) + '×', isSim: true },
+  { g: 'gReact', k: 'a', zh: '前体供应 a', en: 'Precursor supply a', min: 0.8, max: 4.5, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'b', zh: '反馈速率 b', en: 'Feedback rate b', min: 1.0, max: 14.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'noise', zh: '热噪声 η', en: 'Thermal noise η', min: 0, max: 0.08, step: 0.002, fmt: v => v.toFixed(3) },
+  { g: 'gDiff', k: 'Du', zh: '活化剂扩散 D<sub>u</sub>', en: 'Activator diffusion D<sub>u</sub>', min: 0.2, max: 6.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gDiff', k: 'Dv', zh: '抑制剂扩散 D<sub>v</sub>', en: 'Inhibitor diffusion D<sub>v</sub>', min: 0.2, max: 24.0, step: 0.1, fmt: v => v.toFixed(1) },
+  { g: 'gSim', k: 'speed', zh: '模拟速度', en: 'Simulation speed', min: 0.25, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) + '×', isSim: true },
 ];
-const sub = s => s.replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
 const inputs = {};
 for (const s of SLIDERS) {
   const lab = document.createElement('label'); lab.className = 'ctl';
-  lab.innerHTML = `<span class="row"><span>${sub(s.label)}</span><output></output></span><input type="range" min="${s.min}" max="${s.max}" step="${s.step}">`;
+  lab.innerHTML = `<span class="row"><span class="in">${t(s.zh, s.en)}</span><output></output></span><input type="range" id="r-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">`;
   const inp = lab.querySelector('input');
-  inp.setAttribute('aria-label', s.label.replace(/_/g, ' '));
+  inp.setAttribute('aria-label', s.en.replace(/<\/?sub>/g, ''));
   inp.addEventListener('input', () => {
     if (s.isSim) S.speed = +inp.value; else p[s.k] = +inp.value;
     inputs[s.k].out.textContent = s.fmt(s.isSim ? S.speed : p[s.k]);
-    send('params'); updateLegend(); drawDispersion(); drawPhase(); drawReadout();
+    stopStory(); paramsChanged();
   });
   const fs = $(s.g);
-  if (s.g === 'gSim') fs.insertBefore(lab, fs.querySelector('label.ctl'));
-  else fs.insertBefore(lab, fs.querySelector('.btns'));
+  fs.insertBefore(lab, s.g === 'gSim' ? fs.querySelector('label.ctl') : fs.querySelector('.btns'));
   inputs[s.k] = { s, inp, out: lab.querySelector('output') };
 }
 function syncInputs() {
-  for (const k in inputs) {
-    const { s, inp, out } = inputs[k];
-    const val = s.isSim ? S.speed : p[k];
-    inp.value = val; out.textContent = s.fmt(val);
-  }
+  for (const k in inputs) { const { s, inp, out } = inputs[k], val = s.isSim ? S.speed : p[k]; inp.value = val; out.textContent = s.fmt(val); }
   $('selL').value = S.L;
-  const dx = BOX / S.L;
-  $('gridNote').textContent = `Box width W = ${BOX}, grid spacing Δx = ${dx.toFixed(3)} (${S.L} × ${S.L} cells).`;
+  $('gridNote').innerHTML = t(`盒宽 W = ${BOX}，网格间距 Δx = ${(BOX / S.L).toFixed(3)}（${S.L} × ${S.L} 格）。`, `Box width W = ${BOX}, grid spacing Δx = ${(BOX / S.L).toFixed(3)} (${S.L} × ${S.L} cells).`);
 }
-
 const PRESETS = [
-  ['Hexagonal spots', { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['Stripes & labyrinths', { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['Honeycomb', { a: 3.0, b: 9.0, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['Turing–Hopf waves', { a: 3.0, b: 10.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['Uniform (below threshold)', { a: 3.0, b: 3.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['条纹与迷宫', 'Stripes and labyrinths', { a: 3.0, b: 4.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['斑点与条纹混合', 'Spots mixed with stripes', { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['六角斑点', 'Hexagonal spots', { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['越过霍普夫线', 'Past the Hopf line', { a: 3.0, b: 10.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['均匀态（低于阈值）', 'Uniform, below threshold', { a: 3.0, b: 3.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
 ];
-for (const [name, vals] of PRESETS) {
-  const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
-  b.addEventListener('click', () => {
-    Object.assign(p, vals);
-    syncInputs(); updateLegend();
-    send('reset', { noiseAmp: 0.08 });
-    request(true);
-  });
-  $('presets').appendChild(b);
-}
-
-$('equalD').addEventListener('click', () => {
-  p.Dv = p.Du;
-  syncInputs(); updateLegend(); send('params'); drawDispersion(); drawPhase(); drawReadout();
+$('presets').innerHTML = PRESETS.map(([z, e], i) => `<button type="button" class="btn in" data-pre="${i}">${t(z, e)}</button>`).join('');
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-pre]'); if (!b) return;
+  stopStory(); Object.assign(p, PRESETS[+b.dataset.pre][2]); syncInputs(); updateLegend(); send('reset', { noiseAmp: 0.08 }); request(true);
 });
-$('play').addEventListener('click', () => {
-  S.running = !S.running;
-  $('play').textContent = S.running ? 'Pause' : 'Play';
-  send('run', { running: S.running });
-  drawReadout();
-});
-$('reseed').addEventListener('click', () => { send('reset', { noiseAmp: 0.25 }); request(true); });
-$('uniform').addEventListener('click', () => { send('reset', { noiseAmp: 0 }); request(true); });
-$('selL').addEventListener('change', () => {
-  S.L = +$('selL').value; S.sliceY = S.L >> 1; syncInputs(); send('setup', { noiseAmp: 0.08 }); request(true);
-});
-
+$('equalD').addEventListener('click', () => { stopStory(); p.Dv = p.Du; syncInputs(); paramsChanged(); });
+const setPlayLabel = () => { $('play').innerHTML = S.running ? t('暂停', 'Pause') : t('继续', 'Play'); };
+$('play').addEventListener('click', () => { S.running = !S.running; setPlayLabel(); send('run', { running: S.running }); drawNow(); });
+$('reseed').addEventListener('click', () => { stopStory(); send('reset', { noiseAmp: 0.25 }); request(true); });
+$('uniform').addEventListener('click', () => { stopStory(); send('reset', { noiseAmp: 0 }); request(true); });
+$('selL').addEventListener('change', () => { S.L = +$('selL').value; S.sliceY = S.L >> 1; syncInputs(); send('setup', { noiseAmp: 0.08 }); request(true); });
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-  S.view = b.dataset.view;
-  document.querySelectorAll('[data-view]').forEach(o => o.setAttribute('aria-pressed', o === b));
-  updateLegend(); drawField();
+  S.view = b.dataset.view; document.querySelectorAll('[data-view]').forEach(o => o.setAttribute('aria-pressed', o === b)); updateLegend(); drawField();
 }));
 document.querySelectorAll('[data-brush]').forEach(b => b.addEventListener('click', () => {
-  S.brush = b.dataset.brush;
-  document.querySelectorAll('[data-brush]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  S.brush = b.dataset.brush; document.querySelectorAll('[data-brush]').forEach(o => o.setAttribute('aria-pressed', o === b));
 }));
 
-// Canvas paint / slice pointer interaction
 let fieldDrag = false;
 function handleFieldPointer(e) {
   const r = $('field').getBoundingClientRect();
   const gx = clamp(Math.floor(((e.clientX - r.left) / r.width) * S.L), 0, S.L - 1);
   const gy = clamp(Math.floor(((e.clientY - r.top) / r.height) * S.L), 0, S.L - 1);
-  if (S.brush === 'slice') {
-    S.sliceY = gy;
-    request(true);
-  } else {
-    const erase = S.brush === 'sub' || e.shiftKey;
-    const mag = Math.max(0.6, p.a * 0.45);
+  if (S.brush !== 'slice') {
+    const mag = Math.max(0.6, p.a * 0.45), erase = S.brush === 'sub' || e.shiftKey;
     send('paint', { gx, gy, rad: Math.max(3, Math.round(S.L * 0.04)), du: erase ? -mag : mag, dv: 0 });
-    S.sliceY = gy;
-    request(true);
   }
+  S.sliceY = gy; request(true);
 }
 $('field').addEventListener('pointerdown', e => { fieldDrag = true; $('field').setPointerCapture(e.pointerId); handleFieldPointer(e); });
 $('field').addEventListener('pointermove', e => { if (fieldDrag) handleFieldPointer(e); });
 ['pointerup', 'pointercancel'].forEach(ev => $('field').addEventListener(ev, () => { fieldDrag = false; }));
 
-// Drag dot directly on the phase diagram
 let phaseDrag = false;
 function handlePhasePointer(e) {
-  const cv = $('phase'), r = cv.getBoundingClientRect();
-  const { invX, invY } = phaseCoords(r.width, r.height);
-  const ratio = invX(e.clientX - r.left);
+  const r = $('phase').getBoundingClientRect(), { invX, invY } = phaseCoords(r.width, r.height);
   p.b = Math.round(invY(e.clientY - r.top) * 20) / 20;
-  p.Dv = Math.round(clamp(ratio * p.Du, 0.2, 24.0) * 10) / 10;
-  syncInputs(); updateLegend(); send('params'); drawDispersion(); drawPhase(); drawReadout();
+  p.Dv = Math.round(clamp(invX(e.clientX - r.left) * p.Du, 0.2, 24.0) * 10) / 10;
+  stopStory(); syncInputs(); paramsChanged();
 }
 $('phase').addEventListener('pointerdown', e => { phaseDrag = true; $('phase').setPointerCapture(e.pointerId); handlePhasePointer(e); });
 $('phase').addEventListener('pointermove', e => { if (phaseDrag) handlePhasePointer(e); });
 ['pointerup', 'pointercancel'].forEach(ev => $('phase').addEventListener(ev, () => { phaseDrag = false; }));
 
+/* ---------------- guided story ---------------- */
+const base = { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 };
+const STORY = [
+  { zh: '扩散抹平一切', en: 'Diffusion smooths', p: { Dv: 1.0, noise: 0 }, reset: 0.6, T: 6,
+    cz: '一滴墨水在水中散开，直到处处一样。这里两种物质扩散得一样快（D<sub>v</sub> = D<sub>u</sub>），起始的随机起伏很快被抹平——右侧色散曲线整条都在零以下。',
+    ce: 'A drop of ink spreads until the water is even. Here both chemicals diffuse equally fast (D<sub>v</sub> = D<sub>u</sub>), so the random ripples we start with fade away; the whole dispersion curve sits below zero.' },
+  { zh: '自我放大', en: 'Self-amplifying', p: { Dv: 1.0, noise: 0 }, reset: 0, seed: 1, T: 6,
+    cz: '在中央放一个活化剂凸起。活化剂会促进自身生成（u²v 项），但它产生的抑制剂扩散得一样慢、留在原地，就地把凸起压了下去。凸起消失了。',
+    ce: 'We drop a bump of activator in the centre. The activator boosts its own production (the u²v term), but the inhibitor it makes diffuses just as slowly, stays put, and smothers the bump on the spot. The bump dies.' },
+  { zh: '抑制剂跑得更快', en: 'A faster inhibitor', p: { b: 5.3, Dv: 8.0, noise: 0 }, reset: 0, seed: 1, T: 22,
+    cz: '同样的凸起，但让抑制剂扩散快 8 倍。它逃离出生地，到远处压制活化剂，峰顶反而保住了；被压制的一圈之外又长出新的峰。因为起点完全对称，图案长成一圈圈向外扩展的同心环。局部激活、远程抑制。',
+    ce: 'The same bump, but the inhibitor now diffuses 8× faster. It escapes from where it is made and suppresses the activator farther out, so the peak survives, and a new crest rises beyond the suppressed ring. Because the start is perfectly symmetric, the pattern grows as rings spreading outward: local activation, long-range inhibition.' },
+  { zh: '选出一个波长', en: 'A wavelength is chosen', p: {}, reset: 0.08, T: 15,
+    cz: '从随机噪声出发，只有色散曲线阴影波段里的起伏会增长。增长最快的波长 Λ* 决定了斑点的间距（左下角比例尺）——它由化学反应决定，与盒子大小无关。',
+    ce: 'Starting from random noise, only ripples inside the shaded band of the dispersion curve grow. The fastest-growing wavelength Λ* sets the spacing of the spots (scale bar, lower left); chemistry fixes it, not the size of the box.' },
+  { zh: '靠近阈值：条纹', en: 'Near threshold: stripes', p: { b: 4.6 }, reset: 0.08, T: 45,
+    cz: '把反馈 b 降到刚越过图灵阈值（b<sub>T</sub> ≈ 4.25）。增长变慢，波长几乎不变，但图案长成了条纹和迷宫而不是斑点。线性理论只决定波长，形状由非线性决定。',
+    ce: 'Lower the feedback b to just above the Turing threshold (b<sub>T</sub> ≈ 4.25). Growth is slower and the wavelength barely changes, but the pattern becomes stripes and labyrinths instead of spots. Linear theory fixes the wavelength; nonlinearity chooses the shape.' },
+  { zh: '放大尺度', en: 'Scaling up', p: { Du: 2.0, Dv: 16.0 }, reset: 0.08, T: 15,
+    cz: '把两种扩散系数同时加倍，比值不变。阈值完全不变，但波长 Λ* 变为原来的 √2 倍，斑点更大、更稀。',
+    ce: 'Double both diffusion constants, keeping their ratio. The thresholds stay exactly the same, but the wavelength Λ* grows by √2, so the spots get bigger and sparser.' },
+  { zh: '越过霍普夫线', en: 'Past the Hopf line', p: { b: 10.6 }, reset: 0.08, T: 15,
+    cz: '当 b 超过 1 + a² = 10，线性理论说均匀态本身会随时间振荡。可是在这里斑点仍然胜出、保持静止：线性稳定性只告诉我们谁先增长，不告诉我们谁最终获胜。',
+    ce: 'Once b passes 1 + a² = 10, linear theory says the uniform state itself oscillates. Yet here the spots still win and stay put: linear stability tells you what grows first, not what wins in the end.' },
+];
+const MIN_HOLD = 7000, MAX_HOLD = 40000;
+const SG = { i: -1, start: 0, play: false, done: false, fresh: false };
+$('steps').innerHTML = STORY.map((s, i) => `<li><button type="button" data-s="${i}" id="s${i}">${t(s.zh, s.en)}<i></i></button></li>`).join('');
+const sbars = STORY.map((s, i) => $('s' + i).querySelector('i'));
+function cap() {
+  if (SG.i < 0) { $('cap').innerHTML = t('按“播放”，看一个均匀的状态如何一步步长出图案。每一步都会改变上面的模拟。', 'Press play to watch a uniform state grow a pattern, step by step. Each step drives the simulation above.'); }
+  else { const s = STORY[SG.i]; $('cap').innerHTML = `<b>${t(s.zh, s.en)}</b>${t(s.cz, s.ce)}`; }
+  STORY.forEach((s, i) => { if (i === SG.i) $('s' + i).setAttribute('aria-current', 'step'); else $('s' + i).removeAttribute('aria-current'); });
+}
+const setSPlay = () => { $('splay').innerHTML = SG.play ? t('暂停', 'Pause') : SG.done ? t('重播', 'Replay') : t('播放', 'Play'); };
+function go(i) {
+  SG.i = clamp(i, 0, STORY.length - 1); SG.start = performance.now(); SG.done = false; SG.fresh = false;
+  const s = STORY[SG.i];
+  Object.assign(p, base, s.p); syncInputs(); updateLegend();
+  if (!S.running) { S.running = true; setPlayLabel(); send('run', { running: true }); }
+  send('reset', { noiseAmp: s.reset });
+  S.sliceY = S.L >> 1;
+  if (s.seed) send('paint', { gx: S.L >> 1, gy: S.L >> 1, rad: Math.max(4, Math.round(S.L * 0.035)), du: 1.4 * p.a, dv: 0 });
+  request(true); cap(); setSPlay();
+  try { history.replaceState(null, '', '#step-' + (SG.i + 1)); } catch (e) {}
+}
+function stopStory() { if (SG.play) { SG.play = false; setSPlay(); } }
+$('splay').addEventListener('click', () => {
+  if (SG.play) SG.play = false;
+  else { SG.play = true; if (SG.i < 0 || SG.done) go(0); }
+  setSPlay();
+});
+$('sprev').addEventListener('click', () => go(SG.i < 0 ? 0 : SG.i - 1));
+$('snext').addEventListener('click', () => go(SG.i + 1));
+$('steps').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) go(+b.dataset.s); });
+function tick(now) {
+  if (SG.i >= 0) {
+    const el = now - SG.start, simT = SG.fresh && S.snap ? S.snap.t : 0;
+    const u = Math.min(1, Math.max(simT / STORY[SG.i].T, el / MAX_HOLD));
+    sbars.forEach((b, i) => b.style.width = (i < SG.i ? 100 : i === SG.i ? u * 100 : 0) + '%');
+    if (SG.play && el > MIN_HOLD && u >= 1) { if (SG.i < STORY.length - 1) go(SG.i + 1); else { SG.play = false; SG.done = true; setSPlay(); } }
+  }
+}
+
+/* ---------------- language ---------------- */
+function setLang(l) {
+  S.lang = l; html.dataset.lang = l; html.lang = l === 'en' ? 'en' : 'zh-Hans';
+  ['zh', 'en', 'both'].forEach(k => $('l-' + k).setAttribute('aria-pressed', k === l));
+  try { localStorage.setItem('turing-lang', l); } catch (e) {}
+  drawLive();
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLang(b.dataset.l); });
+
+function loop(now) {
+  if (document.visibilityState === 'visible') request(false);
+  tick(now);
+  requestAnimationFrame(loop);
+}
 window.addEventListener('resize', drawLive);
-syncInputs(); updateLegend();
+if (document.fonts) document.fonts.ready.then(drawLive);
+syncInputs(); updateLegend(); setPlayLabel(); cap(); setSPlay(); setLang(S.lang);
 send('setup', { noiseAmp: 0.08 });
+const hm = /^#step-([1-7])$/.exec(location.hash);
+if (hm) go(+hm[1] - 1);
+window.addEventListener('hashchange', () => { const m = /^#step-([1-7])$/.exec(location.hash); if (m && +m[1] - 1 !== SG.i) go(+m[1] - 1); });
 request(true);
 requestAnimationFrame(loop);
 })();
 </script>
+
 <script src="../assets/social.js" defer></script>
 </body>
 </html>
