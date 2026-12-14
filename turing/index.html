@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-Hans" data-lang="both">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图灵斑图 Turing patterns</title>
-<meta name="description" content="A live, bilingual (Chinese and English) Brusselator reaction–diffusion simulation of Turing patterns, with a guided seven-step story of how spots and stripes grow, a draggable stability phase diagram, the dispersion relation and the equations of motion.">
+<title>Turing patterns in reaction–diffusion</title>
+<meta name="description" content="A live Brusselator reaction–diffusion simulation of Turing patterns that stays on screen while you scroll: a guided seven-step story of how spots and stripes grow, sliders, a draggable stability phase diagram, the dispersion relation and the equations of motion.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23141936'/%3E%3Ccircle cx='18' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='18' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e05a47'/%3E%3Ccircle cx='18' cy='46' r='7' fill='%23f3d98b'/%3E%3Ccircle cx='46' cy='46' r='7' fill='%23f3d98b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800;900&display=swap" rel="stylesheet">
 <style>
 :root {
   color-scheme: light dark;
@@ -20,266 +20,236 @@
     --acc: #ff7a66; --accent-soft: #3a1d22; --inh: #3fd0c2; --warn: #f0a050; --grid: #222640; }
 }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Figtree, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Figtree, system-ui, sans-serif; }
 a { color: var(--acc); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .band { padding: clamp(22px, 3.2vw, 44px) max(4vw, 16px); }
-.wrap { max-width: 1240px; margin: 0 auto; }
+.wrap { max-width: 1280px; margin: 0 auto; }
 h1, h2, h3 { line-height: 1.1; margin: 0; }
 
-/* language */
-[data-lang=zh] .en { display: none; }
-[data-lang=en] .zh { display: none; }
-[data-lang=both] .en { display: block; color: var(--muted); font-size: .88em; font-weight: 500; }
-[data-lang=both] .in .en { display: inline; margin-left: .35em; font-size: .85em; }
-
 /* header */
-.hd { background: var(--hd); color: #fff; padding-bottom: clamp(24px, 3vw, 36px); }
-.top { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; font-size: 15px; }
+.hd { background: var(--hd); color: #fff; padding-bottom: clamp(22px, 3vw, 32px); }
+.top { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 14px; font-size: 15px; }
 .top a { color: #fff; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
-[data-lang=both] .top .en { color: #c9cdf0; }
-.hrow { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; }
-h1 { font-size: clamp(34px, 4.8vw, 52px); font-weight: 900; }
-[data-lang=both] h1 .en { color: var(--gold); font-size: .5em; font-weight: 600; margin-top: 8px; }
-.lede { margin: 12px 0 0; max-width: 64ch; color: #e7e9fb; }
-[data-lang=both] .lede .en { color: #b8bde6; }
-.seg { display: flex; border: 2px solid #fff; border-radius: 999px; padding: 3px; gap: 3px; flex: none; }
-.seg button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 600; }
-.seg button[aria-pressed=true] { background: #fff; color: var(--hd); }
+h1 { font-size: clamp(32px, 4.4vw, 50px); font-weight: 900; }
+.lede { margin: 12px 0 0; max-width: 70ch; color: #e1e4fa; font-size: 17px; }
 
-/* stage */
-.stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
-@media (max-width: 960px) { .stage { grid-template-columns: minmax(0, 1fr); } }
-.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+/* stage: the simulation stays on screen while the side column scrolls */
+main.band { padding-top: 24px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+.sim { position: sticky; top: 12px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .pills { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: var(--zone); }
 .pills button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-size: 14.5px; font-weight: 600; }
 .pills button[aria-pressed=true] { background: var(--bg); color: var(--acc); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 canvas { display: block; width: 100%; touch-action: none; }
-#field { border-radius: 10px; cursor: crosshair; }
+#field { width: min(100%, calc(100vh - 150px)); margin: 0 auto; border-radius: 10px; cursor: crosshair; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; color: var(--muted); margin-top: 8px; }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .cbar { width: 110px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-
-/* story */
-.story { margin-top: 18px; background: var(--zone); border-radius: 16px; padding: 18px clamp(14px, 2.4vw, 24px); }
-.sh { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
-.sh h2 { font-size: 22px; }
-.nav { display: flex; gap: 6px; }
-.nav button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 0; background: var(--bg); font-weight: 700; padding: 0 14px; }
-#splay { background: var(--acc); color: #fff; padding: 0 20px; }
-[data-lang=both] #splay .en { color: #ffe3dc; }
-#steps { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-@media (max-width: 700px) { #steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-#steps button { width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--bg); text-align: left; padding: 6px 9px; position: relative; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.25; }
-#steps button i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--acc); width: 0; }
-#steps button[aria-current=step] { outline: 2px solid var(--acc); }
-#steps .en { font-size: .8em; }
-#cap { min-height: 6.5em; margin: 4px 0 0; }
-#cap b { display: block; font-size: 17px; }
+.side > * + * { margin-top: 18px; }
+@media (max-width: 960px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .sim { top: 0; z-index: 5; background: var(--bg); margin: 0 calc(-1 * max(4vw, 16px)); padding: 8px max(4vw, 16px) 8px; box-shadow: 0 8px 14px -12px rgb(0 0 0 / .45); }
+  #field { width: min(100%, 36vh); }
+  .bar { gap: 6px; margin-bottom: 6px; justify-content: center; }
+  .pills button { min-height: 34px; padding: 0 9px; font-size: 13px; }
+  .legend { display: none; }
+}
 
 /* now panel */
 .kick { margin: 0; color: var(--acc); font-weight: 700; font-size: 14px; }
-[data-lang=both] .kick .en { color: var(--acc); opacity: .75; }
-#regime { font-size: clamp(28px, 3vw, 38px); font-weight: 900; margin: 6px 0 10px; }
-[data-lang=both] #regime .en { font-size: .55em; font-weight: 600; margin-top: 4px; }
+#regime { font-size: clamp(28px, 3vw, 36px); font-weight: 900; margin: 6px 0 10px; }
 .fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; padding: 10px 0; border-block: 1px solid var(--line); }
-.fig b { font-size: clamp(30px, 3.4vw, 42px); font-weight: 800; color: var(--acc); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fig b { font-size: clamp(30px, 3.4vw, 40px); font-weight: 800; color: var(--acc); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fig span { font-size: 15px; color: var(--muted); }
-#state { margin: 0 0 16px; font-size: 15.5px; }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; margin-top: 14px; }
-.card h3 { font-size: 16px; }
-.card .sub { font-size: 13.5px; color: var(--muted); margin: 2px 0 8px; }
-.card .sub .en { font-size: inherit; }
-#phase { cursor: grab; }
-#phase:active { cursor: grabbing; }
+#state { margin: 0; font-size: 15.5px; }
+
+/* story */
+.story { background: var(--zone); border-radius: 16px; padding: 16px clamp(14px, 2vw, 20px); }
+.sh { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.sh h2 { font-size: 21px; }
+.nav { display: flex; gap: 6px; }
+.nav button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 0; background: var(--bg); font-weight: 700; padding: 0 14px; }
+#splay { background: var(--acc); color: #fff; padding: 0 20px; }
+#steps { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+#steps button { width: 100%; min-height: 50px; border: 0; border-radius: 10px; background: var(--bg); text-align: left; padding: 6px 10px; position: relative; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.25; }
+#steps button i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--acc); width: 0; }
+#steps button[aria-current=step] { outline: 2px solid var(--acc); }
+#cap { min-height: 7.5em; margin: 4px 0 0; font-size: 15.5px; }
+#cap b { display: block; font-size: 17px; }
 
 /* controls */
-.zone { background: var(--zone); }
-.sec-h { font-size: clamp(24px, 2.6vw, 30px); font-weight: 900; margin-bottom: 16px; }
-[data-lang=both] .sec-h .en { font-size: .6em; font-weight: 600; margin-top: 4px; }
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 960px) { .controls { grid-template-columns: minmax(0, 1fr); } }
-fieldset { border: 0; border-radius: 14px; background: var(--bg); padding: 14px 16px 16px; margin: 0; }
-legend { float: left; width: 100%; padding: 0; font-weight: 800; font-size: 17px; margin-bottom: 4px; }
-.ctl { display: block; margin: 10px 0 2px; font-size: 14.5px; clear: both; }
+.box h2 { font-size: 21px; margin-bottom: 4px; }
+.box .sub, .card .sub { font-size: 14px; color: var(--muted); margin: 2px 0 8px; }
+fieldset { border: 0; border-radius: 14px; background: var(--zone); padding: 12px 16px 14px; margin: 10px 0 0; }
+legend { float: left; width: 100%; padding: 0; font-weight: 800; font-size: 16px; }
+.ctl { display: block; margin: 8px 0 2px; font-size: 14.5px; clear: both; }
 .ctl .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .ctl output { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-.ctl input[type=range] { width: 100%; accent-color: var(--acc); margin: 6px 0 0; height: 28px; }
+.ctl input[type=range] { width: 100%; accent-color: var(--acc); margin: 4px 0 0; height: 28px; }
 .ctl select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
-.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; clear: both; }
-.btn { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--zone); font-size: 14.5px; font-weight: 600; text-align: left; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; clear: both; }
+.btn { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 14.5px; font-weight: 600; text-align: left; }
 .btn:hover { border-color: var(--acc); }
 .btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
-[data-lang=both] .btn.primary .en { color: #ffe3dc; }
-.note { font-size: 14px; color: var(--muted); margin: 10px 0 0; clear: both; }
-.lower { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-@media (max-width: 960px) { .lower { grid-template-columns: minmax(0, 1fr); } }
-.panel { background: var(--bg); border-radius: 14px; padding: 14px 16px; }
-.panel h3 { font-size: 16px; }
+.note { font-size: 14px; color: var(--muted); margin: 8px 0 0; clear: both; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; }
+.card h3 { font-size: 16px; }
+#phase { cursor: grab; }
+#phase:active { cursor: grabbing; }
 .read { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 14.5px; margin: 8px 0 0; }
 .read dt { color: var(--muted); }
-.read dt .en { font-size: .9em; }
 .read dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 
-/* equations */
+/* lower sections */
+.zone { background: var(--zone); }
+.sec-h { font-size: clamp(24px, 2.6vw, 30px); font-weight: 900; margin-bottom: 16px; }
 .eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
 @media (max-width: 860px) { .eqs { grid-template-columns: minmax(0, 1fr); } }
 .eq { background: var(--zone); border-radius: 14px; padding: 16px 18px; }
 .eq h3 { font-size: 17px; margin-bottom: 6px; }
 .eq p { margin: 6px 0; font-size: 15px; }
-.eq p .en { font-size: 14px; }
 .m { font-family: "Times New Roman", Georgia, serif; font-size: 19px; margin: 8px 0; line-height: 1.5; overflow-x: auto; }
 .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 2px; }
 .frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
 .mat { display: inline-grid; grid-template-columns: auto auto; gap: 2px 12px; padding: 3px 9px; border-left: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 4px; vertical-align: middle; font-size: 16px; line-height: 1.25; margin: 0 2px; }
-
-/* nature timeline */
-.tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.tl { list-style: none; margin: 0; padding: 0; }
 .tl li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 22px; padding: 14px 0; border-top: 1px solid var(--line); }
 .tl .y { font-size: 26px; font-weight: 800; color: var(--acc); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tl h3 { font-size: 17px; margin-bottom: 4px; }
 .tl p { margin: 0; font-size: 15px; }
-.tl p .en { font-size: 14px; }
 footer { color: var(--muted); font-size: 14px; }
 footer p { margin: 0; }
 </style>
 </head>
 <body>
 <header class="band hd">
-  <nav class="wrap top"><a href="../">Yuejun Shen</a><a href="../#explainers" class="in">← <span class="zh">全部讲解</span><span class="en">All explainers</span></a></nav>
-  <div class="wrap hrow">
-    <div>
-      <h1><span class="zh">图灵斑图</span><span class="en">Turing patterns in reaction–diffusion</span></h1>
-      <p class="lede"><span class="zh">扩散通常会把一切抹平。但在 1952 年，图灵指出：两种相互反应的化学物质——原地自我放大的活化剂 u 和扩散更快的抑制剂 v——能从均匀状态中自发长出斑点、条纹和迷宫。</span><span class="en">Diffusion usually smears everything flat. Yet in 1952 Alan Turing showed that two reacting chemicals, a self-amplifying activator u and a faster-diffusing inhibitor v, can break a uniform state into spots, stripes and labyrinths all by themselves.</span></p>
-    </div>
-    <div class="seg" role="group" aria-label="Language 语言">
-      <button id="l-zh" data-l="zh" aria-pressed="false">中文</button>
-      <button id="l-en" data-l="en" aria-pressed="false">English</button>
-      <button id="l-both" data-l="both" aria-pressed="true">中英</button>
-    </div>
+  <nav class="wrap top"><a href="../">Yuejun Shen</a><a href="../#explainers">← All explainers</a></nav>
+  <div class="wrap">
+    <h1>Turing patterns in reaction–diffusion</h1>
+    <p class="lede">Diffusion usually smears everything flat. Yet in 1952 Alan Turing showed that two reacting chemicals, a self-amplifying activator u and a faster-diffusing inhibitor v, can break a uniform state into spots, stripes and labyrinths all by themselves. The simulation stays in view while you scroll through the story and the controls.</p>
   </div>
 </header>
 
 <main class="band">
   <div class="wrap stage">
-    <div>
+    <div class="sim">
       <div class="bar">
-        <div class="pills" role="group" aria-label="显示 Show">
-          <button type="button" class="in" data-view="u" aria-pressed="true"><span class="zh">活化剂 u</span><span class="en">Activator</span></button>
-          <button type="button" class="in" data-view="v" aria-pressed="false"><span class="zh">抑制剂 v</span><span class="en">Inhibitor</span></button>
-          <button type="button" class="in" data-view="diff" aria-pressed="false"><span class="zh">对比 u − v</span><span class="en">Contrast</span></button>
+        <div class="pills" role="group" aria-label="Show">
+          <button type="button" data-view="u" aria-pressed="true">Activator u</button>
+          <button type="button" data-view="v" aria-pressed="false">Inhibitor v</button>
+          <button type="button" data-view="diff" aria-pressed="false">Contrast u − v</button>
         </div>
-        <div class="pills" role="group" aria-label="画笔 Brush">
-          <button type="button" class="in" data-brush="add" aria-pressed="true"><span class="zh">加 +u</span><span class="en">Add</span></button>
-          <button type="button" class="in" data-brush="sub" aria-pressed="false"><span class="zh">擦 −u</span><span class="en">Erase</span></button>
-          <button type="button" class="in" data-brush="slice" aria-pressed="false"><span class="zh">切片</span><span class="en">Slice</span></button>
+        <div class="pills" role="group" aria-label="Brush">
+          <button type="button" data-brush="add" aria-pressed="true">Add +u</button>
+          <button type="button" data-brush="sub" aria-pressed="false">Erase −u</button>
+          <button type="button" data-brush="slice" aria-pressed="false">Slice</button>
         </div>
       </div>
-      <canvas id="field" height="600" aria-label="二维反应扩散模拟 2D reaction–diffusion simulation. Click or drag to perturb the field."></canvas>
+      <canvas id="field" height="600" aria-label="2D reaction–diffusion simulation. Click or drag to perturb the field."></canvas>
       <div class="legend" id="viewLegend"></div>
+    </div>
+
+    <div class="side">
+      <section aria-labelledby="regime">
+        <p class="kick">What linear stability says</p>
+        <h2 id="regime"></h2>
+        <p class="fig"><b id="lam"></b><span id="lamLab"></span></p>
+        <p id="state"></p>
+      </section>
 
       <section class="story" aria-labelledby="st-h">
         <div class="sh">
-          <h2 id="st-h"><span class="zh">图案是怎样长出来的</span><span class="en">How a pattern grows</span></h2>
+          <h2 id="st-h">How a pattern grows</h2>
           <div class="nav">
-            <button type="button" id="sprev" aria-label="上一步 Previous step">‹</button>
-            <button type="button" id="splay" class="in"></button>
-            <button type="button" id="snext" aria-label="下一步 Next step">›</button>
+            <button type="button" id="sprev" aria-label="Previous step">‹</button>
+            <button type="button" id="splay"></button>
+            <button type="button" id="snext" aria-label="Next step">›</button>
           </div>
         </div>
         <ol id="steps"></ol>
         <p id="cap" aria-live="polite"></p>
       </section>
-    </div>
 
-    <aside>
-      <p class="kick in"><span class="zh">线性稳定性判断</span><span class="en">What linear stability says</span></p>
-      <h2 id="regime"></h2>
-      <p class="fig"><b id="lam"></b><span id="lamLab"></span></p>
-      <p id="state"></p>
-      <div class="card">
-        <h3><span class="zh">稳定性相图</span><span class="en">Stability phase diagram</span></h3>
-        <p class="sub"><span class="zh">纵轴为反馈 b，横轴为扩散比 D<sub>v</sub>/D<sub>u</sub>。拖动圆点切换区域。</span><span class="en">Feedback b against diffusion ratio D<sub>v</sub>/D<sub>u</sub>. Drag the dot to move between regimes.</span></p>
-        <canvas id="phase" height="240" aria-label="稳定性相图 Stability phase diagram. Drag the dot to adjust parameters."></canvas>
-      </div>
-      <div class="card">
-        <h3><span class="zh">色散关系 λ(k)</span><span class="en">Dispersion relation λ(k)</span></h3>
-        <p class="sub"><span class="zh">波数为 k 的空间波的线性增长率；只有阴影波段（Re λ &gt; 0）里的波会增长。</span><span class="en">Linear growth rate of spatial waves of wavenumber k; only the shaded band, where Re λ &gt; 0, grows.</span></p>
-        <canvas id="disp" height="210" aria-label="色散关系 Dispersion relation"></canvas>
-      </div>
-    </aside>
-  </div>
-</main>
+      <section class="box" aria-labelledby="ctl-h">
+        <h2 id="ctl-h">Try it yourself</h2>
+        <p class="sub">Every slider acts on the running simulation; watch it change as you drag.</p>
+        <fieldset id="gReact"><legend>Reaction (Brusselator)</legend>
+          <div class="btns" id="presets"></div>
+        </fieldset>
+        <fieldset id="gDiff"><legend>Diffusion</legend>
+          <div class="btns"><button type="button" class="btn" id="equalD">Set D<sub>v</sub> = D<sub>u</sub> (kills the instability)</button></div>
+          <p class="note">Turing patterns need the inhibitor to outrun the activator: D<sub>v</sub> / D<sub>u</sub> must exceed the threshold in the phase diagram.</p>
+        </fieldset>
+        <fieldset id="gSim"><legend>Simulation</legend>
+          <div class="btns"><button type="button" class="btn primary" id="play"></button><button type="button" class="btn" id="reseed">Reseed noise</button><button type="button" class="btn" id="uniform">Reset flat</button></div>
+          <label class="ctl"><span class="row"><span>Grid resolution</span><select id="selL"><option>96</option><option selected>128</option><option>160</option></select></span></label>
+          <p class="note" id="gridNote"></p>
+        </fieldset>
+      </section>
 
-<section class="band zone" aria-labelledby="ctl-h">
-  <div class="wrap">
-    <h2 class="sec-h" id="ctl-h"><span class="zh">自己调参数</span><span class="en">Try it yourself</span></h2>
-    <div class="controls">
-      <fieldset id="gReact"><legend><span class="zh">反应（布鲁塞尔子）</span><span class="en">Reaction (Brusselator)</span></legend>
-        <div class="btns" id="presets"></div>
-      </fieldset>
-      <fieldset id="gDiff"><legend><span class="zh">扩散</span><span class="en">Diffusion</span></legend>
-        <div class="btns"><button type="button" class="btn" id="equalD"><span class="zh">令 D<sub>v</sub> = D<sub>u</sub>（消除失稳）</span><span class="en">Set D<sub>v</sub> = D<sub>u</sub> (kills the instability)</span></button></div>
-        <p class="note"><span class="zh">图灵斑图要求抑制剂跑得比活化剂快：D<sub>v</sub> / D<sub>u</sub> 必须超过相图中的阈值。</span><span class="en">Turing patterns need the inhibitor to outrun the activator: D<sub>v</sub> / D<sub>u</sub> must exceed the threshold in the phase diagram.</span></p>
-      </fieldset>
-      <fieldset id="gSim"><legend><span class="zh">模拟</span><span class="en">Simulation</span></legend>
-        <div class="btns"><button type="button" class="btn primary in" id="play"></button><button type="button" class="btn in" id="reseed"><span class="zh">重新加噪声</span><span class="en">Reseed noise</span></button><button type="button" class="btn in" id="uniform"><span class="zh">重置为均匀</span><span class="en">Reset flat</span></button></div>
-        <label class="ctl"><span class="row"><span class="in"><span class="zh">网格分辨率</span><span class="en">Grid resolution</span></span><select id="selL"><option>96</option><option selected>128</option><option>160</option></select></span></label>
-        <p class="note" id="gridNote"></p>
-      </fieldset>
-    </div>
-    <div class="lower">
-      <div class="panel">
-        <h3><span class="zh">沿虚线的一维切片</span><span class="en">One-dimensional slice along the dashed line</span></h3>
-        <p class="note" style="margin-top:4px"><span class="zh">活化剂 u 形成尖峰，而扩散更快的抑制剂 v 铺展成更宽的“云”——这就是“局部激活、远程抑制”。</span><span class="en">The activator u forms sharp peaks while the faster inhibitor v spreads into broader clouds: local activation, long-range inhibition.</span></p>
-        <canvas id="slice" height="200" aria-label="一维切片 1D slice of activator u and inhibitor v"></canvas>
+      <div class="card">
+        <h3>Stability phase diagram</h3>
+        <p class="sub">Feedback b against diffusion ratio D<sub>v</sub>/D<sub>u</sub>. Drag the dot to move between regimes.</p>
+        <canvas id="phase" height="240" aria-label="Stability phase diagram. Drag the dot to adjust parameters."></canvas>
       </div>
-      <div class="panel">
-        <h3><span class="zh">当前数值</span><span class="en">Numbers now</span></h3>
+      <div class="card">
+        <h3>Dispersion relation λ(k)</h3>
+        <p class="sub">Linear growth rate of spatial waves of wavenumber k; only the shaded band, where Re λ &gt; 0, grows.</p>
+        <canvas id="disp" height="210" aria-label="Dispersion relation"></canvas>
+      </div>
+      <div class="card">
+        <h3>One-dimensional slice along the dashed line</h3>
+        <p class="sub">The activator u forms sharp peaks while the faster inhibitor v spreads into broader clouds: local activation, long-range inhibition.</p>
+        <canvas id="slice" height="200" aria-label="1D slice of activator u and inhibitor v"></canvas>
+      </div>
+      <div class="card">
+        <h3>Numbers now</h3>
         <dl class="read" id="read"></dl>
       </div>
     </div>
   </div>
-</section>
+</main>
 
 <section class="band" aria-labelledby="eq-h">
   <div class="wrap">
-    <h2 class="sec-h" id="eq-h"><span class="zh">核心方程</span><span class="en">Essential equations</span></h2>
+    <h2 class="sec-h" id="eq-h">Essential equations</h2>
     <div class="eqs">
       <div class="eq">
-        <h3><span class="zh">运动方程（布鲁塞尔子偏微分方程）</span><span class="en">Equations of motion (Brusselator PDE)</span></h3>
+        <h3>Equations of motion (Brusselator PDE)</h3>
         <p class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>u</sub>∇<sup>2</sup><i>u</i> + <i>a</i> − (<i>b</i> + 1)<i>u</i> + <i>u</i><sup>2</sup><i>v</i></p>
         <p class="m"><span class="frac"><span>∂<i>v</i></span><span>∂<i>t</i></span></span> = <i>D</i><sub>v</sub>∇<sup>2</sup><i>v</i> + <i>b</i><i>u</i> − <i>u</i><sup>2</sup><i>v</i></p>
-        <p><span class="zh">活化剂 u 通过 +u²v 项非线性地促进自身生成（自催化），同时消耗抑制剂 v。参数 a 以恒定速率供应 u；b 控制 u 向 v 的转化。方程在宽 W = 64 的周期性正方形区域上，用 9 点各向同性拉普拉斯算子积分。</span><span class="en">The activator u feeds its own production through +u²v (autocatalysis) while consuming the inhibitor v. Parameter a supplies u at a steady rate; b drives conversion of u into v. Integrated on a periodic square of width W = 64 with a 9-point isotropic Laplacian.</span></p>
+        <p>The activator u feeds its own production through +u²v (autocatalysis) while consuming the inhibitor v. Parameter a supplies u at a steady rate; b drives conversion of u into v. Integrated on a periodic square of width W = 64 with a 9-point isotropic Laplacian.</p>
       </div>
       <div class="eq">
-        <h3><span class="zh">稳态与局部雅可比矩阵</span><span class="en">Steady state and local Jacobian</span></h3>
+        <h3>Steady state and local Jacobian</h3>
         <p class="m"><i>u</i><sup>*</sup> = <i>a</i>, &nbsp; <i>v</i><sup>*</sup> = <span class="frac"><span><i>b</i></span><span><i>a</i></span></span>, &nbsp;&nbsp; <i>J</i>(0) = <span class="mat"><span><i>b</i> − 1</span><span><i>a</i><sup>2</sup></span><span>−<i>b</i></span><span>−<i>a</i><sup>2</sup></span></span></p>
-        <p><span class="zh">没有空间变化（k = 0）时，微扰按 J(0) 演化。det J(0) = a² &gt; 0 恒成立，而 tr J(0) = b − 1 − a²。要让均匀态对均匀微扰保持稳定，需要 b &lt; b<sub>Hopf</sub> = 1 + a²。</span><span class="en">Without spatial variation (k = 0), perturbations evolve by J(0). det J(0) = a² &gt; 0 always, while tr J(0) = b − 1 − a². The uniform state is stable against uniform perturbations only if b &lt; b<sub>Hopf</sub> = 1 + a².</span></p>
+        <p>Without spatial variation (k = 0), perturbations evolve by J(0). det J(0) = a² &gt; 0 always, while tr J(0) = b − 1 − a². The uniform state is stable against uniform perturbations only if b &lt; b<sub>Hopf</sub> = 1 + a².</p>
       </div>
       <div class="eq">
-        <h3><span class="zh">色散关系 λ(k)</span><span class="en">Dispersion relation λ(k)</span></h3>
+        <h3>Dispersion relation λ(k)</h3>
         <p class="m"><i>J</i>(<i>k</i>) = <i>J</i>(0) − <i>k</i><sup>2</sup><span class="mat"><span><i>D</i><sub>u</sub></span><span>0</span><span>0</span><span><i>D</i><sub>v</sub></span></span>, &nbsp; λ<sub>±</sub> = <span class="frac"><span>tr ± √(tr<sup>2</sup> − 4 det)</span><span>2</span></span></p>
         <p class="m">det(<i>k</i>) = <i>D</i><sub>u</sub><i>D</i><sub>v</sub><i>k</i><sup>4</sup> + (<i>D</i><sub>u</sub><i>a</i><sup>2</sup> − <i>D</i><sub>v</sub>(<i>b</i> − 1))<i>k</i><sup>2</sup> + <i>a</i><sup>2</sup></p>
-        <p><span class="zh">平面波微扰 ∝ e<sup>λt + ik·r</sup> 在 Re λ(k) &gt; 0 时增长。扩散只通过 −D<sub>u</sub>k² 和 −D<sub>v</sub>k² 进入，所以足够大的 D<sub>v</sub> 能让 det(k) 在有限波段 [k<sub>−</sub>, k<sub>+</sub>] 内变负，而 k = 0 仍然稳定。</span><span class="en">Plane waves ∝ e<sup>λt + ik·r</sup> grow when Re λ(k) &gt; 0. Diffusion enters only through −D<sub>u</sub>k² and −D<sub>v</sub>k², so a large enough D<sub>v</sub> makes det(k) dip negative over a finite band [k<sub>−</sub>, k<sub>+</sub>] even though k = 0 is stable.</span></p>
+        <p>Plane waves ∝ e<sup>λt + ik·r</sup> grow when Re λ(k) &gt; 0. Diffusion enters only through −D<sub>u</sub>k² and −D<sub>v</sub>k², so a large enough D<sub>v</sub> makes det(k) dip negative over a finite band [k<sub>−</sub>, k<sub>+</sub>] even though k = 0 is stable.</p>
       </div>
       <div class="eq">
-        <h3><span class="zh">为什么抑制剂必须扩散得更快</span><span class="en">Why the inhibitor must diffuse faster</span></h3>
+        <h3>Why the inhibitor must diffuse faster</h3>
         <p class="m"><i>b</i><sub>Turing</sub> = (1 + <i>a</i>√(<i>D</i><sub>u</sub>/<i>D</i><sub>v</sub>))<sup>2</sup> &lt; <i>b</i> &lt; 1 + <i>a</i><sup>2</sup> = <i>b</i><sub>Hopf</sub></p>
-        <p><span class="zh">对 det(k) 求极小得到图灵失稳阈值 b<sub>Turing</sub>。若 D<sub>v</sub> = D<sub>u</sub>，则 b<sub>Turing</sub> = (1 + a)² &gt; 1 + a²，图灵窗口完全消失。直观地说：u 的小凸起在原地自我放大，而它产生的 v 迅速向外扩散，压制邻近区域。</span><span class="en">Minimising det(k) gives the Turing threshold b<sub>Turing</sub>. If D<sub>v</sub> = D<sub>u</sub>, then b<sub>Turing</sub> = (1 + a)² &gt; 1 + a², and the Turing window vanishes. Intuitively, a small bump in u amplifies itself while the v it makes races outward to suppress its neighbours.</span></p>
+        <p>Minimising det(k) gives the Turing threshold b<sub>Turing</sub>. If D<sub>v</sub> = D<sub>u</sub>, then b<sub>Turing</sub> = (1 + a)² &gt; 1 + a², and the Turing window vanishes. Intuitively, a small bump in u amplifies itself while the v it makes races outward to suppress its neighbours.</p>
       </div>
       <div class="eq">
-        <h3><span class="zh">固有波长 Λ<sub>*</sub></span><span class="en">Intrinsic wavelength Λ<sub>*</sub></span></h3>
+        <h3>Intrinsic wavelength Λ<sub>*</sub></h3>
         <p class="m"><i>k</i><sub>det</sub><sup>2</sup> = <span class="frac"><span><i>D</i><sub>v</sub>(<i>b</i> − 1) − <i>D</i><sub>u</sub><i>a</i><sup>2</sup></span><span>2<i>D</i><sub>u</sub><i>D</i><sub>v</sub></span></span>, &nbsp;&nbsp; Λ<sub>*</sub> = <span class="frac"><span>2π</span><span><i>k</i><sub>*</sub></span></span></p>
-        <p><span class="zh">det(k) 的极小点 k<sub>det</sub> 是不稳定波段的中心；增长最快的模式 k<sub>*</sub> 使 Re λ(k) 最大，就在它附近。与会不断粗化、直到只剩一个液滴的 Cahn–Hilliard 相分离不同，图灵斑图锁定在与盒子大小无关的固有尺度 Λ<sub>*</sub>。</span><span class="en">The minimum k<sub>det</sub> of det(k) centres the unstable band; the fastest-growing mode k<sub>*</sub> maximises Re λ(k) nearby. Unlike Cahn–Hilliard phase separation, which coarsens until one droplet remains, Turing patterns lock into an intrinsic length Λ<sub>*</sub> independent of box size.</span></p>
+        <p>The minimum k<sub>det</sub> of det(k) centres the unstable band; the fastest-growing mode k<sub>*</sub> maximises Re λ(k) nearby. Unlike Cahn–Hilliard phase separation, which coarsens until one droplet remains, Turing patterns lock into an intrinsic length Λ<sub>*</sub> independent of box size.</p>
       </div>
       <div class="eq">
-        <h3><span class="zh">非线性选择：斑点还是条纹</span><span class="en">Nonlinear selection: spots or stripes</span></h3>
-        <p class="m"><i>u</i><sup>2</sup><i>v</i> → <span class="zh" style="display:inline">共振三波组</span><span class="en" style="display:inline;color:inherit;font-size:inherit">resonant triads</span> (<b>k</b><sub>1</sub> + <b>k</b><sub>2</sub> + <b>k</b><sub>3</sub> = 0)</p>
-        <p><span class="zh">线性稳定性只选出了 |k| ≈ k<sub>*</sub> 的圆环，并不决定几何形状。形状由非线性项决定：u²v 带来的共振三波组偏向六角形，三次饱和偏向条纹，结果随参数而变。在这里的参数下（a = 3，D<sub>v</sub>/D<sub>u</sub> = 8），刚越过阈值时出现条纹与迷宫，再往上是六角斑点；越过霍普夫线后斑点依然稳定。用上面的预设可以亲自验证。</span><span class="en">Linear stability picks the ring |k| ≈ k<sub>*</sub>, not the geometry. Nonlinear terms decide it: resonant triads from u²v favour hexagons, cubic saturation favours stripes, and the outcome depends on the parameters. Here (a = 3, D<sub>v</sub>/D<sub>u</sub> = 8) stripes and labyrinths appear just above threshold, hexagonal spots deeper in, and the spots stay stable even past the Hopf line. Check it with the presets above.</span></p>
+        <h3>Nonlinear selection: spots or stripes</h3>
+        <p class="m"><i>u</i><sup>2</sup><i>v</i> → resonant triads (<b>k</b><sub>1</sub> + <b>k</b><sub>2</sub> + <b>k</b><sub>3</sub> = 0)</p>
+        <p>Linear stability picks the ring |k| ≈ k<sub>*</sub>, not the geometry. Nonlinear terms decide it: resonant triads from u²v favour hexagons, cubic saturation favours stripes, and the outcome depends on the parameters. Here (a = 3, D<sub>v</sub>/D<sub>u</sub> = 8) stripes and labyrinths appear just above threshold, hexagonal spots deeper in, and the spots stay stable even past the Hopf line. Check it with the presets in the controls.</p>
       </div>
     </div>
   </div>
@@ -287,14 +257,14 @@ footer p { margin: 0; }
 
 <section class="band zone" aria-labelledby="nat-h">
   <div class="wrap">
-    <h2 class="sec-h" id="nat-h"><span class="zh">从理论到自然</span><span class="en">From theory to nature</span></h2>
+    <h2 class="sec-h" id="nat-h">From theory to nature</h2>
     <ol class="tl">
-      <li><span class="y">1952</span><div><h3><span class="zh">图灵的论文</span><span class="en">Turing's paper</span></h3><p><span class="zh">图灵发表《形态发生的化学基础》，提出两种扩散速度不同的反应物质可以自发形成图案。</span><span class="en">Alan Turing publishes “The Chemical Basis of Morphogenesis”, proposing that two reacting substances diffusing at different rates can form patterns on their own.</span></p></div></li>
-      <li><span class="y">1968</span><div><h3><span class="zh">布鲁塞尔子模型</span><span class="en">The Brusselator</span></h3><p><span class="zh">普里戈金与勒弗弗提出这里模拟的反应模型，因布鲁塞尔学派而得名。</span><span class="en">Prigogine and Lefever introduce the reaction model simulated here, named after the Brussels school.</span></p></div></li>
-      <li><span class="y">1972</span><div><h3><span class="zh">活化剂–抑制剂</span><span class="en">Activator and inhibitor</span></h3><p><span class="zh">吉雷尔与迈因哈特提出“局部激活、远程抑制”的通用框架，用来解释生物发育中的图案。</span><span class="en">Gierer and Meinhardt frame the general rule of local activation and long-range inhibition to explain patterns in development.</span></p></div></li>
-      <li><span class="y">1990</span><div><h3><span class="zh">第一次在试管里看到</span><span class="en">First seen in a gel</span></h3><p><span class="zh">波尔多的研究团队在 CIMA（亚氯酸盐–碘化物–丙二酸）反应中首次观察到真正的化学图灵斑图。</span><span class="en">A team in Bordeaux observes the first true chemical Turing pattern, in the CIMA (chlorite–iodide–malonic acid) reaction.</span></p></div></li>
-      <li><span class="y">1995</span><div><h3><span class="zh">会移动的鱼纹</span><span class="en">Fish stripes that move</span></h3><p><span class="zh">近藤滋与浅井发现，神仙鱼长大时体表条纹会分叉、重排，正如反应扩散模型预言的那样。</span><span class="en">Kondo and Asai find that angelfish stripes split and rearrange as the fish grows, just as reaction–diffusion predicts.</span></p></div></li>
-      <li><span class="y">2014</span><div><h3><span class="zh">手指的间距</span><span class="en">Spacing your fingers</span></h3><p><span class="zh">研究表明，小鼠肢芽中由 Bmp、Sox9 和 Wnt 构成的图灵网络决定了指（趾）的排列。</span><span class="en">A Turing network of Bmp, Sox9 and Wnt is shown to space the digits in developing mouse limbs.</span></p></div></li>
+      <li><span class="y">1952</span><div><h3>Turing's paper</h3><p>Alan Turing publishes “The Chemical Basis of Morphogenesis”, proposing that two reacting substances diffusing at different rates can form patterns on their own.</p></div></li>
+      <li><span class="y">1968</span><div><h3>The Brusselator</h3><p>Prigogine and Lefever introduce the reaction model simulated here, named after the Brussels school.</p></div></li>
+      <li><span class="y">1972</span><div><h3>Activator and inhibitor</h3><p>Gierer and Meinhardt frame the general rule of local activation and long-range inhibition to explain patterns in development.</p></div></li>
+      <li><span class="y">1990</span><div><h3>First seen in a gel</h3><p>A team in Bordeaux observes the first true chemical Turing pattern, in the CIMA (chlorite–iodide–malonic acid) reaction.</p></div></li>
+      <li><span class="y">1995</span><div><h3>Fish stripes that move</h3><p>Kondo and Asai find that angelfish stripes split and rearrange as the fish grows, just as reaction–diffusion predicts.</p></div></li>
+      <li><span class="y">2014</span><div><h3>Spacing your fingers</h3><p>A Turing network of Bmp, Sox9 and Wnt is shown to space the digits in developing mouse limbs.</p></div></li>
     </ol>
   </div>
 </section>
@@ -487,14 +457,11 @@ onmessage = e => {
 const { BOX, thresholds, eigAtK2, dispersionStats } = TuringCore;
 const DEFAULTS = { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 };
 const p = { ...DEFAULTS };
-const S = { L: 128, speed: 1.0, running: true, view: 'u', brush: 'add', sliceY: 64, snap: null, waiting: false, lastReq: 0, lang: 'both' };
+const S = { L: 128, speed: 1.0, running: true, view: 'u', brush: 'add', sliceY: 64, snap: null, waiting: false, lastReq: 0 };
 const $ = id => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const html = document.documentElement;
-const t = (z, e) => `<span class="zh" lang="zh-Hans">${z}</span><span class="en" lang="en">${e}</span>`;
-const tx = (z, e) => S.lang === 'zh' ? z : S.lang === 'en' ? e : `${z} ${e}`;
-const FONT = 'Figtree, "Noto Sans SC", "PingFang SC", sans-serif';
-try { const l = localStorage.getItem('turing-lang'); if (['zh', 'en', 'both'].includes(l)) S.lang = l; } catch (e) {}
+const FONT = 'Figtree, system-ui, sans-serif';
 
 const worker = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('worker').textContent], { type: 'text/javascript' })));
 worker.onmessage = e => { S.waiting = false; S.snap = e.data; if (SG.i >= 0 && !SG.fresh && e.data.t < 1) SG.fresh = true; drawLive(); };
@@ -582,7 +549,7 @@ function drawField() {
     const lam = (2 * Math.PI) / st.peakK;
     if (lam < BOX * 0.9) {
       const bw = clamp((lam / BOX) * w, 18, w * 0.45);
-      const barLab = `Λ* = ${lam.toFixed(2)}  ${tx('一个波长', '1 wavelength')}`;
+      const barLab = `Λ* = ${lam.toFixed(2)}  ${'1 wavelength'}`;
       g.font = `500 13px ${FONT}`;
       const blw = Math.max(bw, g.measureText(barLab).width);
       g.fillStyle = 'rgba(13,14,24,0.62)'; g.fillRect(8, w - 40, blw + 18, 32);
@@ -611,7 +578,7 @@ function drawSlice() {
     g.fillText(val.toFixed(1), L - 5, yy);
   }
   g.textAlign = 'center'; g.textBaseline = 'top';
-  g.fillText(tx(`位置 x（第 ${sn.sliceY} 行，盒宽 W = ${BOX}）`, `position x along row ${sn.sliceY} (box width W = ${BOX})`), (L + R) / 2, B + 8);
+  g.fillText(`position x along row ${sn.sliceY} (box width W = ${BOX})`, (L + R) / 2, B + 8);
   g.save(); g.setLineDash([3, 4]); g.lineWidth = 1; g.globalAlpha = 0.45;
   g.strokeStyle = C.acc; g.beginPath(); g.moveTo(L, Y(p.a)); g.lineTo(R, Y(p.a)); g.stroke();
   g.strokeStyle = C.inh; g.beginPath(); g.moveTo(L, Y(v0)); g.lineTo(R, Y(v0)); g.stroke();
@@ -624,7 +591,7 @@ function drawSlice() {
   for (let i = 0; i < sn.L; i++) { const xx = X(i), yy = Y(sn.sliceU[i]); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); }
   g.stroke(); g.restore();
   g.font = `600 12.5px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
-  const li = '- - ' + tx('抑制剂 v', 'inhibitor v'), la = '— ' + tx('活化剂 u', 'activator u');
+  const li = '- - ' + 'inhibitor v', la = '— ' + 'activator u';
   g.fillStyle = C.inh; g.fillText(li, R, T - 6);
   g.fillStyle = C.acc; g.fillText(la, R - g.measureText(li).width - 16, T - 6);
 }
@@ -684,10 +651,10 @@ function drawDispersion() {
   g.fillText('0', L - 5, Y(0)); g.fillText(yMax.toFixed(1), L - 5, T + 5); g.fillText(yMin.toFixed(1), L - 5, B - 4);
   g.textAlign = 'center'; g.textBaseline = 'top';
   for (let i = 0; i <= 3; i++) { const kv = kHi * i / 3; g.fillText(kv.toFixed(1), X(kv), B + 4); }
-  g.fillText(tx('波数 k', 'wavenumber k'), (L + R) / 2, B + 18);
+  g.fillText('wavenumber k', (L + R) / 2, B + 18);
   g.font = `600 12.5px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'bottom';
   if (st.peakRe > 0 && st.peakK > 0) { g.fillStyle = C.acc; g.fillText(`k* = ${st.peakK.toFixed(2)}   Λ* = ${(2 * Math.PI / st.peakK).toFixed(2)}`, R, T - 6); }
-  else { g.fillStyle = C.muted; g.fillText(st.e0.re > 0 ? tx('k = 0 处振荡', 'oscillatory at k = 0') : tx('所有模式都衰减', 'all modes damped'), R, T - 6); }
+  else { g.fillStyle = C.muted; g.fillText(st.e0.re > 0 ? 'oscillatory at k = 0' : 'all modes damped', R, T - 6); }
 }
 
 const PB = { rLo: 0.4, rHi: 24, bLo: 1.0, bHi: 14.0 };
@@ -725,17 +692,17 @@ function drawPhase() {
   g.stroke();
   g.font = `600 12.5px ${FONT}`;
   g.fillStyle = C.acc; g.textAlign = 'right'; g.textBaseline = 'middle';
-  if (bH > 4.2) g.fillText(tx('图灵斑图', 'Turing'), R - 8, Y(Math.min(bH - 0.8, (bT(12) + Math.min(bH, PB.bHi)) / 2)));
-  g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(tx('均匀', 'uniform'), L + 8, B - 6);
-  if (bH < PB.bHi - 1.2) { g.fillStyle = C.warn; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx('霍普夫振荡 / 波', 'Hopf / waves'), R - 8, T + 6); }
+  if (bH > 4.2) g.fillText('Turing', R - 8, Y(Math.min(bH - 0.8, (bT(12) + Math.min(bH, PB.bHi)) / 2)));
+  g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('uniform', L + 8, B - 6);
+  if (bH < PB.bHi - 1.2) { g.fillStyle = C.warn; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('Hopf / waves', R - 8, T + 6); }
   g.restore();
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
   g.font = `12px ${FONT}`; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'top';
   for (const rv of [1, 2, 5, 10, 20]) g.fillText(String(rv), X(rv), B + 4);
-  g.fillText(tx('扩散比 Dᵥ / Dᵤ', 'diffusion ratio Dᵥ / Dᵤ'), (L + R) / 2, B + 18);
+  g.fillText('diffusion ratio Dᵥ / Dᵤ', (L + R) / 2, B + 18);
   g.textAlign = 'right'; g.textBaseline = 'middle';
   for (const bv of [2, 6, 10, 14]) g.fillText(String(bv), L - 5, Y(bv));
-  g.save(); g.translate(11, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(tx('反馈 b', 'feedback b'), 0, 0); g.restore();
+  g.save(); g.translate(11, (T + B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('feedback b', 0, 0); g.restore();
   const cx = X(p.Dv / Math.max(p.Du, 1e-6)), cy = Y(p.b);
   g.fillStyle = C.ink; g.strokeStyle = C.bg; g.lineWidth = 2.4;
   g.beginPath(); g.arc(cx, cy, 7, 0, 2 * Math.PI); g.fill(); g.stroke();
@@ -744,64 +711,60 @@ function drawPhase() {
 /* ---------------- now panel ---------------- */
 const f2 = x => x.toFixed(2);
 function regime(st) {
-  if (st.bT >= st.bH || p.b <= st.bT) return ['均匀态', 'Uniform state'];
-  if (p.b >= st.bH) return ['图灵–霍普夫区', 'Turing–Hopf region'];
-  return ['静止图灵斑图', 'Stationary Turing pattern'];
+  if (st.bT >= st.bH || p.b <= st.bT) return 'Uniform state';
+  if (p.b >= st.bH) return 'Turing–Hopf region';
+  return 'Stationary Turing pattern';
 }
 function stateMsg(st) {
-  if (st.bT >= st.bH) return [`扩散差太小（D<sub>v</sub>/D<sub>u</sub> = ${f2(st.ratio)}）：图灵阈值 b<sub>T</sub> = ${f2(st.bT)} 高于霍普夫阈值 b<sub>H</sub> = ${f2(st.bH)}，这里不可能出现静止的图灵斑图。请增大 D<sub>v</sub>/D<sub>u</sub>。`,
-    `Diffusion is too similar (D<sub>v</sub>/D<sub>u</sub> = ${f2(st.ratio)}): the Turing threshold b<sub>T</sub> = ${f2(st.bT)} lies above the Hopf threshold b<sub>H</sub> = ${f2(st.bH)}, so no stationary pattern can exist. Increase D<sub>v</sub>/D<sub>u</sub>.`];
-  if (p.b <= st.bT) return [`低于图灵阈值（b ≤ ${f2(st.bT)}）：所有空间模式的 Re λ(k) ≤ 0，任何扰动都会衰减回均匀态。`,
-    `Below the Turing threshold (b ≤ ${f2(st.bT)}): every spatial mode has Re λ(k) ≤ 0, so any disturbance decays back to the uniform state.`];
-  if (p.b < st.bH) return [`处于图灵窗口（${f2(st.bT)} &lt; b &lt; ${f2(st.bH)}）：均匀模式 k = 0 稳定（Re λ(0) = ${f2(st.e0.re)}），而 k* = ${f2(st.peakK)} 附近的模式增长成静止图案。线性理论只给出波长；是斑点还是条纹由非线性决定——在 a = 3、D<sub>v</sub>/D<sub>u</sub> = 8 时，刚过阈值是条纹，更深处是斑点。`,
-    `Inside the Turing window (${f2(st.bT)} &lt; b &lt; ${f2(st.bH)}): the uniform mode k = 0 is stable (Re λ(0) = ${f2(st.e0.re)}), while modes near k* = ${f2(st.peakK)} grow into a stationary pattern. Linear theory fixes only the wavelength; spots or stripes are decided nonlinearly. At a = 3, D<sub>v</sub>/D<sub>u</sub> = 8, stripes appear just above threshold and spots deeper in.`];
-  return [`超过霍普夫阈值（b &gt; ${f2(st.bH)}）：均匀态本身会振荡失稳（Re λ(0) = +${f2(st.e0.re)}）。但线性理论只说明谁先增长，不说明谁最终胜出：在 a = 3、D<sub>v</sub>/D<sub>u</sub> = 8 时，模拟中图灵斑点仍会胜出并保持静止。`,
-    `Above the Hopf threshold (b &gt; ${f2(st.bH)}): the uniform state itself is oscillatory-unstable (Re λ(0) = +${f2(st.e0.re)}). But linear theory says what grows first, not what wins: at a = 3, D<sub>v</sub>/D<sub>u</sub> = 8 the Turing spots still win in the simulation and stay stationary.`];
+  if (st.bT >= st.bH) return `Diffusion is too similar (D<sub>v</sub>/D<sub>u</sub> = ${f2(st.ratio)}): the Turing threshold b<sub>T</sub> = ${f2(st.bT)} lies above the Hopf threshold b<sub>H</sub> = ${f2(st.bH)}, so no stationary pattern can exist. Increase D<sub>v</sub>/D<sub>u</sub>.`;
+  if (p.b <= st.bT) return `Below the Turing threshold (b ≤ ${f2(st.bT)}): every spatial mode has Re λ(k) ≤ 0, so any disturbance decays back to the uniform state.`;
+  if (p.b < st.bH) return `Inside the Turing window (${f2(st.bT)} &lt; b &lt; ${f2(st.bH)}): the uniform mode k = 0 is stable (Re λ(0) = ${f2(st.e0.re)}), while modes near k* = ${f2(st.peakK)} grow into a stationary pattern. Linear theory fixes only the wavelength; spots or stripes are decided nonlinearly. At a = 3, D<sub>v</sub>/D<sub>u</sub> = 8, stripes appear just above threshold and spots deeper in.`;
+  return `Above the Hopf threshold (b &gt; ${f2(st.bH)}): the uniform state itself is oscillatory-unstable (Re λ(0) = +${f2(st.e0.re)}). But linear theory says what grows first, not what wins: at a = 3, D<sub>v</sub>/D<sub>u</sub> = 8 the Turing spots still win in the simulation and stay stationary.`;
 }
 function drawNow() {
   const st = dispersionStats(p), sn = S.snap, v0 = p.b / Math.max(p.a, 1e-4);
-  $('regime').innerHTML = t(...regime(st));
+  $('regime').textContent = regime(st);
   const has = st.peakRe > 0 && st.peakK > 0;
   $('lam').textContent = has ? `Λ* = ${(2 * Math.PI / st.peakK).toFixed(1)}` : 'Λ* —';
-  $('lamLab').innerHTML = has ? t(`固有波长，盒宽 ${BOX}`, `intrinsic wavelength, box width ${BOX}`) : t('没有选出波长', 'no wavelength selected');
-  $('state').innerHTML = t(...stateMsg(st));
+  $('lamLab').innerHTML = has ? `intrinsic wavelength, box width ${BOX}` : 'no wavelength selected';
+  $('state').innerHTML = stateMsg(st);
   const rows = [
-    [['稳态', 'steady state'], '(u*, v*)', `(${f2(p.a)}, ${f2(v0)})`],
-    [['扩散比', 'diffusion ratio'], 'Dᵥ/Dᵤ', `${f2(st.ratio)}×`],
-    [['图灵阈值', 'Turing threshold'], 'b_T', f2(st.bT)],
-    [['霍普夫阈值', 'Hopf threshold'], 'b_H = 1 + a²', f2(st.bH)],
-    [['最大增长率', 'peak growth'], 'max Re λ', st.peakRe.toFixed(3)],
-    [['活化剂范围', 'activator range'], 'u', sn ? `${f2(sn.uMin)} – ${f2(sn.uMax)}` : '—'],
-    [['时间', 'time'], 't', sn ? `${sn.t.toFixed(1)}${S.running ? '' : ' ‖'}` : '—'],
+    ['steady state', '(u*, v*)', `(${f2(p.a)}, ${f2(v0)})`],
+    ['diffusion ratio', 'Dᵥ/Dᵤ', `${f2(st.ratio)}×`],
+    ['Turing threshold', 'b_T', f2(st.bT)],
+    ['Hopf threshold', 'b_H = 1 + a²', f2(st.bH)],
+    ['peak growth', 'max Re λ', st.peakRe.toFixed(3)],
+    ['activator range', 'u', sn ? `${f2(sn.uMin)} – ${f2(sn.uMax)}` : '—'],
+    ['time', 't', sn ? `${sn.t.toFixed(1)}${S.running ? '' : ' ‖'}` : '—'],
   ];
-  $('read').innerHTML = rows.map(([[z, e], sym, v]) => `<dt>${t(`${z} ${sym}`, `${e} ${sym}`)}</dt><dd>${v}</dd>`).join('');
+  $('read').innerHTML = rows.map(([e, sym, v]) => `<dt>${e} ${sym}</dt><dd>${v}</dd>`).join('');
 }
 function updateLegend() {
   const v0 = p.b / Math.max(p.a, 1e-4);
-  const hint = t('在图上点击或拖动来扰动；虚线是切片位置', 'Click or drag to disturb the field; the dashed line is the slice');
+  const hint = 'Click or drag to disturb the field; the dashed line is the slice';
   $('viewLegend').innerHTML =
-    S.view === 'u' ? `<span><i class="cbar" style="background:${cssGrad(PAL_U)}"></i>${t(`活化剂 u：低 → 高（稳态 u* = ${f2(p.a)}）`, `activator u, low → high (u* = ${f2(p.a)})`)}</span><span>${hint}</span>`
-    : S.view === 'v' ? `<span><i class="cbar" style="background:${cssGrad(PAL_V)}"></i>${t(`抑制剂 v：低 → 高（稳态 v* = ${f2(v0)}）`, `inhibitor v, low → high (v* = ${f2(v0)})`)}</span><span>${hint}</span>`
-    : `<span><i class="cbar" style="background:${cssGrad(PAL_DIFF)}"></i>${t('抑制剂多（蓝）→ 活化剂多（红）', 'inhibitor-rich (blue) → activator-rich (red)')}</span><span>${hint}</span>`;
+    S.view === 'u' ? `<span><i class="cbar" style="background:${cssGrad(PAL_U)}"></i>${`activator u, low → high (u* = ${f2(p.a)})`}</span><span>${hint}</span>`
+    : S.view === 'v' ? `<span><i class="cbar" style="background:${cssGrad(PAL_V)}"></i>${`inhibitor v, low → high (v* = ${f2(v0)})`}</span><span>${hint}</span>`
+    : `<span><i class="cbar" style="background:${cssGrad(PAL_DIFF)}"></i>${'inhibitor-rich (blue) → activator-rich (red)'}</span><span>${hint}</span>`;
 }
 function drawLive() { drawField(); drawSlice(); drawDispersion(); drawPhase(); drawNow(); }
 const paramsChanged = () => { send('params'); updateLegend(); drawDispersion(); drawPhase(); drawNow(); };
 
 /* ---------------- controls ---------------- */
 const SLIDERS = [
-  { g: 'gReact', k: 'a', zh: '前体供应 a', en: 'Precursor supply a', min: 0.8, max: 4.5, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gReact', k: 'b', zh: '反馈速率 b', en: 'Feedback rate b', min: 1.0, max: 14.0, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gReact', k: 'noise', zh: '热噪声 η', en: 'Thermal noise η', min: 0, max: 0.08, step: 0.002, fmt: v => v.toFixed(3) },
-  { g: 'gDiff', k: 'Du', zh: '活化剂扩散 D<sub>u</sub>', en: 'Activator diffusion D<sub>u</sub>', min: 0.2, max: 6.0, step: 0.05, fmt: v => v.toFixed(2) },
-  { g: 'gDiff', k: 'Dv', zh: '抑制剂扩散 D<sub>v</sub>', en: 'Inhibitor diffusion D<sub>v</sub>', min: 0.2, max: 24.0, step: 0.1, fmt: v => v.toFixed(1) },
-  { g: 'gSim', k: 'speed', zh: '模拟速度', en: 'Simulation speed', min: 0.25, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) + '×', isSim: true },
+  { g: 'gReact', k: 'a', label: 'Precursor supply a', min: 0.8, max: 4.5, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'b', label: 'Feedback rate b', min: 1.0, max: 14.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gReact', k: 'noise', label: 'Thermal noise η', min: 0, max: 0.08, step: 0.002, fmt: v => v.toFixed(3) },
+  { g: 'gDiff', k: 'Du', label: 'Activator diffusion D<sub>u</sub>', min: 0.2, max: 6.0, step: 0.05, fmt: v => v.toFixed(2) },
+  { g: 'gDiff', k: 'Dv', label: 'Inhibitor diffusion D<sub>v</sub>', min: 0.2, max: 24.0, step: 0.1, fmt: v => v.toFixed(1) },
+  { g: 'gSim', k: 'speed', label: 'Simulation speed', min: 0.25, max: 3.0, step: 0.05, fmt: v => v.toFixed(2) + '×', isSim: true },
 ];
 const inputs = {};
 for (const s of SLIDERS) {
   const lab = document.createElement('label'); lab.className = 'ctl';
-  lab.innerHTML = `<span class="row"><span class="in">${t(s.zh, s.en)}</span><output></output></span><input type="range" id="r-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">`;
+  lab.innerHTML = `<span class="row"><span>${s.label}</span><output></output></span><input type="range" id="r-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">`;
   const inp = lab.querySelector('input');
-  inp.setAttribute('aria-label', s.en.replace(/<\/?sub>/g, ''));
+  inp.setAttribute('aria-label', s.label.replace(/<\/?sub>/g, ''));
   inp.addEventListener('input', () => {
     if (s.isSim) S.speed = +inp.value; else p[s.k] = +inp.value;
     inputs[s.k].out.textContent = s.fmt(s.isSim ? S.speed : p[s.k]);
@@ -814,22 +777,22 @@ for (const s of SLIDERS) {
 function syncInputs() {
   for (const k in inputs) { const { s, inp, out } = inputs[k], val = s.isSim ? S.speed : p[k]; inp.value = val; out.textContent = s.fmt(val); }
   $('selL').value = S.L;
-  $('gridNote').innerHTML = t(`盒宽 W = ${BOX}，网格间距 Δx = ${(BOX / S.L).toFixed(3)}（${S.L} × ${S.L} 格）。`, `Box width W = ${BOX}, grid spacing Δx = ${(BOX / S.L).toFixed(3)} (${S.L} × ${S.L} cells).`);
+  $('gridNote').innerHTML = `Box width W = ${BOX}, grid spacing Δx = ${(BOX / S.L).toFixed(3)} (${S.L} × ${S.L} cells).`;
 }
 const PRESETS = [
-  ['条纹与迷宫', 'Stripes and labyrinths', { a: 3.0, b: 4.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['斑点与条纹混合', 'Spots mixed with stripes', { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['六角斑点', 'Hexagonal spots', { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['越过霍普夫线', 'Past the Hopf line', { a: 3.0, b: 10.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
-  ['均匀态（低于阈值）', 'Uniform, below threshold', { a: 3.0, b: 3.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Stripes and labyrinths', { a: 3.0, b: 4.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Spots mixed with stripes', { a: 3.0, b: 5.3, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Hexagonal spots', { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Past the Hopf line', { a: 3.0, b: 10.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
+  ['Uniform, below threshold', { a: 3.0, b: 3.6, Du: 1.0, Dv: 8.0, noise: 0.015 }],
 ];
-$('presets').innerHTML = PRESETS.map(([z, e], i) => `<button type="button" class="btn in" data-pre="${i}">${t(z, e)}</button>`).join('');
+$('presets').innerHTML = PRESETS.map(([e], i) => `<button type="button" class="btn" data-pre="${i}">${e}</button>`).join('');
 $('presets').addEventListener('click', e => {
   const b = e.target.closest('[data-pre]'); if (!b) return;
-  stopStory(); Object.assign(p, PRESETS[+b.dataset.pre][2]); syncInputs(); updateLegend(); send('reset', { noiseAmp: 0.08 }); request(true);
+  stopStory(); Object.assign(p, PRESETS[+b.dataset.pre][1]); syncInputs(); updateLegend(); send('reset', { noiseAmp: 0.08 }); request(true);
 });
 $('equalD').addEventListener('click', () => { stopStory(); p.Dv = p.Du; syncInputs(); paramsChanged(); });
-const setPlayLabel = () => { $('play').innerHTML = S.running ? t('暂停', 'Pause') : t('继续', 'Play'); };
+const setPlayLabel = () => { $('play').innerHTML = S.running ? 'Pause' : 'Play'; };
 $('play').addEventListener('click', () => { S.running = !S.running; setPlayLabel(); send('run', { running: S.running }); drawNow(); });
 $('reseed').addEventListener('click', () => { stopStory(); send('reset', { noiseAmp: 0.25 }); request(true); });
 $('uniform').addEventListener('click', () => { stopStory(); send('reset', { noiseAmp: 0 }); request(true); });
@@ -870,38 +833,31 @@ $('phase').addEventListener('pointermove', e => { if (phaseDrag) handlePhasePoin
 /* ---------------- guided story ---------------- */
 const base = { a: 3.0, b: 7.2, Du: 1.0, Dv: 8.0, noise: 0.015 };
 const STORY = [
-  { zh: '扩散抹平一切', en: 'Diffusion smooths', p: { Dv: 1.0, noise: 0 }, reset: 0.6, T: 6,
-    cz: '一滴墨水在水中散开，直到处处一样。这里两种物质扩散得一样快（D<sub>v</sub> = D<sub>u</sub>），起始的随机起伏很快被抹平——右侧色散曲线整条都在零以下。',
+  { label: 'Diffusion smooths', p: { Dv: 1.0, noise: 0 }, reset: 0.6, T: 6,
     ce: 'A drop of ink spreads until the water is even. Here both chemicals diffuse equally fast (D<sub>v</sub> = D<sub>u</sub>), so the random ripples we start with fade away; the whole dispersion curve sits below zero.' },
-  { zh: '自我放大', en: 'Self-amplifying', p: { Dv: 1.0, noise: 0 }, reset: 0, seed: 1, T: 6,
-    cz: '在中央放一个活化剂凸起。活化剂会促进自身生成（u²v 项），但它产生的抑制剂扩散得一样慢、留在原地，就地把凸起压了下去。凸起消失了。',
+  { label: 'Self-amplifying', p: { Dv: 1.0, noise: 0 }, reset: 0, seed: 1, T: 6,
     ce: 'We drop a bump of activator in the centre. The activator boosts its own production (the u²v term), but the inhibitor it makes diffuses just as slowly, stays put, and smothers the bump on the spot. The bump dies.' },
-  { zh: '抑制剂跑得更快', en: 'A faster inhibitor', p: { b: 5.3, Dv: 8.0, noise: 0 }, reset: 0, seed: 1, T: 22,
-    cz: '同样的凸起，但让抑制剂扩散快 8 倍。它逃离出生地，到远处压制活化剂，峰顶反而保住了；被压制的一圈之外又长出新的峰。因为起点完全对称，图案长成一圈圈向外扩展的同心环。局部激活、远程抑制。',
+  { label: 'A faster inhibitor', p: { b: 5.3, Dv: 8.0, noise: 0 }, reset: 0, seed: 1, T: 22,
     ce: 'The same bump, but the inhibitor now diffuses 8× faster. It escapes from where it is made and suppresses the activator farther out, so the peak survives, and a new crest rises beyond the suppressed ring. Because the start is perfectly symmetric, the pattern grows as rings spreading outward: local activation, long-range inhibition.' },
-  { zh: '选出一个波长', en: 'A wavelength is chosen', p: {}, reset: 0.08, T: 15,
-    cz: '从随机噪声出发，只有色散曲线阴影波段里的起伏会增长。增长最快的波长 Λ* 决定了斑点的间距（左下角比例尺）——它由化学反应决定，与盒子大小无关。',
+  { label: 'A wavelength is chosen', p: {}, reset: 0.08, T: 15,
     ce: 'Starting from random noise, only ripples inside the shaded band of the dispersion curve grow. The fastest-growing wavelength Λ* sets the spacing of the spots (scale bar, lower left); chemistry fixes it, not the size of the box.' },
-  { zh: '靠近阈值：条纹', en: 'Near threshold: stripes', p: { b: 4.6 }, reset: 0.08, T: 45,
-    cz: '把反馈 b 降到刚越过图灵阈值（b<sub>T</sub> ≈ 4.25）。增长变慢，波长几乎不变，但图案长成了条纹和迷宫而不是斑点。线性理论只决定波长，形状由非线性决定。',
+  { label: 'Near threshold: stripes', p: { b: 4.6 }, reset: 0.08, T: 45,
     ce: 'Lower the feedback b to just above the Turing threshold (b<sub>T</sub> ≈ 4.25). Growth is slower and the wavelength barely changes, but the pattern becomes stripes and labyrinths instead of spots. Linear theory fixes the wavelength; nonlinearity chooses the shape.' },
-  { zh: '放大尺度', en: 'Scaling up', p: { Du: 2.0, Dv: 16.0 }, reset: 0.08, T: 15,
-    cz: '把两种扩散系数同时加倍，比值不变。阈值完全不变，但波长 Λ* 变为原来的 √2 倍，斑点更大、更稀。',
+  { label: 'Scaling up', p: { Du: 2.0, Dv: 16.0 }, reset: 0.08, T: 15,
     ce: 'Double both diffusion constants, keeping their ratio. The thresholds stay exactly the same, but the wavelength Λ* grows by √2, so the spots get bigger and sparser.' },
-  { zh: '越过霍普夫线', en: 'Past the Hopf line', p: { b: 10.6 }, reset: 0.08, T: 15,
-    cz: '当 b 超过 1 + a² = 10，线性理论说均匀态本身会随时间振荡。可是在这里斑点仍然胜出、保持静止：线性稳定性只告诉我们谁先增长，不告诉我们谁最终获胜。',
+  { label: 'Past the Hopf line', p: { b: 10.6 }, reset: 0.08, T: 15,
     ce: 'Once b passes 1 + a² = 10, linear theory says the uniform state itself oscillates. Yet here the spots still win and stay put: linear stability tells you what grows first, not what wins in the end.' },
 ];
 const MIN_HOLD = 7000, MAX_HOLD = 40000;
 const SG = { i: -1, start: 0, play: false, done: false, fresh: false };
-$('steps').innerHTML = STORY.map((s, i) => `<li><button type="button" data-s="${i}" id="s${i}">${t(s.zh, s.en)}<i></i></button></li>`).join('');
+$('steps').innerHTML = STORY.map((s, i) => `<li><button type="button" data-s="${i}" id="s${i}">${s.label}<i></i></button></li>`).join('');
 const sbars = STORY.map((s, i) => $('s' + i).querySelector('i'));
 function cap() {
-  if (SG.i < 0) { $('cap').innerHTML = t('按“播放”，看一个均匀的状态如何一步步长出图案。每一步都会改变上面的模拟。', 'Press play to watch a uniform state grow a pattern, step by step. Each step drives the simulation above.'); }
-  else { const s = STORY[SG.i]; $('cap').innerHTML = `<b>${t(s.zh, s.en)}</b>${t(s.cz, s.ce)}`; }
+  if (SG.i < 0) { $('cap').innerHTML = 'Press play to watch a uniform state grow a pattern, step by step. Each step drives the simulation above.'; }
+  else { const s = STORY[SG.i]; $('cap').innerHTML = `<b>${s.label}</b>${s.ce}`; }
   STORY.forEach((s, i) => { if (i === SG.i) $('s' + i).setAttribute('aria-current', 'step'); else $('s' + i).removeAttribute('aria-current'); });
 }
-const setSPlay = () => { $('splay').innerHTML = SG.play ? t('暂停', 'Pause') : SG.done ? t('重播', 'Replay') : t('播放', 'Play'); };
+const setSPlay = () => { $('splay').innerHTML = SG.play ? 'Pause' : SG.done ? 'Replay' : 'Play'; };
 function go(i) {
   SG.i = clamp(i, 0, STORY.length - 1); SG.start = performance.now(); SG.done = false; SG.fresh = false;
   const s = STORY[SG.i];
@@ -931,15 +887,6 @@ function tick(now) {
   }
 }
 
-/* ---------------- language ---------------- */
-function setLang(l) {
-  S.lang = l; html.dataset.lang = l; html.lang = l === 'en' ? 'en' : 'zh-Hans';
-  ['zh', 'en', 'both'].forEach(k => $('l-' + k).setAttribute('aria-pressed', k === l));
-  try { localStorage.setItem('turing-lang', l); } catch (e) {}
-  drawLive();
-}
-document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLang(b.dataset.l); });
-
 function loop(now) {
   if (document.visibilityState === 'visible') request(false);
   tick(now);
@@ -947,7 +894,7 @@ function loop(now) {
 }
 window.addEventListener('resize', drawLive);
 if (document.fonts) document.fonts.ready.then(drawLive);
-syncInputs(); updateLegend(); setPlayLabel(); cap(); setSPlay(); setLang(S.lang);
+syncInputs(); updateLegend(); setPlayLabel(); cap(); setSPlay(); drawLive();
 send('setup', { noiseAmp: 0.08 });
 const hm = /^#step-([1-7])$/.exec(location.hash);
 if (hm) go(+hm[1] - 1);
