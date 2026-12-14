@@ -168,6 +168,17 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 .contact p { margin: 0 0 6px; font-size: 15.5px; }
 .contact .k { color: var(--muted); font-size: 14px; display: block; }
 .fine { color: var(--muted); font-size: 13.5px; margin-top: 40px; }
+.social { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 36px; }
+.social .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: 500 15px/1 Inter, -apple-system, sans-serif; cursor: pointer; transition: border-color .2s, color .2s; }
+.social .pill:hover { border-color: var(--accent); text-decoration: none; }
+.social .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.social svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.social .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.social .n:empty { display: none; }
+.social #like[aria-pressed=true] { color: #d6335c; border-color: #d6335c; cursor: default; }
+.social #like[aria-pressed=true] svg { fill: currentColor; }
+.social .v { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .social .pill { transition: none; } }
 
 @media (max-width: 900px) {
   .hero .wrap, .sec-head, .meta-grid, .pubs li, .tl > li, .contact { grid-template-columns: minmax(0, 1fr); }
@@ -543,6 +554,11 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
         <p><span class="k">Address</span>Department of Materials Science and Engineering<br>Stanford University, Stanford, CA 94305</p>
       </div>
     </div>
+    <div class="social" id="social">
+      <button type="button" class="pill" id="like" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.4-4.5-9.4-9C1.2 8.2 3.2 4.5 6.7 4.5c2.1 0 3.6 1.2 4.4 2.6h1.8c.8-1.4 2.3-2.6 4.4-2.6 3.5 0 5.5 3.7 4.1 7-2 4.5-9.4 9-9.4 9z"/></svg><span class="lt">Like this site</span><span class="n" id="like-n"></span></button>
+      <a class="pill" href="https://github.com/YuejunShen/YuejunShen.github.io"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Star on GitHub</span><span class="n" id="star-n"></span></a>
+      <span class="v" id="visitors"></span>
+    </div>
     <p class="fine">© 2026 Yuejun Shen. Figures are reproduced from the author's own articles in Nature Physics (Springer Nature) and Physical Review Letters (American Physical Society).</p>
   </div>
 </footer>
@@ -654,5 +670,6 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   openFor(location.hash.slice(1));
 })();
 </script>
+<script src="assets/social.js" defer></script>
 </body>
 </html>
