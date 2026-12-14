@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-lang="both">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>细胞内部结构 Inside the cell</title>
+<meta name="claude:search" content="An interactive, animated cross-section of an animal cell in Chinese and English. Tap the nucleus, mitochondria, endoplasmic reticulum, Golgi apparatus, lysosomes and other organelles to read what each does, or play a protein's journey from gene to secretion. A bilingual biology textbook diagram with moving vesicles, a breathing membrane and a language switch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170d1a);--bg2:light-dark(#fdf0f4,#221425);--ink:light-dark(#21121d,#f6e9f0);--mut:light-dark(#6e5868,#c3adbc);--line:light-dark(#efdce5,#3a2640);
+--hd:light-dark(#a3154f,#46102a);--pink:light-dark(#c2185b,#ff7aa8);
+--cy:light-dark(#fde4ec,#3a1c33);--mem:#e0457b;--meml:light-dark(#f8c2d4,#7c2a4d);
+--npl:light-dark(#efe4fb,#2c1d45);--nenv:#7b4fc2;--chr:light-dark(#b59be2,#7d64b3);--nol:light-dark(#5a2d99,#c7a9f3);
+--er:#3d7fd9;--erl:light-dark(#c3dbf8,#1f3f6a);--ser:#5fa6e6;--serl:light-dark(#d9ebfc,#254a6e);
+--rib:light-dark(#2a1838,#f2d9ff);--gol:#0f9d92;--goll:light-dark(#c2ece7,#12463f);--ves:light-dark(#dcf5f2,#1d5650);
+--mito:#f28c38;--mitod:#b4521a;--mitoi:light-dark(#ffdcb8,#6d3514);
+--lys:#8f55e0;--lysl:light-dark(#e6d6fc,#3f2367);--per:#d9a91e;--perl:light-dark(#fbefbf,#56450f);
+--cen:#d6392e;--cyt:light-dark(#c9a1b6,#77506a);--acc:#ffc21a;--rna:#1f7aec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* language */
+[data-lang=zh] .en{display:none}
+[data-lang=en] .zh{display:none}
+[data-lang=both] .en{display:block;color:var(--mut);font-size:.88em;font-weight:500}
+[data-lang=both] .in .en{display:inline;margin-left:.35em;font-size:.85em}
+
+header{background:var(--hd);color:#fff}
+header .top{display:flex;justify-content:space-between;gap:16px;margin-bottom:18px;font-size:15px}
+header .top a{color:#fff;font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+header .top a:hover{text-decoration:underline}
+[data-lang=both] header .top .en{color:#ffd3e2}
+header .wrap:not(.top){display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0}
+[data-lang=both] h1 .en{color:#ffd3e2;font-size:.5em;font-weight:600;margin-top:6px}
+header p{margin:10px 0 0;max-width:62ch;color:#ffe6ef}
+[data-lang=both] header p .en{color:#f6bcd0}
+.seg{display:flex;border:2px solid #fff;border-radius:999px;padding:3px;gap:3px;flex:none}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#fff;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--hd)}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;position:relative}
+#cell{width:100%;height:auto;display:block;touch-action:manipulation}
+#cell .org,#cell .lab{cursor:pointer;transition:opacity .25s}
+#cell.dim .org:not(.on),#cell.dim .lab:not(.on){opacity:.25}
+#cell text{font-family:Figtree,"Noto Sans SC","PingFang SC",sans-serif}
+.lab{pointer-events:bounding-box}
+.lab line{stroke:var(--ink);stroke-width:1.6;opacity:.5}
+.lab circle{fill:var(--ink)}
+.lz{font-size:27px;font-weight:700;fill:var(--ink)}
+.le{font-size:19px;font-weight:500;fill:var(--mut)}
+.le1{font-size:25px;font-weight:600;fill:var(--ink)}
+.lab.on .lz,.lab.on .le1{fill:var(--pink)}
+#tag{position:absolute;left:0;top:0;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s}
+#tag.show{opacity:.92}
+#tag .en{color:inherit;opacity:.75}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.tg{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.tg[aria-pressed=true]{background:var(--bg2);border-color:var(--pink);color:var(--pink)}
+
+.jr{background:var(--bg2);border-radius:16px;padding:18px clamp(14px,2.4vw,24px)}
+.jh{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.jh h2{margin:0;font-size:22px;line-height:1.2}
+.btns{display:flex;gap:6px}
+.btns button{min-width:44px;min-height:44px;border-radius:999px;border:0;background:var(--bg);font-weight:700;font-size:16px;padding:0 14px}
+#play{background:var(--pink);color:#fff;padding:0 20px}
+[data-lang=both] #play .en{color:#ffe1ec}
+#steps{list-style:none;padding:0;margin:14px 0 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media(max-width:560px){#steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#steps button{width:100%;min-height:52px;border:0;border-radius:10px;background:var(--bg);text-align:left;padding:6px 10px;position:relative;overflow:hidden;font-size:15px;font-weight:600;line-height:1.25}
+#steps button i{position:absolute;left:0;bottom:0;height:4px;background:var(--pink);width:0}
+#steps button[aria-current=step]{outline:2px solid var(--pink)}
+#steps .en{font-size:.8em}
+#cap{min-height:5.2em;margin:4px 0 0}
+#cap b{display:block}
+.note{margin:8px 0 0;font-size:14px;color:var(--mut)}
+
+aside h2{font-size:clamp(28px,3vw,38px);line-height:1.08;margin:6px 0 10px;font-weight:900}
+[data-lang=both] aside h2 .en{font-size:.55em;font-weight:600;margin-top:4px}
+.mb{display:inline-block;margin:0;padding:3px 12px;border-radius:999px;background:var(--bg2);color:var(--pink);font-weight:600;font-size:14px}
+.fig{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:4px 0 12px;padding:12px 0;border-block:1px solid var(--line)}
+.fig b{font-size:clamp(30px,3.4vw,42px);font-weight:800;line-height:1;color:var(--pink);white-space:nowrap}
+.fig span{font-size:15px;color:var(--mut)}
+.fig span .en{font-size:inherit}
+.fn{font-size:17px;font-weight:500;margin:0 0 10px}
+aside ul{margin:0 0 14px;padding-left:1.1em}
+aside li{margin:0 0 8px}
+.back{border:0;background:none;color:var(--pink);font-weight:700;min-height:44px;padding:0}
+.grp{margin:12px 0 0}
+.grp h3{font-size:15px;margin:0 0 6px;color:var(--mut);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:15px;font-weight:600;text-align:left}
+.chip i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgb(0 0 0 / .15)}
+.chip[aria-pressed=true]{border-color:var(--pink);background:var(--bg2)}
+.all{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.all h3{margin:0 0 8px;font-size:16px}
+footer{background:var(--bg2);color:var(--mut);font-size:14px}
+footer p{margin:0}
+@media(prefers-reduced-motion:reduce){#cell .org,#cell .lab,#tag{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <nav class="wrap top"><a href="../">Yuejun Shen</a><a href="../#explainers" class="in">← <span class="zh">全部讲解</span><span class="en">All explainers</span></a></nav>
+ <div class="wrap">
+  <div>
+   <h1><span class="zh">细胞的内部结构</span><span class="en">Inside an animal cell</span></h1>
+   <p><span class="zh">点击任何一个结构，了解它的功能；或者播放下方动画，跟随一个蛋白质从基因走到细胞外。</span><span class="en">Tap any part to see what it does, or play the journey below to follow a protein from gene to the outside of the cell.</span></p>
+  </div>
+  <div class="seg" role="group" aria-label="Language 语言">
+   <button id="l-zh" data-l="zh" aria-pressed="false">中文</button>
+   <button id="l-en" data-l="en" aria-pressed="false">English</button>
+   <button id="l-both" data-l="both" aria-pressed="true">中英</button>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap stage">
+  <div>
+   <figure>
+    <svg id="cell" viewBox="0 0 1400 870" role="img" aria-label="动物细胞结构图 Animal cell diagram"></svg>
+    <div id="tag"></div>
+   </figure>
+   <div class="tools">
+    <button class="tg in" id="t-lab" aria-pressed="true"><span class="zh">标签</span><span class="en">Labels</span></button>
+    <button class="tg in" id="t-mov" aria-pressed="true"><span class="zh">动态</span><span class="en">Motion</span></button>
+   </div>
+   <section class="jr" aria-labelledby="jt">
+    <div class="jh">
+     <h2 id="jt"><span class="zh">一个蛋白质的旅程</span><span class="en">A protein's journey</span></h2>
+     <div class="btns">
+      <button id="prev" aria-label="上一步 Previous step">‹</button>
+      <button id="play" class="in"></button>
+      <button id="next" aria-label="下一步 Next step">›</button>
+     </div>
+    </div>
+    <ol id="steps"></ol>
+    <p id="cap" aria-live="polite"></p>
+    <p class="note"><span class="zh">整个过程消耗的能量（ATP）主要由线粒体提供。</span><span class="en">Mitochondria supply most of the ATP that powers the trip.</span></p>
+   </section>
+  </div>
+  <aside>
+   <div id="info"></div>
+   <div class="all">
+    <h3><span class="zh">全部结构</span><span class="en">All parts</span></h3>
+    <div class="chips" id="chips"></div>
+   </div>
+  </aside>
+ </div>
+</main>
+
+<footer class="band">
+ <div class="wrap"><p><span class="zh">示意图，各结构未按比例绘制；数值为典型范围。植物细胞另有细胞壁、叶绿体和大液泡。</span><span class="en">Schematic, not to scale; figures are typical ranges. Plant cells also have a cell wall, chloroplasts and a large vacuole.</span></p></div>
+</footer>
+
+<script>
+{
+const D={
+membrane:{zh:'细胞膜',en:'Cell membrane',c:'--mem',mb:null,v:'5–10 nm',vz:'厚度',ve:'thick',
+ fz:'由磷脂双分子层构成的边界，控制物质进出细胞。',fe:'A phospholipid bilayer that forms the boundary and controls what enters and leaves.',
+ x:[['膜上镶嵌着通道、载体和受体等蛋白质，称为“流动镶嵌模型”。','Proteins such as channels, carriers and receptors float in it: the fluid mosaic model.'],
+    ['具有选择透过性：水和氧气容易通过，离子需要蛋白质帮助。','It is selectively permeable: water and oxygen cross easily, ions need protein help.'],
+    ['胆固醇调节膜的流动性；外侧的糖链参与细胞识别。','Cholesterol tunes its fluidity; sugar chains on the outside help cells recognise each other.']]},
+cytoplasm:{zh:'细胞质',en:'Cytoplasm',c:'--cy',mb:null,v:'≈70%',vz:'细胞的含水量',ve:'of a cell is water',
+ fz:'细胞膜以内、细胞核以外的全部内容，包括细胞质基质和各种细胞器。',fe:'Everything inside the membrane but outside the nucleus: the fluid cytosol plus the organelles.',
+ x:[['细胞质基质是许多代谢反应的场所，例如糖酵解。','The cytosol hosts many reactions, such as glycolysis.'],
+    ['其中溶有离子、糖类、氨基酸、核苷酸和大量的酶。','It is crowded with ions, sugars, amino acids, nucleotides and enzymes.']]},
+nucleus:{zh:'细胞核',en:'Nucleus',c:'--nenv',mb:2,v:'5–10 µm',vz:'直径',ve:'across',
+ fz:'储存遗传物质 DNA，是细胞代谢和遗传的控制中心。',fe:'Holds the DNA and directs the cell’s activity and heredity.',
+ x:[['核膜是双层膜，外膜与内质网相连。','The nuclear envelope is a double membrane; its outer layer joins the ER.'],
+    ['数千个核孔让 mRNA 和蛋白质有选择地进出。','A few thousand nuclear pores let mRNA and proteins pass selectively.'],
+    ['染色质由 DNA 和蛋白质组成；人体一个细胞的 DNA 拉直约 2 米。','Chromatin is DNA wound on proteins; one human cell’s DNA stretches about 2 m.']]},
+nucleolus:{zh:'核仁',en:'Nucleolus',c:'--nol',mb:0,
+ fz:'合成核糖体 RNA（rRNA），并组装核糖体亚基。',fe:'Makes ribosomal RNA and assembles ribosome subunits.',
+ x:[['没有膜包裹，是细胞核内最致密的区域。','It has no membrane; it is the densest region of the nucleus.'],
+    ['蛋白质合成旺盛的细胞，核仁较大。','Cells that make a lot of protein have larger nucleoli.'],
+    ['有丝分裂前期核仁消失，末期重新出现。','It vanishes early in mitosis and reappears at the end.']]},
+roughER:{zh:'粗面内质网',en:'Rough ER',c:'--er',mb:1,v:'>50%',vz:'许多细胞中内质网膜占全部膜的比例',ve:'of all membrane in many cells is ER',
+ fz:'表面附着核糖体，合成并初步加工分泌蛋白和膜蛋白。',fe:'Studded with ribosomes; it makes and folds proteins bound for secretion or membranes.',
+ x:[['由扁平膜囊连成网络，内腔与核膜间隙相通。','A network of flattened sacs whose space connects with the gap in the nuclear envelope.'],
+    ['新合成的肽链进入内腔，折叠并加上糖链。','New chains thread into the lumen, fold and gain sugar groups.'],
+    ['胰腺腺泡细胞等分泌细胞中特别发达。','Abundant in secretory cells such as those of the pancreas.']]},
+smoothER:{zh:'光面内质网',en:'Smooth ER',c:'--ser',mb:1,
+ fz:'没有核糖体附着，合成脂质和类固醇激素，并参与解毒。',fe:'No ribosomes; it makes lipids and steroid hormones and helps detoxify.',
+ x:[['多为管状，与粗面内质网相连。','Mostly tubular and continuous with the rough ER.'],
+    ['肝细胞中发达，可分解药物和酒精等有害物质。','Abundant in liver cells, where it breaks down drugs and alcohol.'],
+    ['肌细胞中的肌质网储存钙离子，控制肌肉收缩。','In muscle it stores the calcium that triggers contraction.']]},
+ribosome:{zh:'核糖体',en:'Ribosome',c:'--rib',mb:0,v:'25–30 nm',vz:'直径',ve:'across',
+ fz:'读取 mRNA 上的密码，把氨基酸连接成蛋白质——“生产蛋白质的机器”。',fe:'Reads the code on mRNA and links amino acids into protein: the protein factory.',
+ x:[['由大、小两个亚基组成（真核细胞为 80S），没有膜。','Two subunits, large and small (80S in eukaryotes), with no membrane.'],
+    ['游离核糖体合成在细胞内使用的蛋白质。','Free ribosomes make proteins used inside the cell.'],
+    ['附着在内质网上的核糖体合成分泌蛋白和膜蛋白。','Ribosomes on the ER make proteins for export or for membranes.']]},
+golgi:{zh:'高尔基体',en:'Golgi apparatus',c:'--gol',mb:1,v:'4–8',vz:'层扁平膜囊',ve:'flattened sacs per stack',
+ fz:'对来自内质网的蛋白质进行加工、分类和包装，再发送出去。',fe:'Modifies, sorts and packages proteins from the ER, then ships them out.',
+ x:[['顺面接收内质网的囊泡，反面发出分泌囊泡。','The cis face receives ER vesicles; the trans face sends vesicles out.'],
+    ['在植物细胞中参与细胞壁的形成。','In plant cells it helps build the cell wall.'],
+    ['1898 年由意大利科学家高尔基发现。','Discovered by the Italian scientist Camillo Golgi in 1898.']]},
+mitochondria:{zh:'线粒体',en:'Mitochondrion',c:'--mito',mb:2,v:'30–32 ATP',vz:'每分子葡萄糖彻底氧化约产生',ve:'from each glucose, roughly',
+ fz:'有氧呼吸的主要场所，为细胞提供能量（ATP）——细胞的“动力车间”。',fe:'Main site of aerobic respiration, supplying energy as ATP: the cell’s power plant.',
+ x:[['双层膜，内膜向内折叠形成嵴，扩大了反应面积。','Double membrane; the inner one folds into cristae, adding surface for reactions.'],
+    ['含有自己的 DNA 和核糖体，能自我分裂增殖。','Has its own DNA and ribosomes and divides on its own.'],
+    ['代谢旺盛的细胞（如心肌细胞）中数量特别多。','Very numerous in busy cells such as heart muscle.']]},
+lysosome:{zh:'溶酶体',en:'Lysosome',c:'--lys',mb:1,v:'pH 4.5–5',vz:'内部呈酸性',ve:'inside, strongly acidic',
+ fz:'含有多种水解酶，分解衰老、损伤的细胞器和吞入的病菌——细胞的“消化车间”。',fe:'Packed with digestive enzymes that break down worn-out organelles and engulfed microbes: the recycling centre.',
+ x:[['单层膜包裹，防止水解酶泄漏到细胞质中。','A single membrane keeps the enzymes from leaking into the cytoplasm.'],
+    ['内含数十种水解酶，在酸性条件下活性最高。','Dozens of enzymes, each working best in acid.'],
+    ['由高尔基体出芽形成。','It buds off from the Golgi.']]},
+peroxisome:{zh:'过氧化物酶体',en:'Peroxisome',c:'--per',mb:1,v:'0.1–1 µm',vz:'直径',ve:'across',
+ fz:'分解脂肪酸，并把有毒的过氧化氢分解为水和氧气。',fe:'Breaks down fatty acids and splits toxic hydrogen peroxide into water and oxygen.',
+ x:[['含有过氧化氢酶，常可见晶体状的核心。','Contains catalase, often visible as a crystal-like core.'],
+    ['肝和肾细胞中较多，参与解毒。','Common in liver and kidney cells, where it helps detoxify.']]},
+vesicle:{zh:'囊泡',en:'Vesicle',c:'--gol',mb:1,v:'50–100 nm',vz:'运输囊泡直径',ve:'typical transport vesicle',
+ fz:'膜包裹的小泡，在细胞器之间以及细胞内外运送物质。',fe:'Small membrane bubbles that ferry cargo between organelles and to the surface.',
+ x:[['从内质网运往高尔基体，再从高尔基体运往细胞膜。','They carry cargo from the ER to the Golgi, then from the Golgi to the membrane.'],
+    ['与细胞膜融合、释放内容物，称为胞吐。','Fusing with the membrane to release cargo is exocytosis.'],
+    ['细胞膜内陷、把外部物质包进细胞，称为胞吞。','Membrane folding inward to bring material in is endocytosis.']]},
+centrosome:{zh:'中心体',en:'Centrosome',c:'--cen',mb:0,v:'9 × 3',vz:'每个中心粒的微管三联体',ve:'microtubule triplets per centriole',
+ fz:'组织微管；细胞分裂时发出星射线，形成纺锤体。',fe:'Organises microtubules and builds the spindle when the cell divides.',
+ x:[['由两个互相垂直的中心粒及周围物质组成。','Two centrioles at right angles, wrapped in dense material.'],
+    ['分裂间期复制，使每个子细胞各得一个。','It copies itself between divisions so each daughter cell gets one.'],
+    ['见于动物和某些低等植物细胞，高等植物细胞没有。','Found in animal cells and some simple plants, not in flowering plants.']]},
+cytoskeleton:{zh:'细胞骨架',en:'Cytoskeleton',c:'--cyt',mb:0,v:'25 · 10 · 7 nm',vz:'微管 · 中间纤维 · 微丝的直径',ve:'width of microtubules · intermediate filaments · actin',
+ fz:'由蛋白质纤维构成的网架，维持细胞形态，并充当物质运输的“轨道”。',fe:'A web of protein fibres that holds the cell’s shape and serves as tracks for transport.',
+ x:[['微管从中心体向外辐射；微丝集中在细胞膜下方。','Microtubules radiate from the centrosome; actin lines the inside of the membrane.'],
+    ['驱动蛋白等马达蛋白沿微管“行走”，搬运囊泡。','Motor proteins such as kinesin walk along microtubules carrying vesicles.'],
+    ['与细胞运动、分裂和信息传递有关。','It drives cell movement and division and helps relay signals.']]},
+};
+const ORDER=['membrane','cytoplasm','nucleus','nucleolus','roughER','smoothER','ribosome','golgi','mitochondria','lysosome','peroxisome','vesicle','centrosome','cytoskeleton'];
+const MB=[['无膜结构','No membrane'],['单层膜','Single membrane'],['双层膜','Double membrane']];
+const GROUPS=[[2,['nucleus','mitochondria']],[1,['roughER','smoothER','golgi','lysosome','peroxisome','vesicle']],[0,['ribosome','nucleolus','centrosome','cytoskeleton']]];
+const S=[
+ {id:'nucleus',zh:'转录',en:'Transcription',cz:'在细胞核内，DNA 上的一个基因被转录成信使 RNA（mRNA）。',ce:'Inside the nucleus, one gene in the DNA is copied into messenger RNA (mRNA).'},
+ {id:'nucleus',zh:'出核',en:'Export',cz:'mRNA 穿过核孔离开细胞核，进入细胞质。',ce:'The mRNA slips out of the nucleus through a nuclear pore.'},
+ {id:'roughER',zh:'翻译',en:'Translation',cz:'粗面内质网上的核糖体读取 mRNA，把氨基酸连成肽链；肽链进入内质网腔中折叠。',ce:'A ribosome on the rough ER reads the mRNA and links amino acids into a chain, which threads into the ER and folds.'},
+ {id:'vesicle',zh:'运输',en:'Transport',cz:'蛋白质被包进囊泡，从内质网出芽，运往高尔基体。',ce:'The protein is wrapped in a vesicle that buds off the ER and travels to the Golgi.'},
+ {id:'golgi',zh:'加工',en:'Processing',cz:'高尔基体从顺面到反面逐层加工、分类并包装蛋白质。',ce:'The Golgi modifies, sorts and packages the protein as it passes from the cis to the trans face.'},
+ {id:'membrane',zh:'分泌',en:'Secretion',cz:'分泌囊泡与细胞膜融合，把蛋白质释放到细胞外，这就是胞吐。',ce:'A secretory vesicle fuses with the membrane and releases the protein outside: exocytosis.'},
+];
+
+const html=document.documentElement,svg=document.getElementById('cell');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st={lang:'both',sel:null,labels:innerWidth>=600,move:!reduce};
+try{const l=localStorage.getItem('cell-lang');if(['zh','en','both'].includes(l))st.lang=l}catch(e){}
+const t=(z,e)=>`<span class="zh" lang="zh-Hans">${z}</span><span class="en" lang="en">${e}</span>`;
+
+/* ---------- geometry ---------- */
+const rad=d=>d*Math.PI/180,f=q=>q[0].toFixed(1)+','+q[1].toFixed(1);
+let seed=11;
+const rnd=()=>{seed=seed+0x6D2B79F5|0;let r=Math.imul(seed^seed>>>15,1|seed);r=r+Math.imul(r^r>>>7,61|r)^r;return((r^r>>>14)>>>0)/4294967296};
+function cr(p,closed){
+ const n=p.length,g=i=>closed?p[(i+n)%n]:p[Math.max(0,Math.min(n-1,i))];
+ let d='M'+f(p[0]);
+ for(let i=0;i<(closed?n:n-1);i++){
+  const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2);
+  d+='C'+f([b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6])+' '+f([c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6])+' '+f(c);
+ }
+ return d+(closed?'Z':'');
+}
+const CX=500,CY=380,RX=455,RY=335;
+function blob(tm,off){
+ const p=[];
+ for(let i=0;i<60;i++){const a=i/60*Math.PI*2,k=1+.016*Math.sin(3*a+tm*.7)+.011*Math.sin(5*a-tm*.9)+.007*Math.sin(2*a+tm*.45);
+  p.push([CX+(RX*k+off)*Math.cos(a),CY+(RY*k+off)*Math.sin(a)])}
+ return cr(p,true);
+}
+const N={x:400,y:370,rx:150,ry:135};
+const ell=(o,a)=>[N.x+(N.rx+o)*Math.cos(a),N.y+(N.ry+o)*Math.sin(a)];
+const bz=(p,u)=>{const v=1-u;return[0,1].map(k=>v*v*v*p[0][k]+3*v*v*u*p[1][k]+3*v*u*u*p[2][k]+u*u*u*p[3][k])};
+const qb=(p,u)=>{const v=1-u;return[0,1].map(k=>v*v*p[0][k]+2*v*u*p[1][k]+u*u*p[2][k])};
+function hit(x0,y0,dx,dy,s){const A=RX*s,B=RY*s,px=(x0-CX)/A,py=(y0-CY)/B,qx=dx/A,qy=dy/B,a=qx*qx+qy*qy,b=2*(px*qx+py*qy),c=px*px+py*py-1;return(-b+Math.sqrt(b*b-4*a*c))/(2*a)}
+
+/* ---------- build the cell ---------- */
+const MI=[[235,170,-25],[600,125,12],[128,365,82],[565,650,-8],[820,540,20]];
+const LY=[[880,240],[470,655]],PX=[[700,650],[268,275]],C=[690,555],G=[640,360];
+
+let chr='';
+for(let i=0;i<10;i++){
+ const a=rnd()*6.28,r=Math.sqrt(rnd())*.75;let x=N.x+N.rx*r*Math.cos(a),y=N.y+N.ry*r*Math.sin(a),h=rnd()*6.28;const p=[[x,y]];
+ for(let j=0;j<8;j++){h+=(rnd()-.5)*2.4;x+=Math.cos(h)*15;y+=Math.sin(h)*15;const e=((x-N.x)/132)**2+((y-N.y)/118)**2;if(e>1){x=N.x+(x-N.x)/Math.sqrt(e);y=N.y+(y-N.y)/Math.sqrt(e);h+=Math.PI}p.push([x,y])}
+ chr+=`<path d="${cr(p)}"/>`;
+}
+let pores='';for(let d=-10;d<350;d+=24){const q=ell(0,rad(d));pores+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5.5"/>`}
+let nolG='';for(let i=0;i<16;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*27;nolG+=`<circle cx="${(425+r*Math.cos(a)).toFixed(1)}" cy="${(350+r*Math.sin(a)).toFixed(1)}" r="${(2+rnd()*2).toFixed(1)}"/>`}
+
+let er='',erR='';
+[36,62,88].forEach((o,k)=>{
+ const w=d=>o+4*Math.sin(rad(d)*7+k*1.7),p=[];
+ for(let d=-80;d<=50;d+=5)p.push(ell(w(d),rad(d)));
+ const d=cr(p);er+=`<path d="${d}" style="stroke:var(--er);stroke-width:16"/><path d="${d}" style="stroke:var(--erl);stroke-width:8"/>`;
+ for(let a=-78;a<=48;a+=4.2)for(const s of[-9.5,9.5]){const q=ell(w(a)+s,rad(a));erR+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.8"/>`}
+});
+
+const SER=['M160,520 C200,500 230,545 270,530 S330,505 360,540','M175,570 C215,560 245,600 290,585 S345,565 375,600','M215,625 C245,610 280,640 320,625 S360,615 380,640','M270,530 C276,550 284,570 290,585','M290,585 C298,600 310,615 320,625','M200,512 C190,540 185,555 190,568'];
+const ser=SER.map(d=>`<path d="${d}" style="stroke:var(--ser);stroke-width:12"/>`).join('')+SER.map(d=>`<path d="${d}" style="stroke:var(--serl);stroke-width:5"/>`).join('');
+
+let gol='';
+for(let i=0;i<5;i++){
+ const r=110+i*18,sp=40-i*3,p=[];for(let d=-sp;d<=sp+.01;d+=sp/6)p.push([G[0]+r*Math.cos(rad(d)),G[1]+r*Math.sin(rad(d))]);
+ const d=cr(p);gol+=`<path d="${d}" style="stroke:var(--gol);stroke-width:13"/><path d="${d}" style="stroke:var(--goll);stroke-width:5"/>`;
+ for(const q of[p[0],p[p.length-1]])gol+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="9" style="fill:var(--gol);stroke:none"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4.5" style="fill:var(--goll);stroke:none"/>`;
+}
+
+const mito=([x,y,r],i)=>`<g class="mi" transform="translate(${x} ${y}) rotate(${r})"><rect x="-50" y="-21" width="100" height="42" rx="21" style="fill:var(--mito);stroke:var(--mitod);stroke-width:3"/><rect x="-44" y="-15" width="88" height="30" rx="15" style="fill:var(--mitoi);stroke:var(--mitod);stroke-width:2"/>${[-30,-18,-6,6,18,30].map((c,j)=>`<path d="M${c},${j%2?15:-15}v${j%2?-19:19}"/>`).join('')}</g>`;
+const lyso=([x,y])=>{let s='';for(let i=0;i<6;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*12;s+=`<circle cx="${(r*Math.cos(a)).toFixed(1)}" cy="${(r*Math.sin(a)).toFixed(1)}" r="3" style="fill:var(--lys)"/>`}
+ return`<g class="ly" transform="translate(${x} ${y})"><circle r="22" style="fill:var(--lysl);stroke:var(--lys);stroke-width:4"/>${s}</g>`};
+const perox=([x,y])=>`<g transform="translate(${x} ${y})"><circle r="17" style="fill:var(--perl);stroke:var(--per);stroke-width:3.5"/><rect x="-6" y="-6" width="12" height="12" transform="rotate(45)" style="fill:var(--per)"/></g>`;
+
+const MT=[];
+for(let i=0;i<18;i++){const a=rad(i*20+7),dx=Math.cos(a),dy=Math.sin(a),L=hit(C[0],C[1],dx,dy,.93),e=[C[0]+dx*L,C[1]+dy*L],b=18*Math.sin(i*2.3);MT.push([C,[(C[0]+e[0])/2-dy*b,(C[1]+e[1])/2+dx*b],e])}
+const KIN=[1,5,9,14].map((m,i)=>({m,ph:i*.27,T:7+i}));
+
+const RB=[];
+const okR=(x,y)=>{
+ if(((x-CX)/415)**2+((y-CY)/300)**2>1)return false;
+ if(((x-N.x)/168)**2+((y-N.y)/153)**2<1)return false;
+ const an=Math.atan2((y-N.y)/N.ry,(x-N.x)/N.rx)*180/Math.PI;
+ if(an>-86&&an<56&&((x-N.x)/252)**2+((y-N.y)/237)**2<1)return false;
+ const gr=Math.hypot(x-G[0],y-G[1]),ga=Math.atan2(y-G[1],x-G[0])*180/Math.PI;if(gr>92&&gr<200&&Math.abs(ga)<46)return false;
+ if(x>145&&x<395&&y>495&&y<655)return false;
+ for(const m of MI)if(Math.hypot(x-m[0],y-m[1])<58)return false;
+ for(const m of[...LY,...PX])if(Math.hypot(x-m[0],y-m[1])<30)return false;
+ return Math.hypot(x-C[0],y-C[1])>44&&Math.hypot(x-170,y-440)>26;
+};
+for(let k=0;k<4000&&RB.length<80;k++){const x=40+rnd()*920,y=40+rnd()*680;if(okR(x,y))RB.push([x,y,rnd()*6.28,.6+rnd()])}
+[[158,430],[165,439],[173,445],[182,449],[191,450],[199,447]].forEach(q=>RB.push([q[0],q[1],rnd()*6.28,.4]));
+
+const VR=[
+ {p:[[636,339],[670,328],[705,345],[740,352]],T:5.2,ph:0},
+ {p:[[631,424],[670,415],[705,400],[742,392]],T:6.1,ph:.5},
+ {p:[[832,325],[870,300],[905,305],[938,300]],T:5.6,ph:.2},
+ {p:[[835,410],[870,420],[905,445],[940,440]],T:6.4,ph:.7},
+ {p:[[800,282],[825,262],[850,250],[866,247]],T:7,ph:.4},
+];
+
+svg.innerHTML=`<g transform="translate(195 58)">
+<g class="org" data-id="cytoplasm"><path id="cyto" style="fill:var(--cy)"/></g>
+<g class="org" data-id="cytoskeleton" style="fill:none;stroke:var(--cyt);stroke-linecap:round"><path id="cortex" style="stroke-width:2;stroke-dasharray:6 5"/><g style="stroke-width:2.2;opacity:.8">${MT.map(m=>`<path d="M${f(m[0])}Q${f(m[1])} ${f(m[2])}"/>`).join('')}</g><g style="fill:var(--cen);stroke:none">${KIN.map((k,i)=>`<circle id="k${i}" r="4.5"/>`).join('')}</g></g>
+<g class="org" data-id="smoothER" style="fill:none;stroke-linecap:round">${ser}</g>
+<g class="org" data-id="nucleus"><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:var(--npl);stroke:var(--nenv);stroke-width:11"/><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:none;stroke:var(--npl);stroke-width:3"/><g style="fill:none;stroke:var(--chr);stroke-width:3.5;stroke-linecap:round">${chr}</g><g style="fill:var(--npl);stroke:var(--nenv);stroke-width:2.5">${pores}</g></g>
+<g class="org" data-id="nucleolus"><circle cx="425" cy="350" r="36" style="fill:var(--nol)"/><g style="fill:var(--npl);opacity:.4">${nolG}</g></g>
+<g class="org" data-id="roughER" style="fill:none;stroke-linecap:round">${er}<g style="fill:var(--rib)">${erR}</g></g>
+<g class="org" data-id="golgi" style="fill:none;stroke-linecap:round">${gol}</g>
+<g class="org" data-id="mitochondria" style="stroke:var(--mitod);stroke-width:4;stroke-linecap:round">${MI.map(mito).join('')}</g>
+<g class="org" data-id="lysosome">${LY.map(lyso).join('')}</g>
+<g class="org" data-id="peroxisome">${PX.map(perox).join('')}</g>
+<g class="org" data-id="centrosome" transform="translate(${C[0]} ${C[1]})"><circle r="32" style="fill:var(--cen);opacity:.16"/><g transform="rotate(-20)"><rect x="-19" y="-7" width="34" height="14" rx="3" style="fill:var(--cen)"/><path d="M-12,-7v14M-5,-7v14M2,-7v14M9,-7v14" style="stroke:#fff;stroke-width:1.5;opacity:.6"/></g><g transform="translate(14 -16)"><circle r="10" style="fill:var(--bg);stroke:var(--cen);stroke-width:2"/>${Array.from({length:9},(_,i)=>`<circle cx="${(6.5*Math.cos(i*.698)).toFixed(1)}" cy="${(6.5*Math.sin(i*.698)).toFixed(1)}" r="1.7" style="fill:var(--cen)"/>`).join('')}</g></g>
+<g class="org" data-id="ribosome" style="fill:var(--rib)">${RB.map((r,i)=>`<circle id="r${i}" cx="${r[0].toFixed(1)}" cy="${r[1].toFixed(1)}" r="3.4"/>`).join('')}</g>
+<g class="org" data-id="vesicle" style="fill:var(--ves);stroke:var(--gol);stroke-width:2.5">${[[838,300,6],[836,420,7],[748,300,5],[752,430,6]].map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${v[2]}"/>`).join('')}${VR.map((v,i)=>`<circle id="v${i}" r="8"/>`).join('')}</g>
+<g class="org" data-id="membrane" style="fill:none"><path id="bil" style="stroke:var(--meml);stroke-width:15"/><path id="ho" style="stroke:var(--mem);stroke-width:5.5;stroke-dasharray:.1 7;stroke-linecap:round"/><path id="hi" style="stroke:var(--mem);stroke-width:5.5;stroke-dasharray:.1 7;stroke-linecap:round"/></g>
+<g id="labs"></g>
+<circle id="burst" r="10" style="fill:none;stroke:var(--acc);stroke-width:3;opacity:0"/>
+<g id="cargo" style="display:none"><circle id="chalo" r="16" style="fill:var(--acc);opacity:.35"/><circle id="cring" r="14" style="fill:none;stroke:var(--gol);stroke-width:3"/><circle id="ccore" r="7" style="stroke:var(--ink);stroke-width:2"/></g>
+</g>`;
+
+const $=id=>document.getElementById(id);
+const cyto=$('cyto'),cortex=$('cortex'),bil=$('bil'),ho=$('ho'),hi=$('hi');
+const mis=[...svg.querySelectorAll('.mi')],lys=[...svg.querySelectorAll('.ly')];
+const rbs=RB.map((r,i)=>$('r'+i)),ves=VR.map((v,i)=>$('v'+i)),kin=KIN.map((k,i)=>$('k'+i));
+const cargo=$('cargo'),ccore=$('ccore'),cring=$('cring'),chalo=$('chalo'),burst=$('burst');
+
+/* ---------- labels ---------- */
+const LB=[['mitochondria','L',150,[235,170]],['peroxisome','L',255,[268,275]],['cytoskeleton','L',335,[80,298]],['ribosome','L',410,[170,440]],['cytoplasm','L',480,[240,478]],['smoothER','L',565,[200,566]],
+ ['nucleus','T',250,[330,270]],['nucleolus','T',390,[425,330]],['roughER','T',530,[481,160]],
+ ['membrane','R',60,[735,93]],['lysosome','R',200,[880,240]],['golgi','R',320,[822,360]],['vesicle','R',420,[836,420]],['centrosome','B',640,[690,555]]];
+function drawLabels(){
+ const L=st.lang,both=L==='both';
+ $('labs').style.display=st.labels?'':'none';
+ $('labs').innerHTML=LB.map(([id,side,v,[px,py]])=>{
+  let x,y,a,sx,sy;
+  if(side==='L'){x=-14;y=v;a='end';sx=x+8;sy=y}
+  else if(side==='R'){x=1014;y=v;a='start';sx=x-8;sy=y}
+  else if(side==='T'){x=v;y=-26;a='middle';sx=x;sy=y+(both?30:14)}
+  else{x=v;y=776;a='middle';sx=x;sy=y-(both?32:24)}
+  const o=D[id],tx=L==='zh'?`<text x="${x}" y="${y+9}" class="lz">${o.zh}</text>`:L==='en'?`<text x="${x}" y="${y+9}" class="le1">${o.en}</text>`:`<text x="${x}" y="${y-3}" class="lz">${o.zh}</text><text x="${x}" y="${y+20}" class="le">${o.en}</text>`;
+  return`<g class="lab${st.sel===id?' on':''}" data-id="${id}" text-anchor="${a}"><line x1="${sx}" y1="${sy}" x2="${px}" y2="${py}"/><circle cx="${px}" cy="${py}" r="4"/>${tx}</g>`;
+ }).join('');
+}
+
+/* ---------- panel ---------- */
+const chip=id=>`<button class="chip in" data-id="${id}" aria-pressed="${st.sel===id}"><i style="background:var(${D[id].c})"></i>${t(D[id].zh,D[id].en)}</button>`;
+function renderInfo(){
+ const id=st.sel,el=$('info');
+ if(!id){
+  el.innerHTML=`<p class="mb">${t('真核细胞','Eukaryotic cell')}</p><h2>${t('动物细胞','Animal cell')}</h2>
+  <p class="fig"><b>10–30 µm</b><span>${t('典型直径','typical width')}</span></p>
+  <p class="fn">${t('细胞被膜分隔成许多“隔间”，每种细胞器各有分工，又彼此协作。','Membranes divide the cell into compartments; each organelle has its own job, and they work as a team.')}</p>
+  ${GROUPS.map(([m,ids])=>`<div class="grp"><h3>${t(...MB[m])}</h3><div class="chips">${ids.map(chip).join('')}</div></div>`).join('')}`;
+ }else{
+  const o=D[id];
+  el.innerHTML=`${o.mb!=null?`<p class="mb">${t(...MB[o.mb])}</p>`:''}<h2>${t(o.zh,o.en)}</h2>
+  ${o.v?`<p class="fig"><b>${o.v}</b><span>${t(o.vz,o.ve)}</span></p>`:''}
+  <p class="fn">${t(o.fz,o.fe)}</p><ul>${o.x.map(x=>`<li>${t(...x)}</li>`).join('')}</ul>
+  <button class="back in" id="back">← ${t('总览','Overview')}</button>`;
+ }
+ $('chips').innerHTML=ORDER.map(chip).join('');
+ document.querySelector('.all').hidden=!id;
+}
+function sel(id){
+ st.sel=id;
+ svg.classList.toggle('dim',!!id);
+ svg.querySelectorAll('[data-id]').forEach(g=>g.classList.toggle('on',g.dataset.id===id));
+ renderInfo();
+ showTag(id);
+}
+const tag=$('tag');
+function showTag(id){if(!id){tag.classList.remove('show');return}tag.innerHTML=`<span class="in">${t(D[id].zh,D[id].en)}</span>`;tag.classList.add('show')}
+
+/* ---------- journey ---------- */
+const P3=[[583,340],...[-8,-2,4,10].map(d=>ell(62,rad(d))),ell(88,rad(15))];
+const SP=[[[360,410],[372,402]],[[372,402],[450,380],[520,355],[548,347],[583,340]],P3,[ell(88,rad(15)),[665,415],[700,397],[738,385]],[[738,385],[760,378],[785,372],[808,365],[835,355]],[[835,355],[880,340],[920,330],[946,322],[990,316]]];
+const J={s:-1,start:0,play:false,done:false},DUR=3200,HOLD=1500;
+$('steps').innerHTML=S.map((s,i)=>`<li><button data-s="${i}" id="s${i}">${t(s.zh,s.en)}<i></i></button></li>`).join('');
+const sbars=S.map((s,i)=>$('s'+i).querySelector('i'));
+function poly(p,u){
+ const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+ const T=L[L.length-1]*u;let i=1;while(i<p.length-1&&L[i]<T)i++;
+ const k=(T-L[i-1])/((L[i]-L[i-1])||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k];
+}
+const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
+function cap(){
+ const c=$('cap');
+ if(J.s<0){c.innerHTML=t('按“播放”，跟随一个分泌蛋白从基因出发，一直走到细胞外。','Press play to follow a secreted protein from its gene all the way out of the cell.');return}
+ const s=S[J.s];c.innerHTML=`<b>${t(s.zh,s.en)}</b>${t(s.cz,s.ce)}`;
+ S.forEach((x,i)=>{if(i===J.s)$('s'+i).setAttribute('aria-current','step');else $('s'+i).removeAttribute('aria-current')});
+}
+function setPlay(){$('play').innerHTML=J.play?t('暂停','Pause'):J.done?t('重播','Replay'):t('播放','Play')}
+function go(i){J.s=Math.max(0,Math.min(S.length-1,i));J.start=performance.now();J.done=false;sel(S[J.s].id);cap();setPlay()}
+function drawJ(now){
+ if(J.s<0){cargo.style.display='none';return}
+ cargo.style.display='';
+ const last=J.s===S.length-1;
+ const u=reduce?(last?.68:1):Math.min(1,(now-J.start)/DUR),e=ease(u);
+ const [x,y]=poly(SP[J.s],e);
+ cargo.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+ ccore.style.fill=J.s>=2?'var(--acc)':'var(--rna)';
+ ccore.setAttribute('r',J.s===0?(2+5*e).toFixed(1):J.s>=2?8:7);
+ let ring=0;if(J.s===3)ring=Math.min(1,u*4);else if(J.s===4)ring=1;else if(last)ring=e<.7?1:Math.max(0,1-(e-.7)*6);
+ cring.style.opacity=ring;
+ ccore.style.opacity=last&&e>.85?Math.max(0,1-(e-.85)/.15):1;
+ chalo.setAttribute('r',(15+(reduce?0:3*Math.sin(now/180))).toFixed(1));
+ chalo.style.opacity=last&&e>.85?0:.35;
+ if(last&&e>.7&&!reduce){const b=(e-.7)/.3;burst.setAttribute('cx',946);burst.setAttribute('cy',322);burst.setAttribute('r',(8+34*b).toFixed(1));burst.style.opacity=(1-b).toFixed(2)}else burst.style.opacity=0;
+ sbars.forEach((b,i)=>b.style.width=(i<J.s?100:i===J.s?u*100:0)+'%');
+ if(J.play&&now-J.start>DUR+HOLD){if(!last)go(J.s+1);else{J.play=false;J.done=true;setPlay()}}
+}
+
+/* ---------- ambient motion ---------- */
+let amb=0,prev=performance.now();
+function drawAmb(tm){
+ cyto.setAttribute('d',blob(tm,0));bil.setAttribute('d',blob(tm,0));ho.setAttribute('d',blob(tm,6));hi.setAttribute('d',blob(tm,-6));cortex.setAttribute('d',blob(tm,-20));
+ mis.forEach((m,i)=>{const [x,y,r]=MI[i];m.setAttribute('transform',`translate(${(x+3*Math.sin(tm*.4+i)).toFixed(1)} ${(y+3*Math.cos(tm*.33+i*2)).toFixed(1)}) rotate(${(r+5*Math.sin(tm*.5+i*1.7)).toFixed(1)})`)});
+ lys.forEach((m,i)=>{const [x,y]=LY[i];m.setAttribute('transform',`translate(${(x+4*Math.sin(tm*.6+i*3)).toFixed(1)} ${(y+4*Math.cos(tm*.5+i)).toFixed(1)})`)});
+ rbs.forEach((c,i)=>{const r=RB[i];c.setAttribute('cx',(r[0]+1.8*Math.sin(tm*r[3]*2+r[2])).toFixed(1));c.setAttribute('cy',(r[1]+1.8*Math.cos(tm*r[3]*1.7+r[2]*1.3)).toFixed(1))});
+ ves.forEach((c,i)=>{const v=VR[i],u=(tm/v.T+v.ph)%1,[x,y]=bz(v.p,u);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));c.style.opacity=u<.12?u/.12:u>.85?(1-u)/.15:1});
+ kin.forEach((c,i)=>{const k=KIN[i],u=(tm/k.T+k.ph)%1,[x,y]=qb(MT[k.m],u);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));c.style.opacity=u>.9?(1-u)*10:1});
+}
+function frame(now){
+ const dt=Math.min(100,now-prev);prev=now;
+ if(st.move){amb+=dt/1000;drawAmb(amb)}
+ drawJ(now);
+ requestAnimationFrame(frame);
+}
+
+/* ---------- language & controls ---------- */
+function setLang(l){
+ st.lang=l;html.dataset.lang=l;html.lang=l==='en'?'en':'zh-Hans';
+ ['zh','en','both'].forEach(k=>$('l-'+k).setAttribute('aria-pressed',k===l));
+ try{localStorage.setItem('cell-lang',l)}catch(e){}
+ drawLabels();
+}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLang(b.dataset.l)});
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');sel(g?g.dataset.id:null)});
+svg.addEventListener('pointerover',e=>{const g=e.target.closest('[data-id]');if(g&&e.pointerType==='mouse')showTag(g.dataset.id)});
+svg.addEventListener('pointerleave',()=>showTag(st.sel));
+document.querySelector('aside').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)sel(b.dataset.id);else if(e.target.closest('#back'))sel(null)});
+$('t-lab').addEventListener('click',()=>{st.labels=!st.labels;$('t-lab').setAttribute('aria-pressed',st.labels);drawLabels()});
+$('t-mov').addEventListener('click',()=>{st.move=!st.move;$('t-mov').setAttribute('aria-pressed',st.move)});
+$('play').addEventListener('click',()=>{
+ if(J.play){J.play=false}
+ else{J.play=true;if(J.s<0||J.done)go(0);else J.start=performance.now()-Math.min(DUR,performance.now()-J.start)}
+ setPlay();
+});
+$('prev').addEventListener('click',()=>go(J.s<0?0:J.s-1));
+$('next').addEventListener('click',()=>go(J.s+1));
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)go(+b.dataset.s)});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')go(J.s+1);else if(e.key==='ArrowLeft')go(J.s<0?0:J.s-1)});
+
+/* ---------- start ---------- */
+$('t-lab').setAttribute('aria-pressed',st.labels);$('t-mov').setAttribute('aria-pressed',st.move);
+drawAmb(0);setLang(st.lang);sel(null);cap();setPlay();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

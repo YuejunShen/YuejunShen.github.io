@@ -12,3 +12,4 @@ Interactive explainers:
 - `liquid-crystal/`: a live 3D director simulation of a negative-Δε nematic under a voltage ramp (crossed-polarizer view, topological defects, Kibble–Zurek scaling, dissipation).
 - `turing/`: a live 2D Brusselator reaction–diffusion simulation of Turing patterns (activator–inhibitor dynamics, dispersion relation λ(k), draggable stability phase diagram, equations of motion).
 - `gaussian-process/`: Gaussian process regression step by step (prior samples, conditioning, noise, fitting hyperparameters on the log marginal likelihood landscape) and a two-input landscape with sensitivity and Bayesian optimization.
+- `cell/`: an animated, bilingual (Chinese/English) cross-section of an animal cell: tap each organelle for its function, membrane type and key numbers, and play a secreted protein's journey from transcription to exocytosis.
