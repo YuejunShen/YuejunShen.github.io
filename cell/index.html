@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>细胞内部结构 Inside the cell</title>
-<meta name="claude:search" content="An interactive, animated cross-section of an animal cell in Chinese and English. Tap the nucleus, mitochondria, endoplasmic reticulum, Golgi apparatus, lysosomes and other organelles to read what each does, or play a protein's journey from gene to secretion. A bilingual biology textbook diagram with moving vesicles, a breathing membrane and a language switch.">
+<meta name="claude:search" content="An interactive, animated cross-section of an animal cell in Chinese and English. Tap the nucleus, chromatin, mitochondria, endoplasmic reticulum, Golgi apparatus, microtubules, microfilaments and other structures to read what each does, or play a protein's journey from gene to secretion. A bilingual biology textbook diagram with moving vesicles, a breathing membrane and a language switch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -13,12 +13,12 @@
 --bg:light-dark(#ffffff,#170d1a);--bg2:light-dark(#fdf0f4,#221425);--ink:light-dark(#21121d,#f6e9f0);--mut:light-dark(#6e5868,#c3adbc);--line:light-dark(#efdce5,#3a2640);
 --hd:light-dark(#a3154f,#46102a);--pink:light-dark(#c2185b,#ff7aa8);
 --cy:light-dark(#fde4ec,#3a1c33);--mem:#e0457b;--meml:light-dark(#f8c2d4,#7c2a4d);
---npl:light-dark(#efe4fb,#2c1d45);--nenv:#7b4fc2;--chr:light-dark(#b59be2,#7d64b3);--nol:light-dark(#5a2d99,#c7a9f3);
+--npl:light-dark(#efe4fb,#2c1d45);--nenv:#7b4fc2;--chr:light-dark(#a585dc,#8a70c0);--nol:light-dark(#5a2d99,#c7a9f3);
 --er:#3d7fd9;--erl:light-dark(#c3dbf8,#1f3f6a);--ser:#5fa6e6;--serl:light-dark(#d9ebfc,#254a6e);
 --rib:light-dark(#2a1838,#f2d9ff);--gol:#0f9d92;--goll:light-dark(#c2ece7,#12463f);--ves:light-dark(#dcf5f2,#1d5650);
 --mito:#f28c38;--mitod:#b4521a;--mitoi:light-dark(#ffdcb8,#6d3514);
 --lys:#8f55e0;--lysl:light-dark(#e6d6fc,#3f2367);--per:#d9a91e;--perl:light-dark(#fbefbf,#56450f);
---cen:#d6392e;--cyt:light-dark(#c9a1b6,#77506a);--acc:#ffc21a;--rna:#1f7aec}
+--cen:#d6392e;--cyt:light-dark(#c9a1b6,#77506a);--mt:light-dark(#9a7fb0,#a58bbb);--act:light-dark(#4e3d48,#e3d2dc);--acc:#ffc21a;--rna:#1f7aec}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -182,7 +182,12 @@ nucleus:{zh:'细胞核',en:'Nucleus',c:'--nenv',mb:2,v:'5–10 µm',vz:'直径',
  fz:'储存遗传物质 DNA，是细胞代谢和遗传的控制中心。',fe:'Holds the DNA and directs the cell’s activity and heredity.',
  x:[['核膜是双层膜，外膜与内质网相连。','The nuclear envelope is a double membrane; its outer layer joins the ER.'],
     ['数千个核孔让 mRNA 和蛋白质有选择地进出。','A few thousand nuclear pores let mRNA and proteins pass selectively.'],
-    ['染色质由 DNA 和蛋白质组成；人体一个细胞的 DNA 拉直约 2 米。','Chromatin is DNA wound on proteins; one human cell’s DNA stretches about 2 m.']]},
+    ['哺乳动物成熟的红细胞没有细胞核。','Mature mammalian red blood cells have no nucleus.']]},
+chromatin:{zh:'染色质',en:'Chromatin',c:'--chr',mb:null,v:'≈2 m',vz:'人体一个细胞中 DNA 的总长度',ve:'of DNA in one human cell',
+ fz:'由 DNA 和组蛋白组成，是遗传信息的载体。',fe:'DNA wrapped around histone proteins: the carrier of genetic information.',
+ x:[['DNA 缠绕在组蛋白上形成核小体，像一串珠子。','DNA winds around histones into nucleosomes, like beads on a string.'],
+    ['染色质和染色体是同一物质在不同时期的两种形态：细胞分裂时高度螺旋化，缩短变粗成为染色体。','Chromatin and chromosomes are the same material in two states: it coils tightly into chromosomes when the cell divides.'],
+    ['容易被碱性染料（如龙胆紫、醋酸洋红）染成深色，因此得名。','It stains dark with basic dyes such as crystal violet, which is how it got its name.']]},
 nucleolus:{zh:'核仁',en:'Nucleolus',c:'--nol',mb:0,
  fz:'合成核糖体 RNA（rRNA），并组装核糖体亚基。',fe:'Makes ribosomal RNA and assembles ribosome subunits.',
  x:[['没有膜包裹，是细胞核内最致密的区域。','It has no membrane; it is the densest region of the nucleus.'],
@@ -232,13 +237,24 @@ centrosome:{zh:'中心体',en:'Centrosome',c:'--cen',mb:0,v:'9 × 3',vz:'每个�
  x:[['由两个互相垂直的中心粒及周围物质组成。','Two centrioles at right angles, wrapped in dense material.'],
     ['分裂间期复制，使每个子细胞各得一个。','It copies itself between divisions so each daughter cell gets one.'],
     ['见于动物和某些低等植物细胞，高等植物细胞没有。','Found in animal cells and some simple plants, not in flowering plants.']]},
-cytoskeleton:{zh:'细胞骨架',en:'Cytoskeleton',c:'--cyt',mb:0,v:'25 · 10 · 7 nm',vz:'微管 · 中间纤维 · 微丝的直径',ve:'width of microtubules · intermediate filaments · actin',
+cytoskeleton:{zh:'细胞骨架',en:'Cytoskeleton',c:'--mt',mb:0,v:'25 · 10 · 7 nm',vz:'微管 · 中间纤维 · 微丝的直径',ve:'width of microtubules · intermediate filaments · actin',
  fz:'由蛋白质纤维构成的网架，维持细胞形态，并充当物质运输的“轨道”。',fe:'A web of protein fibres that holds the cell’s shape and serves as tracks for transport.',
  x:[['微管从中心体向外辐射；微丝集中在细胞膜下方。','Microtubules radiate from the centrosome; actin lines the inside of the membrane.'],
     ['驱动蛋白等马达蛋白沿微管“行走”，搬运囊泡。','Motor proteins such as kinesin walk along microtubules carrying vesicles.'],
     ['与细胞运动、分裂和信息传递有关。','It drives cell movement and division and helps relay signals.']]},
+microtubule:{zh:'微管',en:'Microtubule',c:'--mt',mb:0,v:'25 nm',vz:'直径，中空',ve:'across, and hollow',
+ fz:'由微管蛋白组成的中空管，是细胞内物质运输的“轨道”，也构成纺锤体、纤毛和鞭毛。',fe:'Hollow tubes of tubulin: tracks for transport inside the cell, and the framework of the spindle, cilia and flagella.',
+ x:[['α、β 微管蛋白二聚体首尾相连成 13 条原纤维，围成一根空心管。','Pairs of α- and β-tubulin line up into 13 protofilaments that close into a hollow tube.'],
+    ['从中心体向外生长，末端能快速组装或解聚，称为动态不稳定性。','They grow out from the centrosome and switch quickly between growing and shrinking: dynamic instability.'],
+    ['驱动蛋白把货物运向细胞边缘，动力蛋白运回细胞中心。','Kinesin carries cargo out toward the edge; dynein carries it back toward the centre.'],
+    ['秋水仙素能抑制微管组装，使纺锤体不能形成。','Colchicine blocks microtubule assembly, so no spindle can form.']]},
+microfilament:{zh:'微丝',en:'Microfilament',c:'--act',mb:0,v:'7 nm',vz:'直径，最细的骨架纤维',ve:'across, the thinnest fibre',
+ fz:'由肌动蛋白组成的细丝，在细胞膜下方交织成网，支撑细胞形态并驱动细胞运动。',fe:'Thin filaments of actin that form a mesh under the membrane, holding the cell’s shape and powering movement.',
+ x:[['两条肌动蛋白链相互缠绕成螺旋，又称肌动蛋白丝。','Two strands of actin twisted into a helix, also called actin filaments.'],
+    ['与肌球蛋白一起引起肌肉收缩和胞质环流。','Together with myosin they drive muscle contraction and cytoplasmic streaming.'],
+    ['变形虫的伪足、动物细胞分裂末期的缢裂都靠微丝完成。','They push out an amoeba’s pseudopods and pinch an animal cell in two at the end of division.']]},
 };
-const ORDER=['membrane','cytoplasm','nucleus','nucleolus','roughER','smoothER','ribosome','golgi','mitochondria','lysosome','peroxisome','vesicle','centrosome','cytoskeleton'];
+const ORDER=['membrane','cytoplasm','nucleus','chromatin','nucleolus','roughER','smoothER','ribosome','golgi','mitochondria','lysosome','peroxisome','vesicle','centrosome','cytoskeleton','microtubule','microfilament'];
 const MB=[['无膜结构','No membrane'],['单层膜','Single membrane'],['双层膜','Double membrane']];
 const GROUPS=[[2,['nucleus','mitochondria']],[1,['roughER','smoothER','golgi','lysosome','peroxisome','vesicle']],[0,['ribosome','nucleolus','centrosome','cytoskeleton']]];
 const S=[
@@ -270,12 +286,14 @@ function cr(p,closed){
  return d+(closed?'Z':'');
 }
 const CX=500,CY=380,RX=455,RY=335;
-function blob(tm,off){
+function bpts(tm,off,n=60){
  const p=[];
- for(let i=0;i<60;i++){const a=i/60*Math.PI*2,k=1+.016*Math.sin(3*a+tm*.7)+.011*Math.sin(5*a-tm*.9)+.007*Math.sin(2*a+tm*.45);
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=1+.016*Math.sin(3*a+tm*.7)+.011*Math.sin(5*a-tm*.9)+.007*Math.sin(2*a+tm*.45);
   p.push([CX+(RX*k+off)*Math.cos(a),CY+(RY*k+off)*Math.sin(a)])}
- return cr(p,true);
+ return p;
 }
+const blob=(tm,off)=>cr(bpts(tm,off),true);
+function mesh(tm){const a=bpts(tm,-13,150),b=bpts(tm,-27,150),c=bpts(tm,-20,150);return'M'+a.map((q,i)=>f(i%3===0?q:i%3===1?b[i]:c[i])).join('L')+'Z'}
 const N={x:400,y:370,rx:150,ry:135};
 const ell=(o,a)=>[N.x+(N.rx+o)*Math.cos(a),N.y+(N.ry+o)*Math.sin(a)];
 const bz=(p,u)=>{const v=1-u;return[0,1].map(k=>v*v*v*p[0][k]+3*v*v*u*p[1][k]+3*v*u*u*p[2][k]+u*u*u*p[3][k])};
@@ -290,7 +308,7 @@ let chr='';
 for(let i=0;i<10;i++){
  const a=rnd()*6.28,r=Math.sqrt(rnd())*.75;let x=N.x+N.rx*r*Math.cos(a),y=N.y+N.ry*r*Math.sin(a),h=rnd()*6.28;const p=[[x,y]];
  for(let j=0;j<8;j++){h+=(rnd()-.5)*2.4;x+=Math.cos(h)*15;y+=Math.sin(h)*15;const e=((x-N.x)/132)**2+((y-N.y)/118)**2;if(e>1){x=N.x+(x-N.x)/Math.sqrt(e);y=N.y+(y-N.y)/Math.sqrt(e);h+=Math.PI}p.push([x,y])}
- chr+=`<path d="${cr(p)}"/>`;
+ chr+=`<path d="${cr(p)}"/>`+p.filter((q,j)=>j%2).map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.2" style="fill:var(--chr);stroke:none"/>`).join('');
 }
 let pores='';for(let d=-10;d<350;d+=24){const q=ell(0,rad(d));pores+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5.5"/>`}
 let nolG='';for(let i=0;i<16;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*27;nolG+=`<circle cx="${(425+r*Math.cos(a)).toFixed(1)}" cy="${(350+r*Math.sin(a)).toFixed(1)}" r="${(2+rnd()*2).toFixed(1)}"/>`}
@@ -347,9 +365,11 @@ const VR=[
 
 svg.innerHTML=`<g transform="translate(195 58)">
 <g class="org" data-id="cytoplasm"><path id="cyto" style="fill:var(--cy)"/></g>
-<g class="org" data-id="cytoskeleton" style="fill:none;stroke:var(--cyt);stroke-linecap:round"><path id="cortex" style="stroke-width:2;stroke-dasharray:6 5"/><g style="stroke-width:2.2;opacity:.8">${MT.map(m=>`<path d="M${f(m[0])}Q${f(m[1])} ${f(m[2])}"/>`).join('')}</g><g style="fill:var(--cen);stroke:none">${KIN.map((k,i)=>`<circle id="k${i}" r="4.5"/>`).join('')}</g></g>
+<g class="org" data-id="microfilament" style="fill:none;stroke:var(--act);stroke-linejoin:round"><path id="actZ" style="stroke-width:1.1;opacity:.75"/><path id="actL" style="stroke-width:2"/></g>
+<g class="org" data-id="microtubule" style="fill:none;stroke-linecap:round"><g style="stroke:var(--mt);stroke-width:4.4">${MT.map(m=>`<path d="M${f(m[0])}Q${f(m[1])} ${f(m[2])}"/>`).join('')}</g><g style="stroke:var(--cy);stroke-width:1.5">${MT.map(m=>`<path d="M${f(m[0])}Q${f(m[1])} ${f(m[2])}"/>`).join('')}</g><g style="fill:var(--cen);stroke:none">${KIN.map((k,i)=>`<circle id="k${i}" r="4.5"/>`).join('')}</g></g>
 <g class="org" data-id="smoothER" style="fill:none;stroke-linecap:round">${ser}</g>
-<g class="org" data-id="nucleus"><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:var(--npl);stroke:var(--nenv);stroke-width:11"/><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:none;stroke:var(--npl);stroke-width:3"/><g style="fill:none;stroke:var(--chr);stroke-width:3.5;stroke-linecap:round">${chr}</g><g style="fill:var(--npl);stroke:var(--nenv);stroke-width:2.5">${pores}</g></g>
+<g class="org" data-id="nucleus"><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:var(--npl);stroke:var(--nenv);stroke-width:11"/><ellipse cx="400" cy="370" rx="150" ry="135" style="fill:none;stroke:var(--npl);stroke-width:3"/><g style="fill:var(--npl);stroke:var(--nenv);stroke-width:2.5">${pores}</g></g>
+<g class="org" data-id="chromatin" style="fill:none;stroke:var(--chr);stroke-width:3.5;stroke-linecap:round">${chr}<path d="${cr([[290,312],[302,297],[318,292],[332,300],[346,293]])}"/></g>
 <g class="org" data-id="nucleolus"><circle cx="425" cy="350" r="36" style="fill:var(--nol)"/><g style="fill:var(--npl);opacity:.4">${nolG}</g></g>
 <g class="org" data-id="roughER" style="fill:none;stroke-linecap:round">${er}<g style="fill:var(--rib)">${erR}</g></g>
 <g class="org" data-id="golgi" style="fill:none;stroke-linecap:round">${gol}</g>
@@ -366,15 +386,15 @@ svg.innerHTML=`<g transform="translate(195 58)">
 </g>`;
 
 const $=id=>document.getElementById(id);
-const cyto=$('cyto'),cortex=$('cortex'),bil=$('bil'),ho=$('ho'),hi=$('hi');
+const cyto=$('cyto'),actZ=$('actZ'),actL=$('actL'),bil=$('bil'),ho=$('ho'),hi=$('hi');
 const mis=[...svg.querySelectorAll('.mi')],lys=[...svg.querySelectorAll('.ly')];
 const rbs=RB.map((r,i)=>$('r'+i)),ves=VR.map((v,i)=>$('v'+i)),kin=KIN.map((k,i)=>$('k'+i));
 const cargo=$('cargo'),ccore=$('ccore'),cring=$('cring'),chalo=$('chalo'),burst=$('burst');
 
 /* ---------- labels ---------- */
-const LB=[['mitochondria','L',150,[235,170]],['peroxisome','L',255,[268,275]],['cytoskeleton','L',335,[80,298]],['ribosome','L',410,[170,440]],['cytoplasm','L',480,[240,478]],['smoothER','L',565,[200,566]],
- ['nucleus','T',250,[330,270]],['nucleolus','T',390,[425,330]],['roughER','T',530,[481,160]],
- ['membrane','R',60,[735,93]],['lysosome','R',200,[880,240]],['golgi','R',320,[822,360]],['vesicle','R',420,[836,420]],['centrosome','B',640,[690,555]]];
+const LB=[['mitochondria','L',150,[235,170]],['peroxisome','L',255,[268,275]],['microfilament','L',335,[80,298]],['ribosome','L',410,[170,440]],['cytoplasm','L',480,[240,478]],['smoothER','L',565,[200,566]],
+ ['chromatin','T',270,[318,292]],['nucleolus','T',390,[425,330]],['roughER','T',530,[481,160]],
+ ['membrane','R',60,[735,93]],['lysosome','R',200,[880,240]],['golgi','R',320,[822,360]],['vesicle','R',420,[836,420]],['centrosome','B',640,[690,555]],['nucleus','B',440,ell(0,rad(80))],['microtubule','R',505,qb(MT[16],.5)]];
 function drawLabels(){
  const L=st.lang,both=L==='both';
  $('labs').style.display=st.labels?'':'none';
@@ -411,7 +431,8 @@ function renderInfo(){
 function sel(id){
  st.sel=id;
  svg.classList.toggle('dim',!!id);
- svg.querySelectorAll('[data-id]').forEach(g=>g.classList.toggle('on',g.dataset.id===id));
+ const CK=['microtubule','microfilament'];
+ svg.querySelectorAll('[data-id]').forEach(g=>g.classList.toggle('on',g.dataset.id===id||(id==='cytoskeleton'&&CK.includes(g.dataset.id))));
  renderInfo();
  showTag(id);
 }
@@ -460,7 +481,7 @@ function drawJ(now){
 /* ---------- ambient motion ---------- */
 let amb=0,prev=performance.now();
 function drawAmb(tm){
- cyto.setAttribute('d',blob(tm,0));bil.setAttribute('d',blob(tm,0));ho.setAttribute('d',blob(tm,6));hi.setAttribute('d',blob(tm,-6));cortex.setAttribute('d',blob(tm,-20));
+ cyto.setAttribute('d',blob(tm,0));bil.setAttribute('d',blob(tm,0));ho.setAttribute('d',blob(tm,6));hi.setAttribute('d',blob(tm,-6));actL.setAttribute('d',blob(tm,-13));actZ.setAttribute('d',mesh(tm));
  mis.forEach((m,i)=>{const [x,y,r]=MI[i];m.setAttribute('transform',`translate(${(x+3*Math.sin(tm*.4+i)).toFixed(1)} ${(y+3*Math.cos(tm*.33+i*2)).toFixed(1)}) rotate(${(r+5*Math.sin(tm*.5+i*1.7)).toFixed(1)})`)});
  lys.forEach((m,i)=>{const [x,y]=LY[i];m.setAttribute('transform',`translate(${(x+4*Math.sin(tm*.6+i*3)).toFixed(1)} ${(y+4*Math.cos(tm*.5+i)).toFixed(1)})`)});
  rbs.forEach((c,i)=>{const r=RB[i];c.setAttribute('cx',(r[0]+1.8*Math.sin(tm*r[3]*2+r[2])).toFixed(1));c.setAttribute('cy',(r[1]+1.8*Math.cos(tm*r[3]*1.7+r[2]*1.3)).toFixed(1))});
