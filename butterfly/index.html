@@ -510,7 +510,7 @@ function startLevel(){
   sel = hintPair = path = null; flyers = []; combo = 0; lastMatch = 0;
   hints = 3; shuffles = 3; timeLeft = L.time; levelStartScore = score;
   state = "play"; $("overlay").classList.add("hide");
-  resize(); hud(); toast(`第 ${level+1} 关 · ${L.name}`);
+  resize(); hud();
 }
 
 /* ---------- 绘制 ---------- */
@@ -522,9 +522,6 @@ function resize(){
   ox = (W - cw*(C+2))/2; oy = (H - ch*(R+2))/2;
 }
 const center = ([x,y]) => [ox + (x+.5)*cw, oy + (y+.5)*ch];
-let toastText = "", toastUntil = 0;
-function toast(t){ toastText = t; toastUntil = performance.now() + 1800; }
-
 function render(now){
   const W = board.parentNode.clientWidth, H = board.parentNode.clientHeight;
   bx.clearRect(0,0,W,H); fc.clearRect(0,0,W,H);
@@ -566,11 +563,6 @@ function render(now){
   // 配对特效：两只飞到一起 → 闪光 → 张开翅膀飞走，身后拖着星光
   flyers = flyers.filter(f => now - f.t0 < FLY_MS);
   for (const f of flyers) drawFlyer(f, now, W, H);
-  if (now < toastUntil){
-    fc.font = "bold 22px sans-serif"; fc.textAlign = "center"; fc.textBaseline = "middle";
-    fc.lineWidth = 5; fc.strokeStyle = "#fff"; fc.fillStyle = "#7a3fa8";
-    fc.strokeText(toastText, W/2, 18); fc.fillText(toastText, W/2, 18);
-  }
 }
 
 /* ---------- 连续配对鼓励：号角 + 语音 ---------- */
@@ -668,7 +660,7 @@ function paintBackground(){
 }
 
 /* ---------- 声音：实时合成，无外部文件 ---------- */
-let ac = null, soundOn = true, noteAt = 0, noteIdx = 0;
+let ac = null, soundOn = true;
 function audio(){ if (!ac){ const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === "suspended") ac.resume(); }
 function tone(freq, at, dur, vol, type="sine"){
   if (!ac || !soundOn) return;
@@ -695,15 +687,6 @@ function flySound(n){
   for (let i = 0; i < 16; i++) flutter(.45 + i*.095, .5*(1 - i/18), 900 + (i%2)*500);  // 扑翅声
   for (let i = 0; i < 6; i++) tone((2093 + i*262)*up, .6 + i*.13, .25, .03);  // 星光
 }
-const MELODY = [523,0,659,784,880,0,784,659,587,0,659,587,523,0,440,0,523,587,659,0,784,0,1047,880,784,0,659,587,523,0,0,0];
-setInterval(() => {
-  if (!ac || !soundOn || state !== "play") return;
-  const f = MELODY[noteIdx % MELODY.length];
-  if (f) tone(f, 0, .9, .035, "triangle");
-  if (noteIdx % 8 === 0) tone([131,175,196,131][(noteIdx/8) % 4], 0, 2.4, .05);
-  noteIdx++;
-}, 320);
-
 /* ---------- 交互 ---------- */
 function hud(){
   $("level").textContent = level+1; $("score").textContent = score; $("best").textContent = best;
@@ -725,7 +708,6 @@ fx.parentNode.addEventListener("pointerdown", e => {
   const [sx,sy] = sel, a = G[sy][sx], b = G[y][x];
   const p = isMate(a,b) && findPath(sel, [x,y]);
   if (!p){
-    if (isMate(a,b)) toast("连线最多只能拐两次弯");
     sel = [x,y]; tone(220, 0, .15, .08, "square"); return;
   }
   const now = performance.now();
@@ -740,7 +722,7 @@ fx.parentNode.addEventListener("pointerdown", e => {
   flySound(combo);
   slide(() => {
     applyFall();
-    if (occupied().length && !findMove()){ reshuffle(); toast("无路可连，已自动重排"); }
+    if (occupied().length && !findMove()){ reshuffle(); }
   }, SLIDE_DELAY);
   if (!occupied().length) win();
   saveBest(); hud();
@@ -813,7 +795,7 @@ function loop(now){
 }
 
 function menu(){
-  state = "menu"; G = null; path = null; flyers = []; toastUntil = 0;
+  state = "menu"; G = null; path = null; flyers = [];
   show(`<h1>蝶舞连连看</h1><canvas id="demo" width="400" height="200"></canvas>
 <p>找出两只<b>一模一样</b>的蝴蝶，<br>连起来它们就会张开翅膀飞走。<br>连线最多拐两次弯，清空棋盘即过关。<br>5 秒内接连配对有连击奖励！</p>
 <div class="levels" id="levels"></div>
