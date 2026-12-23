@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>蝶舞连连看</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#8a4f22;color:#2f4a3a;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center;padding:8px 12px;background:linear-gradient(#7fd4ff,#2f8fe0 55%,#1c6cc0);border-bottom:4px solid #0f4a8c;box-shadow:0 4px 10px #0006}
+.stat{color:#fff;font-size:18px;font-weight:bold;white-space:nowrap;text-shadow:0 2px 0 #0b3d78,0 0 4px #0b3d78}
+.stat b{color:#ffe94a}
+.stat.score b{font-size:38px;vertical-align:-3px}
+.stat.box{background:#0d4f96;border:2px solid #9fe0ff;border-radius:8px;padding:2px 14px;min-width:120px;text-align:center}
+.stat.box.score{font-size:28px;line-height:1.3;min-width:190px}
+.stat b{font-variant-numeric:tabular-nums}
+#timebar{width:150px;height:18px;background:#0b3d78;border:2px solid #cdefff;border-radius:9px;overflow:hidden}
+#timefill{height:100%;width:100%;background:#5cbf6a}
+button{font:inherit;font-size:15px;font-weight:bold;border:2px solid #fff6;border-radius:10px;padding:5px 13px;cursor:pointer;background:linear-gradient(#ffe27a,#f19a1f);color:#5a2c00;box-shadow:0 3px 0 #00000044}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(1px);box-shadow:none}
+main{flex:1;position:relative;min-height:0}
+#board,#fx{position:absolute;left:0;top:0;width:100%;height:100%}
+#fx{pointer-events:none}
+#overlay{position:fixed;inset:0;background:#1d3a2d88;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#overlay.hide{display:none}
+.card{background:#fffdf4;border-radius:22px;padding:20px 30px;text-align:center;max-width:480px;max-height:100%;overflow:auto;box-shadow:0 12px 40px #0004}
+.card h1{font-size:32px;margin-bottom:12px;color:#7a3fa8}
+.card p{line-height:1.8;margin-bottom:8px}
+.card button{background:#2f8fe0;color:#fff;font-size:18px;padding:10px 30px;margin:10px 5px 0}
+.card button.alt{background:#8a9a90}
+.levels{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0}
+.levels button{margin:0;padding:8px 0;font-size:17px;min-width:44px;white-space:nowrap}
+.levels button:disabled{background:#c9c9c9;color:#888;cursor:default;box-shadow:none}
+#demo{width:200px;height:100px}
+</style>
+</head>
+<body>
+<header>
+  <span class="stat" style="font-size:24px">第 <b id="level">1</b> 关</span>
+  <div id="timebar"><div id="timefill"></div></div>
+  <span class="stat"><b id="time">0</b> 秒</span>
+  <span class="stat box score">分数 <b id="score">0</b></span>
+  <span class="stat">最高 <b id="best">0</b></span>
+  <button id="hint">💡 提示 <b id="hints">3</b></button>
+  <button id="shuffle">🔄 重排 <b id="shuffles">3</b></button>
+  <button id="pause">⏸ 暂停</button>
+  <button id="sound">🔊 声音开</button>
+  <button id="exit">🚪 退出</button>
+</header>
+<main><canvas id="board"></canvas><canvas id="fx"></canvas></main>
+<div id="overlay"><div class="card" id="card"></div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const board = $("board"), bx = board.getContext("2d"), fx = $("fx"), fc = fx.getContext("2d");
+
+/* ---------- 蝴蝶图案：参照真实品种，全部由代码绘制 ---------- */
+// 坐标：身体在原点，左翅向 x 负方向。前翅 f、后翅 h 是依次平滑经过的轮廓点
+const FORE = {
+  round: [[0,-8],[-20,-34],[-46,-48],[-66,-46],[-70,-30],[-62,-10],[-40,2],[0,2]],
+  point: [[0,-8],[-22,-32],[-52,-50],[-74,-52],[-66,-32],[-62,-10],[-36,2],[0,2]],
+  long:  [[0,-8],[-24,-28],[-54,-44],[-74,-40],[-72,-28],[-50,-14],[-28,-2],[0,2]],
+  wavy:  [[0,-8],[-22,-36],[-50,-52],[-68,-48],[-62,-34],[-70,-22],[-60,-8],[-36,3],[0,2]]
+};
+const HIND = {
+  round: [[0,0],[-34,-4],[-56,8],[-58,28],[-44,46],[-24,50],[-8,34],[0,10]],
+  tail:  [[0,0],[-34,-4],[-56,10],[-50,30],[-38,38],[-44,54],[-36,57],[-28,42],[-10,36],[0,10]],
+  wavy:  [[0,0],[-36,-4],[-58,8],[-50,20],[-58,30],[-44,34],[-44,48],[-30,44],[-20,52],[-6,34],[0,10]],
+  small: [[0,0],[-26,-3],[-46,8],[-48,26],[-34,40],[-18,40],[-6,28],[0,10]]
+};
+function wingPath(g, p){
+  const n = p.length;
+  g.beginPath(); g.moveTo(...p[0]);
+  for (let i = 0; i < n-1; i++){
+    const a = p[Math.max(i-1,0)], b = p[i], c = p[i+1], d = p[Math.min(i+2,n-1)];
+    g.bezierCurveTo(b[0]+(c[0]-a[0])/6, b[1]+(c[1]-a[1])/6, c[0]-(d[0]-b[0])/6, c[1]-(d[1]-b[1])/6, c[0], c[1]);
+  }
+  g.closePath();
+}
+function dot(g, x, y, r, c){ g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function blob(g, x, y, rx, ry, rot, c){ g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); }
+function line(g, pts, w, c){ g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(...pts[0]); g.quadraticCurveTo(...pts[1], ...pts[2]); g.stroke(); }
+function veins(g, hind, w, c){
+  const ends = hind ? [[-58,6],[-62,22],[-52,42],[-36,54],[-18,54],[-4,42]] : [[-40,-54],[-66,-54],[-76,-36],[-70,-18],[-58,-2],[-34,6]];
+  ends.forEach(([x,y]) => {
+    line(g, [[0,0],[x*.5, y*.34],[x,y]], w, c);
+    line(g, [[x*.45, y*.38],[x*.72, y*.6],[x*.82, y*1.02]], w*.6, c);
+  });
+}
+// 沿外缘排一圈斑点
+function rim(g, p, c, r, inset=.9){
+  for (let i = 1; i < p.length-2; i++) for (const t of [0, .5]){
+    const x = p[i][0] + (p[i+1][0]-p[i][0])*t, y = p[i][1] + (p[i+1][1]-p[i][1])*t;
+    dot(g, x*inset, y*inset, r, c);
+  }
+}
+function eyespot(g, x, y, r, ring, iris){
+  dot(g,x,y,r,ring); dot(g,x,y,r*.74,"#16100c"); dot(g,x,y,r*.5,iris); dot(g,x+r*.08,y+r*.05,r*.3,"#0c0c14");
+  dot(g,x-r*.2,y-r*.22,r*.13,"#fff");
+}
+// f/h: 翅形；base: 从翅根到翅尖的渐变色；edge: 边缘色和宽度；art(g, 是否后翅, 轮廓)
+const SPECIES = [
+  { // 帝王蝶
+    f:"round", h:"round", base:["#c6480a","#ff8c12","#ffab2e"], edge:["#1a0f08",13],
+    art(g,h,p){ veins(g,h,2.6,"#1a0f08"); rim(g,p,"#fff8e8",1.9,.93); if (!h){ blob(g,-56,-40,4,2.6,.5,"#ffe2a0"); blob(g,-46,-42,3,2,.5,"#ffe2a0"); } } },
+  { // 蓝闪蝶
+    f:"wavy", h:"round", base:["#06296e","#0b7cf0","#5fe0ff"], edge:["#05081c",11],
+    art(g,h,p){ veins(g,h,1,"#04337a"); rim(g,p,"#e8faff",1.5,.93); blob(g,-28, h?16:-20,14,6,h?-.5:.6,"#bff4ff66"); } },
+  { // 黄凤蝶
+    f:"point", h:"tail", base:["#e8a800","#ffd818","#fff080"], edge:["#17120a",10],
+    art(g,h,p){
+      if (!h) [[-12,-28,4,-6],[-26,-42,-14,-8],[-42,-50,-32,-12],[-56,-52,-50,-20]].forEach(([a,b,c,d]) => line(g,[[a,b],[(a+c)/2-3,(b+d)/2],[c,d]],6,"#17120a"));
+      else { line(g,[[-10,0],[-22,20],[-20,40]],5,"#17120a"); blob(g,-36,32,18,7,-.5,"#17120a"); [[-46,24],[-36,32],[-24,38]].forEach(([x,y]) => dot(g,x,y,3.6,"#3f8cff")); dot(g,-10,33,5,"#ff4a1c"); }
+      veins(g,h,1.2,"#3a2a08"); } },
+  { // 孔雀蛱蝶
+    f:"wavy", h:"wavy", base:["#4a1408","#b3301a","#dc4a22"], edge:["#2a1a14",9],
+    art(g,h){ veins(g,h,1,"#5a160c");
+      if (!h){ blob(g,-42,-42,14,6,.3,"#1c0d0a"); eyespot(g,-53,-31,12,"#ffd860","#3b8ee8"); dot(g,-32,-40,3,"#fff2c0"); }
+      else eyespot(g,-36,19,14,"#cdbfae","#2f62c8"); } },
+  { // 红蛱蝶
+    f:"wavy", h:"round", base:["#2a1a14","#2c1d18","#1b1210"], edge:["#0e0807",6],
+    art(g,h,p){
+      if (!h){ line(g,[[-18,-28],[-38,-24],[-50,0]],10,"#ff4a1f"); [[-55,-42,5,3],[-62,-33,3,2.4],[-47,-45,3,2],[-58,-24,2,2]].forEach(a => blob(g,a[0],a[1],a[2],a[3],.4,"#fff")); }
+      else { line(g,[[-58,12],[-58,40],[-22,48]],13,"#ff5722"); rim(g,p,"#140c0a",2.2,.88); }
+      veins(g,h,.8,"#00000066"); } },
+  { // 菜粉蝶
+    f:"round", h:"small", base:["#c9d3a8","#fbfbee","#ffffff"], edge:["#8b8f74",3],
+    art(g,h){ veins(g,h,.9,"#9aa384");
+      if (!h){ blob(g,-64,-44,19,12,.5,"#2c2c2a"); dot(g,-44,-24,6,"#2c2c2a"); dot(g,-36,-8,4.5,"#2c2c2a"); }
+      else dot(g,-26,6,5,"#3a3a36"); } },
+  { // 绿鸟翼蝶
+    f:"long", h:"small", base:["#0a0f0c","#101a12","#0a0f0c"], edge:["#040604",6],
+    art(g,h){
+      if (!h){ line(g,[[-6,-12],[-34,-48],[-70,-38]],9,"#3df06a"); line(g,[[-10,-2],[-34,-4],[-58,-24]],8,"#1fd48a"); veins(g,h,1,"#04140a"); }
+      else { blob(g,-26,18,24,19,-.4,"#46ee5a"); veins(g,h,1.6,"#0a2010"); [[-36,24],[-26,31],[-15,31],[-42,13]].forEach(([x,y]) => dot(g,x,y,3.4,"#08100a")); dot(g,-10,8,5,"#ffd21c"); } } },
+  { // 紫闪蛱蝶
+    f:"point", h:"wavy", base:["#20093e","#7a2bd0","#4a1684"], edge:["#14081f",10],
+    art(g,h,p){ veins(g,h,1,"#2a0c52");
+      if (!h){ [[-46,-38,6,4],[-36,-25,8,5],[-28,-10,7,5],[-61,-42,3,2]].forEach(a => blob(g,a[0],a[1],a[2],a[3],.7,"#fff")); }
+      else { line(g,[[-20,-2],[-34,18],[-30,44]],7,"#f4eaff"); eyespot(g,-38,29,6,"#ff9a2e","#5a1ea0"); } } },
+  { // 天堂凤蝶
+    f:"point", h:"tail", base:["#00d8ff","#0a78ff","#04040c"], edge:["#030308",12],
+    art(g,h){
+      g.fillStyle = "#03040a";
+      if (!h){ g.beginPath(); g.moveTo(-80,-70); g.lineTo(-30,-58); g.quadraticCurveTo(-58,-30,-34,8); g.lineTo(-80,10); g.fill(); }
+      else { blob(g,-46,34,17,20,.5,"#03040a"); blob(g,-24,46,18,10,0,"#03040a"); }
+      veins(g,h,1.4,"#04123a"); } },
+  { // 透翅蝶
+    f:"long", h:"small", base:["#cfe6e4aa","#eefaf8aa","#dcefeeaa"], edge:["#6e2f12",8],
+    art(g,h,p){ veins(g,h,1.3,"#5a2a14"); rim(g,p,"#fff",1.4,.95); if (!h) line(g,[[-48,-46],[-50,-26],[-40,-6]],6,"#fffdf4"); } },
+  { // 红珠凤蝶
+    f:"long", h:"wavy", base:["#1c1418","#241a20","#0c090c"], edge:["#080508",4],
+    art(g,h){
+      if (!h){ veins(g,h,2.4,"#8d8288"); blob(g,-40,-24,14,7,.7,"#e9e2e4"); }
+      else { [[-44,13,9,6,-.3],[-42,27,9,6,.4],[-31,38,9,6,.9],[-17,42,7,5,1.4]].forEach(a => blob(g,...a,"#ff2e7e")); blob(g,-22,14,11,8,.5,"#fff4f6"); veins(g,h,1.5,"#140c10"); } } },
+  { // 猫头鹰蝶
+    f:"round", h:"round", base:["#3a2818","#8a6a42","#c9a874"], edge:["#3a2412",7],
+    art(g,h){ veins(g,h,1,"#4a3018");
+      [0,1,2].forEach(i => line(g, h ? [[-52+i*8,6+i*4],[-48+i*10,34+i*3],[-18+i*3,46-i*3]] : [[-60+i*12,-48+i*5],[-46+i*10,-24+i*4],[-52+i*12,-4]], 2.2, "#5a3c22"));
+      if (h) eyespot(g,-33,23,16,"#f2c24a","#3a2410"); else { dot(g,-55,-38,4,"#1a100a"); dot(g,-54,-39,1.4,"#fff"); } } },
+  { // 小红蛱蝶
+    f:"wavy", h:"wavy", base:["#8a4a2a","#ff8a5c","#ffb08a"], edge:["#5a3626",5],
+    art(g,h,p){
+      if (!h){ blob(g,-60,-40,20,13,.6,"#21140f"); [[-62,-44,3.4],[-54,-48,2.4],[-66,-34,2.4],[-52,-38,3]].forEach(([x,y,r]) => dot(g,x,y,r,"#fff")); [[-34,-30,7,4],[-24,-14,8,4],[-46,-16,5,6],[-36,-3,6,3]].forEach(a => blob(g,...a,.5,"#21140f")); }
+      else { [[-30,8],[-40,20],[-26,24]].forEach(([x,y]) => blob(g,x,y,6,4,.6,"#21140f")); rim(g,p,"#21140f",4,.78); rim(g,p,"#fff0e0",1.7,.93); }
+      veins(g,h,.9,"#5a2a18"); } },
+  { // 斑马长翅蝶
+    f:"long", h:"small", base:["#14100c","#1c1712","#0d0b08"], edge:["#080604",4],
+    art(g,h,p){
+      const y = "#fff25c";
+      if (!h){ line(g,[[-4,-12],[-26,-20],[-46,-12]],7,y); line(g,[[-20,-32],[-42,-30],[-62,-18]],7,y); line(g,[[-46,-46],[-58,-42],[-70,-32]],6,y); }
+      else { line(g,[[-2,6],[-28,6],[-52,18]],7,y); for (let i = 0; i < 6; i++) dot(g,-42+i*7,22+i*3.2-(i>3?(i-3)*3:0),2.6,y); rim(g,p,y,1.4,.9); } } },
+  { // 橙尖粉蝶
+    f:"round", h:"round", base:["#d8e6c8","#ffffff","#fffef6"], edge:["#4a4a40",4],
+    art(g,h){
+      if (!h){ blob(g,-64,-40,30,22,.5,"#ff7a00"); blob(g,-72,-46,12,13,.5,"#2a211c"); dot(g,-38,-20,3.6,"#2a211c"); veins(g,h,.8,"#b08a60"); }
+      else { [[-44,14,8,5],[-34,32,9,6],[-48,30,5,4],[-24,18,6,4],[-20,40,6,4]].forEach(a => blob(g,...a,.6,"#8fae4a")); veins(g,h,.8,"#a8b088"); } } },
+  { // 大帛斑蝶
+    f:"long", h:"round", base:["#e8d860","#f6f4ea","#ffffff"], edge:["#17150f",6],
+    art(g,h,p){ veins(g,h,2.2,"#17150f"); rim(g,p,"#17150f",4.4,.84); rim(g,p,"#fbfaf2",1.6,.95);
+      (h ? [[-32,14],[-40,28],[-22,30]] : [[-30,-24],[-46,-30],[-36,-10],[-56,-40]]).forEach(([x,y]) => blob(g,x,y,5,3.4,.6,"#17150f")); } }
+];
+function drawWing(g, id){
+  const sp = SPECIES[id];
+  [[HIND[sp.h], true], [FORE[sp.f], false]].forEach(([p, hind]) => {
+    const gr = g.createRadialGradient(0, 0, 2, 0, 0, 74);
+    sp.base.forEach((c,i) => gr.addColorStop(i/2, c));
+    wingPath(g, p); g.fillStyle = gr; g.fill();
+    g.save(); g.clip();
+    wingPath(g, p); g.strokeStyle = sp.edge[0]; g.lineWidth = sp.edge[1]; g.stroke();
+    sp.art(g, hind, p);
+    const shade = g.createRadialGradient(0, 0, 0, 0, 0, 30);   // 翅根绒毛阴影
+    shade.addColorStop(0, "#1a0e08cc"); shade.addColorStop(1, "#1a0e0800");
+    g.fillStyle = shade; g.fillRect(-80,-60,80,120);
+    g.restore();
+    wingPath(g, p); g.strokeStyle = "#1c120cdd"; g.lineWidth = 1.1; g.stroke();
+  });
+}
+function drawLeftWing(g, id){ // 展开时的左半身
+  drawWing(g, id);
+  // 半个身体与触角
+  g.fillStyle = "#2a1c14";
+  g.beginPath(); g.ellipse(0, 18, 4, 19, 0, Math.PI/2, Math.PI*1.5); g.fill();
+  g.beginPath(); g.ellipse(0, -8, 5.5, 13, 0, Math.PI/2, Math.PI*1.5); g.fill();
+  g.beginPath(); g.arc(0, -24, 5, Math.PI/2, Math.PI*1.5); g.fill();
+  for (let y = 6; y < 34; y += 6) line(g,[[-3.4,y],[-2,y+1],[0,y+1]],1,"#8a6a50");
+  dot(g,-3.4,-25,2,"#0a0604");
+  line(g,[[-2,-28],[-4,-46],[-15,-52]],1.4,"#2a1c14");
+  blob(g,-16,-52.5,3.6,2,.45,"#2a1c14");
+}
+// side 0 = 左翅（身体在右缘），side 1 = 右翅（镜像）；飞走时展开用
+function sprite(w, h, draw){
+  const c = document.createElement("canvas"); c.width = w*3; c.height = h*3;
+  const g = c.getContext("2d"); g.scale(3, 3); draw(g);
+  return c;
+}
+const WINGS = SPECIES.map((_, id) => [0, 1].map(side => sprite(80, 112, g => {
+  if (side){ g.translate(80, 0); g.scale(-1, 1); }
+  g.translate(76, 56); drawLeftWing(g, id);
+})));
+// 棋盘上的蝴蝶：合拢翅膀的侧面，头朝右
+const TILES = SPECIES.map((_, id) => sprite(128, 128, g => {
+  const wing = (dx, dy, tilt, k) => { g.save(); g.translate(62+dx, 92+dy); g.rotate(Math.PI/2 + tilt); g.scale(k, k); drawWing(g, id); g.restore(); };
+  wing(7, -5, -.2, .93);                       // 后面那片翅膀
+  g.globalCompositeOperation = "source-atop"; g.fillStyle = "#00000055"; g.fillRect(0, 0, 128, 128);
+  g.globalCompositeOperation = "source-over";
+  wing(0, 0, -.04, 1);
+  g.translate(62, 92);
+  [[2,-6,22],[9,8,22],[15,24,19]].forEach(([x,fx,fy]) => line(g, [[x,4],[fx+3,9],[fx,fy]], 1.8, "#2a1c14"));
+  blob(g, -14, 5, 21, 6, .13, "#2a1c14");
+  for (let x = -28; x < -4; x += 6) line(g, [[x,1],[x+2,6],[x,10]], 1, "#8a6a50");
+  blob(g, 8, 2, 12, 8, -.1, "#3a281c");
+  dot(g, 22, 0, 7, "#2a1c14"); dot(g, 24.5, -2, 3.2, "#0a0604"); dot(g, 23.5, -3.2, 1.1, "#fff");
+  line(g, [[23,-5],[36,-24],[56,-27]], 1.6, "#2a1c14"); dot(g, 56, -27, 3, "#2a1c14");
+  line(g, [[26,-3],[44,-10],[61,-6]], 1.6, "#2a1c14"); dot(g, 61, -6, 3, "#2a1c14");
+  line(g, [[27,3],[38,12],[32,17]], 1.2, "#2a1c14");
+}));
+
+/* ---------- 关卡与状态 ---------- */
+// # 表示放蝴蝶的格子
+const SHAPE = {
+  rect: (c, r) => Array(r).fill("#".repeat(c)),
+  heart: [
+    "..###....###..",
+    ".#####..#####.",
+    "##############",
+    "##############",
+    ".############.",
+    "..##########..",
+    "....######....",
+    "......##......"],
+  diamond: [
+    "......##......",
+    "....######....",
+    "..##########..",
+    "##############",
+    "##############",
+    "..##########..",
+    "....######....",
+    "......##......"],
+  ring: [
+    "...########...",
+    ".############.",
+    "#####....#####",
+    "####......####",
+    "####......####",
+    "#####....#####",
+    ".############.",
+    "...########..."],
+  cross: [
+    "....######....",
+    "....######....",
+    "##############",
+    "##############",
+    "##############",
+    "##############",
+    "....######....",
+    "....######...."],
+  butterfly: [
+    "###........###",
+    "#####....#####",
+    "######..######",
+    ".############.",
+    "..##########..",
+    ".############.",
+    "######..######",
+    ".####....####."],
+  hourglass: [
+    "##############",
+    ".############.",
+    "...########...",
+    ".....####.....",
+    ".....####.....",
+    "...########...",
+    ".############.",
+    "##############"],
+  pyramid: [
+    "......##......",
+    ".....####.....",
+    "....######....",
+    "...########...",
+    "..##########..",
+    ".############.",
+    "##############",
+    "##############"],
+  xshape: [
+    "####......####",
+    ".####....####.",
+    "..####..####..",
+    "...########...",
+    "...########...",
+    "..####..####..",
+    ".####....####.",
+    "####......####"],
+  frame: [
+    "##############",
+    "##############",
+    "##..........##",
+    "##..######..##",
+    "##..######..##",
+    "##..........##",
+    "##############",
+    "##############"],
+  stairs: [
+    "####..........",
+    "######........",
+    "########......",
+    "##########....",
+    "....##########",
+    "......########",
+    "........######",
+    "..........####"],
+  flower: [
+    "...###..###...",
+    "..##########..",
+    "#####.##.#####",
+    "######..######",
+    "######..######",
+    "#####.##.#####",
+    "..##########..",
+    "...###..###..."],
+  crown: [
+    "##....##....##",
+    "###..####..###",
+    "####.####.####",
+    "##############",
+    "##############",
+    "##############",
+    ".############.",
+    ".############."],
+  star: [
+    "......##......",
+    ".....####.....",
+    "##############",
+    ".############.",
+    "...########...",
+    "..##########..",
+    "..####..####..",
+    ".###......###."],
+  islands: [
+    "####..##..####",
+    "####..##..####",
+    "####..##..####",
+    "..............",
+    "..............",
+    "####..##..####",
+    "####..##..####",
+    "####..##..####"],
+  twin: [
+    "######..######",
+    "######..######",
+    "######..######",
+    "##..##..##..##",
+    "##..##..##..##",
+    "######..######",
+    "######..######",
+    "######..######"]
+};
+const LEVELS = [
+  { map:SHAPE.rect(8,6),   kinds:8,  time:150, fall:"",       name:"初见花园" },
+  { map:SHAPE.rect(10,6),  kinds:10, time:180, fall:"",       name:"蝶影渐多" },
+  { map:SHAPE.heart,       kinds:12, time:240, fall:"",       name:"爱心花圃" },
+  { map:SHAPE.diamond,     kinds:12, time:220, fall:"down",   name:"菱形水晶（向下靠拢）" },
+  { map:SHAPE.ring,        kinds:14, time:260, fall:"",       name:"花环" },
+  { map:SHAPE.cross,       kinds:14, time:250, fall:"left",   name:"十字路口（向左靠拢）" },
+  { map:SHAPE.butterfly,   kinds:15, time:270, fall:"center", name:"大蝴蝶（向中间靠拢）" },
+  { map:SHAPE.hourglass,   kinds:16, time:250, fall:"up",     name:"沙漏（向上靠拢）" },
+  { map:SHAPE.twin,        kinds:16, time:270, fall:"split",  name:"双子窗（向两边散开）" },
+  { map:SHAPE.pyramid, kinds:14, time:220, fall:"down", name:"金字塔（向下靠拢）" },
+  { map:SHAPE.xshape, kinds:15, time:230, fall:"", name:"交叉小径" },
+  { map:SHAPE.frame, kinds:15, time:250, fall:"center", name:"回字花坛（向中间靠拢）" },
+  { map:SHAPE.stairs, kinds:15, time:220, fall:"left", name:"阶梯山坡（向左靠拢）" },
+  { map:SHAPE.flower, kinds:16, time:250, fall:"", name:"繁花盛开" },
+  { map:SHAPE.crown, kinds:16, time:260, fall:"up", name:"蝶后皇冠（向上靠拢）" },
+  { map:SHAPE.star, kinds:16, time:220, fall:"right", name:"星光（向右靠拢）" },
+  { map:SHAPE.islands, kinds:16, time:210, fall:"split", name:"九座小岛（向两边散开）" },
+  { map:SHAPE.rect(14,8), kinds:16, time:270, fall:"center", name:"蝶舞漫天（终极挑战）" }
+];
+let MASK;
+let G, C, R, level = 0, score = 0, levelStartScore = 0, sel = null, hintPair = null, path = null, flyers = [];
+let timeLeft = 0, state = "menu", hints = 3, shuffles = 3, combo = 0, lastMatch = 0;
+let cw = 40, ch = 56, ox = 0, oy = 0;
+let unlocked = 1; try { unlocked = Math.min(LEVELS.length, +localStorage.getItem("butterflyUnlocked") || 1); } catch(e){}
+let best = 0; try { best = +localStorage.getItem("butterflyBest") || 0; } catch(e){}
+
+const inShape = (x, y) => MASK[y-1][x-1] === "#";
+const rnd = n => Math.random()*n | 0;
+function mix(a){ for (let i = a.length-1; i > 0; i--){ const j = rnd(i+1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const occupied = () => { const a = []; for (let y = 1; y <= R; y++) for (let x = 1; x <= C; x++) if (G[y][x]) a.push([x, y]); return a; };
+
+/* ---------- 连线规则：最多拐两次弯，可从棋盘外绕行 ---------- */
+function clearLine(x1, y1, x2, y2){ // 同行或同列，两端之间（不含端点）全空
+  const dx = Math.sign(x2-x1), dy = Math.sign(y2-y1);
+  for (let x = x1+dx, y = y1+dy; x !== x2 || y !== y2; x += dx, y += dy) if (G[y][x]) return false;
+  return true;
+}
+function findPath(a, b){
+  const [x1,y1] = a, [x2,y2] = b;
+  let bestP = null, bestLen = 1e9;
+  const tryPts = pts => {
+    let len = 0;
+    for (let i = 1; i < pts.length; i++){
+      const [px,py] = pts[i-1], [qx,qy] = pts[i];
+      if (i < pts.length-1 && G[qy][qx]) return;
+      if (!clearLine(px,py,qx,qy)) return;
+      len += Math.abs(qx-px) + Math.abs(qy-py);
+    }
+    if (len < bestLen){ bestLen = len; bestP = pts.filter((p,i) => !i || p[0] !== pts[i-1][0] || p[1] !== pts[i-1][1]); }
+  };
+  for (let x = 0; x < C+2; x++) tryPts([a, ...(x !== x1 ? [[x,y1]] : []), ...(x !== x2 ? [[x,y2]] : []), b]);
+  for (let y = 0; y < R+2; y++) tryPts([a, ...(y !== y1 ? [[x1,y]] : []), ...(y !== y2 ? [[x2,y]] : []), b]);
+  return bestP;
+}
+const isMate = (p, q) => p.id === q.id;
+function findMove(){
+  const a = occupied();
+  for (let i = 0; i < a.length; i++) for (let j = i+1; j < a.length; j++){
+    const [x,y] = a[i], [u,v] = a[j];
+    if (isMate(G[y][x], G[v][u]) && findPath(a[i], a[j])) return [a[i], a[j]];
+  }
+  return null;
+}
+function reshuffle(){
+  const pos = occupied(), tiles = pos.map(([x,y]) => G[y][x]);
+  if (!pos.length) return;
+  for (let n = 0; n < 60; n++){
+    mix(tiles); pos.forEach(([x,y], i) => G[y][x] = tiles[i]);
+    if (findMove()) return;
+  }
+  // 兜底：找一对可连通的位置，把一对相同的蝴蝶换过去
+  for (let i = 0; i < pos.length; i++) for (let j = i+1; j < pos.length; j++){
+    if (!findPath(pos[i], pos[j])) continue;
+    const [x,y] = pos[i], [u,v] = pos[j];
+    const first = G[y][x];
+    const [mx,my] = pos.find(([p,q]) => (p !== x || q !== y) && isMate(first, G[q][p]));
+    [G[v][u], G[my][mx]] = [G[my][mx], G[v][u]];
+    return;
+  }
+}
+function applyFall(){
+  const f = LEVELS[level].fall;
+  if (!f) return;
+  const squeeze = (cells, mode) => { // cells 按顺序排列；mode: 0 靠首端, 1 靠尾端, 2 居中
+    const t = cells.map(([x,y]) => G[y][x]).filter(Boolean);
+    const gap = cells.length - t.length, start = mode === 0 ? 0 : mode === 1 ? gap : gap >> 1;
+    cells.forEach(([x,y], i) => G[y][x] = t[i-start] || null);
+  };
+  const col = x => Array.from({length:R}, (_,i) => [x, i+1]).filter(([x,y]) => inShape(x,y));
+  const row = (y, from=1, to=C) => Array.from({length:to-from+1}, (_,i) => [from+i, y]).filter(([x,y]) => inShape(x,y));
+  if (f === "down" || f === "up") for (let x = 1; x <= C; x++) squeeze(col(x), f === "down" ? 1 : 0);
+  else for (let y = 1; y <= R; y++){
+    if (f === "split"){ squeeze(row(y, 1, C/2), 0); squeeze(row(y, C/2+1, C), 1); }
+    else squeeze(row(y), f === "left" ? 0 : f === "right" ? 1 : 2);
+  }
+}
+
+// 让蝴蝶从原位置平滑滑到新位置：先记位置，执行移动，再给挪动过的蝴蝶加动画
+const SLIDE_MS = 800, SLIDE_DELAY = 450;
+function slide(move, delay){
+  const before = new Map(occupied().map(([x,y]) => [G[y][x], [x,y]]));
+  move();
+  const now = performance.now();
+  for (const [x,y] of occupied()){
+    const t = G[y][x], from = before.get(t);
+    if (from && (from[0] !== x || from[1] !== y)) t.slide = { from:drawnAt(t, from, now), t0:now + delay };
+  }
+}
+function drawnAt(t, to, now){ // 蝴蝶此刻应画在哪一格（可以是小数）
+  const a = t.slide;
+  if (!a) return to;
+  const k = Math.max(0, Math.min(1, (now - a.t0) / SLIDE_MS));
+  if (k === 1){ delete t.slide; return to; }
+  const e = k < .5 ? 4*k*k*k : 1 - Math.pow(2 - 2*k, 3)/2;   // 缓起缓停
+  return [a.from[0] + (to[0]-a.from[0])*e, a.from[1] + (to[1]-a.from[1])*e];
+}
+
+function startLevel(){
+  const L = LEVELS[level];
+  MASK = L.map; R = MASK.length; C = MASK[0].length;
+  const count = MASK.join("").split("#").length - 1;
+  const ids = mix([...SPECIES.keys()]).slice(0, L.kinds), tiles = [];
+  for (let i = 0; i < count/2; i++){ const id = ids[i % ids.length]; tiles.push({id}, {id}); }
+  mix(tiles);
+  G = Array.from({length:R+2}, () => Array(C+2).fill(null));
+  for (let y = 1; y <= R; y++) for (let x = 1; x <= C; x++) if (inShape(x,y)) G[y][x] = tiles.pop();
+  if (!findMove()) reshuffle();
+  sel = hintPair = path = null; flyers = []; combo = 0; lastMatch = 0;
+  hints = 3; shuffles = 3; timeLeft = L.time; levelStartScore = score;
+  state = "play"; $("overlay").classList.add("hide");
+  resize(); hud(); toast(`第 ${level+1} 关 · ${L.name}`);
+}
+
+/* ---------- 绘制 ---------- */
+function resize(){
+  const main = board.parentNode, W = main.clientWidth, H = main.clientHeight, d = devicePixelRatio || 1;
+  for (const c of [board, fx]){ c.width = W*d; c.height = H*d; c.getContext("2d").setTransform(d,0,0,d,0,0); }
+  if (!G) return;
+  ch = cw = Math.min(H / (R+1.3), W / (C+1.3), 100);
+  ox = (W - cw*(C+2))/2; oy = (H - ch*(R+2))/2;
+}
+const center = ([x,y]) => [ox + (x+.5)*cw, oy + (y+.5)*ch];
+let toastText = "", toastUntil = 0;
+function toast(t){ toastText = t; toastUntil = performance.now() + 1800; }
+
+function render(now){
+  const W = board.parentNode.clientWidth, H = board.parentNode.clientHeight;
+  bx.clearRect(0,0,W,H); fc.clearRect(0,0,W,H);
+  if (G){
+    const cells = [];
+    for (let y = 1; y <= R; y++) for (let x = 1; x <= C; x++) if (inShape(x,y)) cells.push([x,y]);
+    for (const [pad, color] of [[9, "#5d6468"], [6, "#d8dde0"], [3, "#8f969a"]]){
+      bx.fillStyle = color;
+      for (const [x,y] of cells) bx.fillRect(ox+x*cw-pad, oy+y*ch-pad, cw+pad*2, ch+pad*2);
+    }
+    for (const [x,y] of cells){
+      bx.fillStyle = (x+y) % 2 ? "#cdd2d5" : "#bcc2c5";
+      bx.fillRect(ox + x*cw, oy + y*ch, cw, ch);
+    }
+  }
+  if (G && state !== "pause") for (const [x,y] of occupied()){
+    const t = G[y][x], [vx,vy] = drawnAt(t, [x,y], now), px = ox + vx*cw, py = oy + vy*ch;
+    const isSel = sel && sel[0] === x && sel[1] === y;
+    const isHint = hintPair && hintPair.some(p => p[0] === x && p[1] === y);
+    if (isSel || (isHint && now % 600 < 300)){
+      bx.fillStyle = isSel ? "#fff27a" : "#ffa9d4"; bx.fillRect(px, py, cw, ch);
+      bx.strokeStyle = isSel ? "#f07800" : "#d81b72"; bx.lineWidth = 3; bx.strokeRect(px+1.5, py+1.5, cw-3, ch-3);
+    }
+    bx.save(); bx.shadowColor = "#0006"; bx.shadowBlur = 3; bx.shadowOffsetY = 2;
+    bx.drawImage(TILES[t.id], px - cw*.02, py - ch*.03, cw*1.04, ch*1.04);
+    bx.restore();
+  }
+  if (path){
+    if (now > path.until) path = null;
+    else {
+      fc.lineJoin = fc.lineCap = "round";
+      for (const [color, width] of [["#ff9d00", 7], ["#fff8b0", 3]]){
+        fc.strokeStyle = color; fc.lineWidth = width; fc.beginPath();
+        path.pts.forEach((p,i) => fc[i ? "lineTo" : "moveTo"](...center(p)));
+        fc.stroke();
+      }
+    }
+  }
+  // 配对特效：两只飞到一起 → 闪光 → 张开翅膀飞走，身后拖着星光
+  flyers = flyers.filter(f => now - f.t0 < FLY_MS);
+  for (const f of flyers) drawFlyer(f, now, W, H);
+  if (now < toastUntil){
+    fc.font = "bold 22px sans-serif"; fc.textAlign = "center"; fc.textBaseline = "middle";
+    fc.lineWidth = 5; fc.strokeStyle = "#fff"; fc.fillStyle = "#7a3fa8";
+    fc.strokeText(toastText, W/2, 18); fc.fillText(toastText, W/2, 18);
+  }
+}
+
+/* ---------- 连续配对鼓励：号角 + 语音 ---------- */
+const COMBO_MS = 5000;
+// 连击数从 2 起依次对应，超过后一直用最后一个
+const PRAISE = ["不错哦！","很棒！","太厉害了！","超级棒！","无人能挡！","蝶神降临！"];
+function cheer(n){
+  const i = Math.min(n-2, PRAISE.length-1), text = PRAISE[i];
+  const up = Math.pow(2, i/12);
+  [523, 659, 784].slice(0, 2 + (i > 1)).forEach((f,k) => tone(f*up, k*.09, .18, .1, "square"));
+  [1047, 1319, 1568].forEach(f => tone(f*up, .28, .55, .07, "triangle"));
+  if (soundOn && window.speechSynthesis){   // 电脑装有中文语音时念出来
+    const voice = speechSynthesis.getVoices().find(v => v.lang.startsWith("zh") && v.localService);
+    if (voice){
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice; u.lang = voice.lang; u.rate = 1.15; u.pitch = 1.3;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  }
+}
+const FLY_MS = 2600, MEET = .17;
+const GLOW = ["#fff6a8","#ffffff","#ffb3e6","#a8f0ff"];
+function star(g, x, y, r, c){
+  g.fillStyle = c; g.beginPath(); g.moveTo(x, y-r);
+  g.quadraticCurveTo(x, y, x+r, y); g.quadraticCurveTo(x, y, x, y+r);
+  g.quadraticCurveTo(x, y, x-r, y); g.quadraticCurveTo(x, y, x, y-r); g.fill();
+}
+function flightPos(f, k, H){ // k: MEET 之后的飞行进度
+  const t = Math.max(0, (k - MEET) / (1 - MEET));
+  const dir = f.mid[0] > board.parentNode.clientWidth/2 ? -1 : 1;
+  return [ f.mid[0] + dir*t*t*240 + Math.sin(t*11)*46*Math.min(1,t*2),
+           f.mid[1] - Math.pow(t, 1.7)*(f.mid[1]+160) + Math.sin(t*23)*9 ];
+}
+function drawFlyer(f, now, W, H){
+  const k = (now - f.t0) / FLY_MS, w0 = cw*.95;
+  fc.save();
+  if (k < MEET){
+    const m = 1 - Math.pow(1 - k/MEET, 3);
+    f.ends.forEach(from => {
+      const x = from[0] + (f.mid[0] - from[0])*m;
+      const y = from[1] + (f.mid[1] - from[1])*m - Math.sin(m*Math.PI)*ch*.5;
+      fc.drawImage(TILES[f.id], x - cw/2, y - ch/2, cw, ch);
+    });
+  } else {
+    const t = (k - MEET) / (1 - MEET);
+    for (let j = 1; j <= 22; j++){           // 星光尾迹
+      const kj = k - j*.014; if (kj < MEET) break;
+      const [px,py] = flightPos(f, kj, H);
+      fc.globalAlpha = (1 - j/23) * (1 - t*.5);
+      star(fc, px + Math.sin(j*12.9)*16, py + Math.cos(j*7.7)*14 + j*2, 8 - j*.25, GLOW[j%4]);
+    }
+    if (t < .35){                            // 合体闪光与爆开的星星
+      const b = t / .35;
+      fc.globalAlpha = 1 - b;
+      const gr = fc.createRadialGradient(f.mid[0], f.mid[1], 0, f.mid[0], f.mid[1], cw*(1+b*1.6));
+      gr.addColorStop(0, "#fffbe0"); gr.addColorStop(.4, "#ffe25a99"); gr.addColorStop(1, "#ffe25a00");
+      fc.fillStyle = gr; fc.fillRect(f.mid[0]-cw*3, f.mid[1]-cw*3, cw*6, cw*6);
+      for (let i = 0; i < 16; i++){
+        const a = i*Math.PI/8, d = cw*(.4 + (i%2 ? 2 : 1.4)*(1-(1-b)*(1-b)));
+        star(fc, f.mid[0]+Math.cos(a)*d, f.mid[1]+Math.sin(a)*d, (i%2 ? 7 : 11)*(1-b*.5), GLOW[i%4]);
+      }
+    }
+    const [x,y] = flightPos(f, k, H), [nx] = flightPos(f, k+.01, H);
+    const grow = 1 + .7*Math.sin(Math.min(1, t*2.2)*Math.PI/2);
+    const w = w0*grow, h = w*1.4, flap = .18 + .82*Math.abs(Math.cos(t*42));
+    fc.globalAlpha = t > .85 ? (1-t)/.15 : 1;
+    fc.translate(x, y); fc.rotate(Math.max(-.45, Math.min(.45, (nx-x)*.05)));
+    fc.shadowColor = "#0006"; fc.shadowBlur = 8; fc.shadowOffsetX = 10*Math.min(1,t*4); fc.shadowOffsetY = 18*Math.min(1,t*4);
+    fc.drawImage(WINGS[f.id][0], -w*.95*flap, -h/2, w*flap, h);
+    fc.drawImage(WINGS[f.id][1], -w*.05*flap, -h/2, w*flap, h);
+  }
+  fc.restore();
+}
+
+// 泥土与绿植背景（固定种子，每次打开一样）
+function paintBackground(){
+  const c = document.createElement("canvas"); c.width = c.height = 480;
+  const g = c.getContext("2d"); let seed = 7;
+  const r = n => (seed = (seed*16807) % 2147483647) / 2147483647 * n;
+  g.fillStyle = "#8a4f22"; g.fillRect(0,0,480,480);
+  const wrap = draw => { const x = r(480), y = r(480); for (const dx of [-480,0,480]) for (const dy of [-480,0,480]){ g.save(); g.translate(x+dx, y+dy); draw(); g.restore(); } };
+  for (let i = 0; i < 420; i++){ const col = ["#7a421b","#9a5c2a","#6d3a17","#a96d38"][i%4], s = 2 + r(9); wrap(() => dot(g, 0, 0, s, col)); }
+  for (let i = 0; i < 16; i++){
+    const rot = r(6.3), n = 5 + (r(4)|0), len = 16 + r(20), col = ["#3f7d22","#5a9e2c","#2f641c"][i%3];
+    wrap(() => {
+      g.rotate(rot); g.shadowColor = "#0005"; g.shadowBlur = 5; g.shadowOffsetY = 3;
+      for (let k = 0; k < n; k++){
+        g.rotate(Math.PI*2/n); g.fillStyle = col;
+        g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(len*.6, -len*.45, len*1.3, 0); g.quadraticCurveTo(len*.6, len*.45, 0, 0); g.fill();
+        g.strokeStyle = "#b9e07a88"; g.lineWidth = 1; g.beginPath(); g.moveTo(0,0); g.lineTo(len, 0); g.stroke();
+      }
+    });
+  }
+  document.body.style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
+/* ---------- 声音：实时合成，无外部文件 ---------- */
+let ac = null, soundOn = true, noteAt = 0, noteIdx = 0;
+function audio(){ if (!ac){ const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === "suspended") ac.resume(); }
+function tone(freq, at, dur, vol, type="sine"){
+  if (!ac || !soundOn) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.02); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+.05);
+}
+let noiseBuf = null;
+function flutter(at, vol, freq){ // 一次扇翅：短促的滤波噪声
+  if (!ac || !soundOn) return;
+  if (!noiseBuf){
+    noiseBuf = ac.createBuffer(1, ac.sampleRate*.2, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+  }
+  const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at;
+  src.buffer = noiseBuf; flt.type = "bandpass"; flt.frequency.value = freq; flt.Q.value = 1.2;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.015); g.gain.exponentialRampToValueAtTime(0.0001, t+.07);
+  src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start(t); src.stop(t+.1);
+}
+function flySound(n){
+  const up = Math.pow(2, Math.min(n-1, 6)/12);                     // 连击时音调升高
+  [784, 988, 1175, 1568].forEach((f,i) => tone(f*up, .28 + i*.06, .5, .12));  // 合体叮咚
+  for (let i = 0; i < 16; i++) flutter(.45 + i*.095, .5*(1 - i/18), 900 + (i%2)*500);  // 扑翅声
+  for (let i = 0; i < 6; i++) tone((2093 + i*262)*up, .6 + i*.13, .25, .03);  // 星光
+}
+const MELODY = [523,0,659,784,880,0,784,659,587,0,659,587,523,0,440,0,523,587,659,0,784,0,1047,880,784,0,659,587,523,0,0,0];
+setInterval(() => {
+  if (!ac || !soundOn || state !== "play") return;
+  const f = MELODY[noteIdx % MELODY.length];
+  if (f) tone(f, 0, .9, .035, "triangle");
+  if (noteIdx % 8 === 0) tone([131,175,196,131][(noteIdx/8) % 4], 0, 2.4, .05);
+  noteIdx++;
+}, 320);
+
+/* ---------- 交互 ---------- */
+function hud(){
+  $("level").textContent = level+1; $("score").textContent = score; $("best").textContent = best;
+  $("hints").textContent = hints; $("shuffles").textContent = shuffles;
+  $("time").textContent = Math.ceil(timeLeft);
+  const k = timeLeft / LEVELS[level].time;
+  $("timefill").style.width = Math.max(0, Math.min(1,k))*100 + "%";
+  $("timefill").style.background = k < .2 ? "#e5533d" : k < .45 ? "#f0b429" : "#5cbf6a";
+}
+function saveBest(){ if (score > best){ best = score; try { localStorage.setItem("butterflyBest", best); } catch(e){} } }
+
+fx.parentNode.addEventListener("pointerdown", e => {
+  if (state !== "play") return;
+  audio();
+  const rc = board.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rc.left - ox)/cw), y = Math.floor((e.clientY - rc.top - oy)/ch);
+  if (x < 1 || x > C || y < 1 || y > R || !G[y][x]) { sel = null; return; }
+  if (!sel || (sel[0] === x && sel[1] === y)){ sel = sel ? null : [x,y]; tone(600, 0, .1, .1); return; }
+  const [sx,sy] = sel, a = G[sy][sx], b = G[y][x];
+  const p = isMate(a,b) && findPath(sel, [x,y]);
+  if (!p){
+    if (isMate(a,b)) toast("连线最多只能拐两次弯");
+    sel = [x,y]; tone(220, 0, .15, .08, "square"); return;
+  }
+  const now = performance.now();
+  combo = now - lastMatch < COMBO_MS ? combo+1 : 1; lastMatch = now;
+  score += 10 + (combo-1)*5; timeLeft = Math.min(LEVELS[level].time, timeLeft+1);
+  if (combo >= 2) cheer(combo);
+  path = { pts:p, until:now+260 };
+  const c1 = center(sel), c2 = center([x,y]);
+  const mid = [(c1[0]+c2[0])/2, (c1[1]+c2[1])/2];
+  flyers.push({ id:a.id, ends:[c1, c2], mid, t0:now });
+  G[sy][sx] = G[y][x] = null; sel = hintPair = null;
+  flySound(combo);
+  slide(() => {
+    applyFall();
+    if (occupied().length && !findMove()){ reshuffle(); toast("无路可连，已自动重排"); }
+  }, SLIDE_DELAY);
+  if (!occupied().length) win();
+  saveBest(); hud();
+});
+
+function show(html, buttons){
+  $("card").innerHTML = html;
+  buttons.forEach(([label, fn, cls]) => {
+    const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls;
+    b.onclick = () => { audio(); fn(); }; $("card").appendChild(b);
+  });
+  $("overlay").classList.remove("hide");
+}
+function win(){
+  state = "over";
+  const bonus = Math.ceil(timeLeft)*2; score += bonus; saveBest();
+  unlocked = Math.max(unlocked, Math.min(LEVELS.length, level+2));
+  try { localStorage.setItem("butterflyUnlocked", unlocked); } catch(e){}
+  [523,659,784,1047].forEach((f,i) => tone(f, i*.14, .5, .12));
+  setTimeout(() => {
+    const last = level === LEVELS.length-1;
+    show(`<h1>${last ? "全部通关！" : "过关啦！"}</h1><p>时间奖励 +${bonus}<br>当前分数 ${score}</p>`,
+      [[last ? "再玩一遍" : "下一关", () => { if (last){ level = 0; score = 0; } else level++; startLevel(); }]]);
+  }, FLY_MS);
+}
+function lose(){
+  state = "over"; saveBest();
+  show(`<h1>时间到</h1><p>本次分数 ${score}<br>最高分 ${best}</p>`, [
+    ["再试本关", () => { score = levelStartScore; startLevel(); }],
+    ["从头开始", () => { level = 0; score = 0; startLevel(); }, "alt"]
+  ]);
+}
+function togglePause(){
+  if (state === "play"){
+    state = "pause";
+    show("<h1>暂停中</h1><p>休息一下眼睛～</p>", [
+      ["继续", togglePause],
+      ["重开本关", () => { score = levelStartScore; startLevel(); }, "alt"]
+    ]);
+  } else if (state === "pause"){ state = "play"; $("overlay").classList.add("hide"); }
+}
+$("hint").onclick = () => {
+  if (state !== "play" || !hints || hintPair) return;
+  hintPair = findMove(); if (hintPair){ hints--; sel = null; hud(); }
+};
+$("shuffle").onclick = () => {
+  if (state !== "play" || !shuffles) return;
+  shuffles--; sel = hintPair = null; slide(reshuffle, 0); hud();
+};
+$("pause").onclick = togglePause;
+$("sound").onclick = () => { soundOn = !soundOn; audio(); $("sound").textContent = soundOn ? "🔊 声音开" : "🔇 声音关"; };
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "h") $("hint").click();
+  else if (k === "r") $("shuffle").click();
+  else if (k === "p" || k === " " || k === "escape"){ e.preventDefault(); if (!e.repeat) togglePause(); }
+});
+document.querySelectorAll("header button").forEach(b => b.addEventListener("click", () => b.blur()));
+addEventListener("resize", resize);
+document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
+
+let last = performance.now();
+function loop(now){
+  if (state === "play"){
+    timeLeft -= Math.min(now-last, 500)/1000;
+    if (timeLeft <= 0){ timeLeft = 0; lose(); }
+    hud();
+  }
+  last = now; render(now); requestAnimationFrame(loop);
+}
+
+function menu(){
+  state = "menu"; G = null; path = null; flyers = []; toastUntil = 0;
+  show(`<h1>蝶舞连连看</h1><canvas id="demo" width="400" height="200"></canvas>
+<p>找出两只<b>一模一样</b>的蝴蝶，<br>连起来它们就会张开翅膀飞走。<br>连线最多拐两次弯，清空棋盘即过关。<br>5 秒内接连配对有连击奖励！</p>
+<div class="levels" id="levels"></div>
+<p style="font-size:13px;color:#777">过关后解锁下一关<br>快捷键：H 提示 · R 重排 · 空格 暂停</p>`, []);
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement("button");
+    b.textContent = i < unlocked ? i+1 : "🔒"; b.title = L.name; b.disabled = i >= unlocked;
+    b.onclick = () => { audio(); level = i; score = 0; startLevel(); };
+    $("levels").appendChild(b);
+  });
+  const g = $("demo").getContext("2d"); g.drawImage(TILES[0], 10, 10, 180, 180); g.drawImage(TILES[0], 210, 10, 180, 180);
+}
+$("exit").onclick = menu;
+paintBackground(); menu();
+$("best").textContent = best;
+resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
