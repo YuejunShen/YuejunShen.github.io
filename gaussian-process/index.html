@@ -1003,7 +1003,7 @@ plt.show()</pre></div>
           return [s, table(['Reading at', ...FIVE.map(q => hm(q[0]))], [['Hours away', ...FIVE.map(q => Math.abs(q[0] - Q.ts).toFixed(2).replace(/\.?0+$/, ''))], ['Similarity', ...FIVE.map(q => sim(q[0] - Q.ts, Q.ell).toFixed(2))]]) + '<p class="small">similarity = exp(−hours² / 2ℓ²)</p>'];
         } },
       { sl: ['sf'], leg: [], drag: null,
-        text: '<h3>One unknown number</h3><p>Suppose you had read nothing at all. What would you say about 14:00? “Around 15 °C, as usual here, give or take 5.”</p><p>That sentence is a <b>bell curve</b>: its centre is the usual temperature and its width σ<sub>f</sub> is how far the temperature normally swings. It does not say what the temperature is. It says which values are likely.</p>',
+        text: '<h3>One unknown number</h3><p>Suppose you had read nothing at all. What would you say about 14:00? “Probably between 10 and 20 °C, that is, 15 ± 5 °C.”</p><p>That sentence is a <b>bell curve</b>: its centre is the usual temperature and its width σ<sub>f</sub> is how far the temperature normally swings. It does not say what the temperature is. It says which values are likely.</p>',
         draw() {
           const W = Q.W, H = Math.round(Math.max(300, W * 0.58)), l = 16, w = W - 32, b = 46, t = 26, h = H - b - t, x = v => l + (v + 5) / 40 * w, p = v => Math.exp(-0.5 * ((v - USUAL) / Q.sf) ** 2) / Q.sf, y = v => t + h - v * Math.max(3, Q.sf * 0.99) * h * 0.95;
           const V = Array.from({ length: 241 }, (_, i) => -5 + i / 6), area = (a, c, o) => { const u = V.filter(v => v >= a && v <= c); return `<path d="${esc([[x(a), y(0)], [x(a), y(p(a))], ...u.map(v => [x(v), y(p(v))]), [x(c), y(p(c))], [x(c), y(0)]])}Z" fill="var(--accent)" opacity="${o}"/>`; };
