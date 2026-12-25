@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
 <style>
 :root {
   color-scheme: light dark;
@@ -87,7 +88,16 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px s
 .bars span.fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
 .stat { font-size: 14.5px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 
-.story { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.story { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "steps steps" "plot ctl" "math ctl" "pager pager"; grid-template-rows: auto auto 1fr auto; }
+.stmath { grid-area: math; background: var(--zone); border-radius: 12px; padding: 14px 18px; font-size: 15px; overflow: hidden; }
+.stmath h4 { font: 600 14px Inter, sans-serif; margin: 0 0 6px; }
+.stmath p { margin: 10px 0 0; }
+.stmath .now { border-left: 3px solid var(--warm); padding-left: 12px; margin-top: 12px; }
+.stmath .now p:first-child { margin-top: 0; }
+.katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 3px 0; }
+.katex-display > .katex { text-align: left; }
+.stmath .katex { font-size: 1.1em; }
+.dict .katex { font-size: 1em; }
 #stbox { cursor: default; touch-action: pan-y; }
 #stbox.drag { cursor: ew-resize; }
 #stbox svg { display: block; width: 100%; height: auto; }
@@ -105,7 +115,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px s
 .story tr.sum td { font-weight: 600; border-bottom: 0; }
 @media (max-width: 460px) { .story table { font-size: 12px; } .story th, .story td { padding-left: 3px; padding-right: 3px; } }
 .legend i.ask { width: 10px; height: 10px; border: 2.5px solid var(--warm); border-radius: 50%; }
-.pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.pager { grid-area: pager; display: flex; justify-content: space-between; gap: 8px; }
 .pager button { font: inherit; font-size: 14.5px; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .pager button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .pager button:disabled { visibility: hidden; }
@@ -135,6 +145,10 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
   .lab, .lab2 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "steps" "plot" "ctl"; }
   .lab2 { grid-template-areas: "plot" "ctl"; }
   .story .steps button { padding: 0 11px; }
+  .story { grid-template-areas: "steps" "plot" "ctl" "math" "pager"; grid-template-rows: none; }
+  .stmath { padding: 12px 14px; }
+  .stmath .katex { font-size: 1.02em; }
+  .stmath .now .katex { font-size: .95em; }
   .story .steps { gap: 6px; }
   .story .steps button span { display: none; }
   .story .steps button b { margin: 0; }
@@ -161,7 +175,7 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
     <button role="tab" data-st="4"><b>5</b><span>All readings</span></button>
     <button role="tab" data-st="5"><b>6</b><span>Imperfect readings</span></button>
     <button role="tab" data-st="6"><b>7</b><span>The settings</span></button>
-    <button role="tab" data-st="7"><b>8</b><span>The arithmetic</span></button>
+    <button role="tab" data-st="7"><b>8</b><span>Why it works</span></button>
   </div>
   <div class="plotcol">
     <div class="canvas" id="stbox"></div>
@@ -172,48 +186,48 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
     <div class="sliders" id="stsl"></div>
     <div id="stnum"></div>
     <div class="btnrow" id="stbtn"></div>
-    <div class="pager"><button type="button" id="stprev">← Back</button><button type="button" class="primary" id="stnext">Next →</button></div>
   </div>
+  <div class="stmath" id="stmath"></div>
+  <div class="pager"><button type="button" id="stprev">← Back</button><button type="button" class="primary" id="stnext">Next →</button></div>
 </div>
 
 <section class="text">
   <h2>The same story in symbols</h2>
   <table class="dict">
     <tr><th>In the story</th><th>In the textbooks</th><th>What it is called</th></tr>
-    <tr><td>The times you looked and what you read</td><td><i>x<sub>i</sub></i>, <i>y<sub>i</sub></i></td><td>data</td></tr>
-    <tr><td>The possible days, before any reading</td><td><i>f</i> ~ GP(<i>m</i>, <i>k</i>)</td><td>prior</td></tr>
-    <tr><td>The days that agree with your readings</td><td><i>f</i> | <b>y</b></td><td>posterior</td></tr>
-    <tr><td>Their average and how much they still disagree</td><td><i>μ</i>(<i>x</i>) ± <i>σ</i>(<i>x</i>)</td><td>posterior mean and standard deviation</td></tr>
-    <tr><td>How alike the temperatures at two times are</td><td><i>k</i>(<i>x</i>, <i>x</i>′) = σ<sub>f</sub><sup>2</sup> exp(−(<i>x</i> − <i>x</i>′)<sup>2</sup>/2ℓ<sup>2</sup>)</td><td>kernel</td></tr>
-    <tr><td>How far days go from the average, how slowly they change, and the error of the thermometer</td><td>σ<sub>f</sub>, ℓ, σ<sub>n</sub></td><td>hyperparameters</td></tr>
-    <tr><td>How often possible days match your readings</td><td>log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>)</td><td>log marginal likelihood</td></tr>
+    <tr><td>The times you looked and what you read</td><td><span class="tex">x_i,\; y_i</span></td><td>data</td></tr>
+    <tr><td>The possible days, before any reading</td><td><span class="tex">f \sim \mathcal{GP}(m, k)</span></td><td>prior</td></tr>
+    <tr><td>The days that agree with your readings</td><td><span class="tex">f \mid \mathbf y</span></td><td>posterior</td></tr>
+    <tr><td>Their average and how much they still disagree</td><td><span class="tex">\mu(x) \pm \sigma(x)</span></td><td>posterior mean and standard deviation</td></tr>
+    <tr><td>How alike the temperatures at two times are</td><td><span class="tex">k(x,x') = \sigma_f^2\, \rho(x,x')</span></td><td>kernel</td></tr>
+    <tr><td>How far days go from the average, how slowly they change, and the error of the thermometer</td><td><span class="tex">\sigma_f,\; \ell,\; \sigma_n</span></td><td>hyperparameters</td></tr>
+    <tr><td>How often possible days match your readings</td><td><span class="tex">\log p(\mathbf y \mid \ell, \sigma_f, \sigma_n)</span></td><td>log marginal likelihood</td></tr>
   </table>
-  <details class="more"><summary>Show the full formulas</summary>
+  <details class="more"><summary>The same formulas in textbook form</summary>
+  <p>Textbooks put σ<sub>f</sub> into the kernel, <span class="tex">K = \sigma_f^2 R</span>, and write y for the readings minus their average. The equations are the same as in the steps above.</p>
   <div class="eqs">
     <div class="eq">
       <h3>1. A prior over functions</h3>
-      <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
+      <div class="tex d">f \sim \mathcal{GP}(0, k), \quad \operatorname{cov}[f(x), f(x')] = k(x, x')</div>
       <p>Write y for the readings minus their average (14.8 °C in the story). At any set of inputs, the values of f follow one joint bell curve, like the cloud of dots in step 8 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
-      <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
+      <div class="tex d">\begin{aligned} k(r) &amp;= \sigma_f^2\, e^{-r^2/2\ell^2} \quad\text{(squared exponential)}\\ k(r) &amp;= \sigma_f^2\Big(1 + \tfrac{\sqrt5\,r}{\ell} + \tfrac{5r^2}{3\ell^2}\Big) e^{-\sqrt5\,r/\ell} \quad\text{(Matérn 5/2)}\end{aligned}</div>
       <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
-      <p class="m"><i>f</i> = <i>m</i> + σ<sub>f</sub> <i>L</i><b>z</b>, &nbsp; <i>L L</i><sup>T</sup> = <i>K</i>/σ<sub>f</sub><sup>2</sup>, &nbsp; <b>z</b> ~ N(0, <i>I</i>)</p>
-      <p>One line at many times at once: draw one standard normal number per time and mix them with L. Row i of L contains the centre and the width of the i-th bell curve in step 2, given the values before it, so both ways give the same lines.</p>
     </div>
     <div class="eq">
       <h3>2. Condition on the measurements</h3>
-      <p class="m"><i>μ</i>(<i>x</i>) = <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>y</b></p>
-      <p class="m"><i>σ</i><sup>2</sup>(<i>x</i>) = <i>k</i>(<i>x</i>, <i>x</i>) − <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>k</b><sub>*</sub></p>
+      <div class="tex d">\mu(x) = \mathbf k_*^{\mathsf T}\,(K + \sigma_n^2 I)^{-1}\,\mathbf y</div>
+      <div class="tex d">\sigma^2(x) = k(x,x) - \mathbf k_*^{\mathsf T}\,(K + \sigma_n^2 I)^{-1}\,\mathbf k_*</div>
       <p>K is the kernel between the n measured inputs, <b>k</b><sub>*</sub> between them and the new input x. Conditioning a Gaussian on part of itself gives another Gaussian, so the whole fit is these two lines of linear algebra. The mean is a weighted sum of the measurements; the variance is the prior's minus what the data explain.</p>
     </div>
     <div class="eq">
       <h3>3. Computing it (Cholesky)</h3>
-      <p class="m"><i>L L</i><sup>T</sup> = <i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>, &nbsp; <b>α</b> = <i>L</i><sup>−T</sup><i>L</i><sup>−1</sup><b>y</b></p>
-      <p class="m"><i>μ</i> = <b>k</b><sub>*</sub><sup>T</sup><b>α</b>, &nbsp; <b>v</b> = <i>L</i><sup>−1</sup><b>k</b><sub>*</sub>, &nbsp; <i>σ</i><sup>2</sup> = <i>k</i><sub>**</sub> − <b>v</b><sup>T</sup><b>v</b></p>
+      <div class="tex d">L L^{\mathsf T} = K + \sigma_n^2 I, \quad \boldsymbol\alpha = L^{-\mathsf T} L^{-1}\mathbf y</div>
+      <div class="tex d">\mu = \mathbf k_*^{\mathsf T}\boldsymbol\alpha, \quad \mathbf v = L^{-1}\mathbf k_*, \quad \sigma^2 = k_{**} - \mathbf v^{\mathsf T}\mathbf v</div>
       <p>Factor once, O(n<sup>3</sup>); every prediction then costs O(n<sup>2</sup>). This page does exactly this in your browser. The random functions are <i>μ</i> + <i>L</i><sub>*</sub><b>z</b> with <b>z</b> standard normal and <i>L</i><sub>*</sub> the Cholesky factor of the posterior covariance on a grid.</p>
     </div>
     <div class="eq">
       <h3>4. Fit the hyperparameters</h3>
-      <p class="m">log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>) = −½ <b>y</b><sup>T</sup><b>α</b> − Σ<sub><i>i</i></sub> log <i>L</i><sub><i>ii</i></sub> − (<i>n</i>/2) log 2π</p>
+      <div class="tex d">\log p(\mathbf y) = -\tfrac12\,\mathbf y^{\mathsf T}\boldsymbol\alpha - \sum_i \log L_{ii} - \tfrac n2 \log 2\pi</div>
       <p>The probability of the measured data under the prior, with f integrated out. The first term rewards fitting the data, the second penalises a flexible model (a short ℓ or a large σ<sub>f</sub> spreads probability over many functions). Maximising it picks ℓ, σ<sub>f</sub> and σ<sub>n</sub> with no separate validation set: an automatic Occam's razor.</p>
     </div>
   </div>
@@ -364,6 +378,7 @@ plt.show()</pre></div>
 <footer><a href="../">← Yuejun Shen</a></footer>
 </main>
 
+<script src="../assets/katex/katex.min.js"></script>
 <script>
 {
   /* Gaussian process regression, all in the browser: Cholesky factorisation, posterior mean and variance,
@@ -929,9 +944,15 @@ plt.show()</pre></div>
     const CHEAP = [[1.5, 9.3], [4, 10.5], [6.5, 14.1], [8, 14.3], [9.5, 13.5], [11, 16.8], [12.5, 17.9], [15.5, 20.9], [17, 18.7], [18.5, 19.0], [20.5, 15.7], [22.5, 13.8]];   // day(t) + 1 °C random error
     const START = { ts: 14, ell: 4, sf: dist(FIVE), sn: 0, gap: 3, a: 20.3, read: false, n: 1, real: false };
     const HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];                       // step 2 draws one day at these times
-    let drawn = [];
+    let drawn = [], filled = 0;                                           // temperatures every 3 hours, then how many of the 97 every 15 minutes
     const ORDER = [3, 2, 1, 4, 0].map(i => FIVE[i]);                     // the order in which readings are added
     const Q = { i: 0, ...START, fit: null, W: 720 };
+    // LaTeX: $$display$$ and $inline$ inside a string
+    const tx = (t, d) => window.katex ? katex.renderToString(t, { displayMode: d, throwOnError: false }) : `<code>${t}</code>`;
+    const mt = s => s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => tx(t, true)).replace(/\$([^$]+?)\$/g, (_, t) => tx(t, false));
+    document.querySelectorAll('.tex').forEach(e => { e.innerHTML = tx(e.textContent, e.classList.contains('d')); });
+    let mathNow = '';
+    const vec = v => String.raw`\begin{pmatrix}` + v.join(String.raw`\\`) + String.raw`\end{pmatrix}`;
     const box = $('stbox'), sim = (d, l) => Math.exp(-d * d / (2 * l * l));
     const hm = t => { const m = Math.round(t * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
     const sg = (v, d = 1) => (v.toFixed(d) == 0 ? '' : v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
@@ -1002,6 +1023,10 @@ plt.show()</pre></div>
     // one day drawn temperature by temperature: the bell curve for time t, given everything drawn so far
     const nextBell = (D, t) => D.length ? model(D, Q.ell, Q.sf, 0).at(t) : { m: MID, s: Q.sf };
     const pick = () => { const t = HOURS[drawn.length], b = nextBell(drawn, t); drawn.push([t, b.m + b.s * gauss(Math.random)]); };
+    const fillIn = () => {                                                // dot by dot, from 0:00 to 24:00
+      if (filled) return; const D = drawn; if (reduce) { filled = GT.length; return; }
+      filled = 1; requestAnimationFrame(function next() { if (drawn !== D || Q.i !== 1) return; filled = Math.min(GT.length, filled + 1); render(filled === GT.length); if (filled < GT.length) requestAnimationFrame(next); });
+    };
     const dayLines = (F, o) => F.map(f => line(f.map((v, i) => [G.x(GT[i]), G.y(v)]), 'var(--accent)', 1.1, `opacity="${o}"`)).join('');
     // the spread at the time asked about: where each day crosses, and a bar of plus and minus one standard deviation
     function spread(F, m, sd) {
@@ -1024,37 +1049,63 @@ plt.show()</pre></div>
     };
 
     const ST = [
-      { sl: [], leg: ['dot'], drag: null,
+      { math: () => String.raw`<p>Write the readings as pairs $(t_i, y_i)$, with $i = 1, \dots, 5$. For example $t_1 = \text{3:00}$ and $y_1 = 10.2$. The temperature at any time $t$ is called $f(t)$.</p><p>We want $f(t_*)$ at $t_* = \text{14:00}$: a best guess $\mu$ and its uncertainty $\sigma$.</p>`,
+        sl: [], leg: ['dot'], drag: null,
         text: '<h3>The question</h3><p>All you have is five thermometer readings from one day, the black dots. What was the temperature at <b>14:00</b>, when nobody looked?</p><p>The plan: <b>imagine many possible days, and keep only the ones that agree with your readings.</b> The next four steps do exactly that.</p>',
         draw: () => [frame() + guide(G.t, G.t + G.h) + dots(FIVE) + askLabel(G.y(27)), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading (°C)', ...FIVE.map(q => q[1].toFixed(1))]])] },
-      { sl: [], leg: ['dot', 'temp', 'bell'], drag: null,
-        text: '<h3>Draw one possible day</h3><p>First, describe the day with your readings: their <b>average</b> is 14.8 °C and they are typically <b>3.9 °C</b> away from it (the standard deviation). Now draw a day, <b>one temperature at a time</b>. Each one is a random pick from a bell curve.</p><p><b>First temperature (0:00).</b> Nothing is drawn yet, so the bell curve is 14.8 ± 3.9 °C.</p><p><b>Next temperature (3:00).</b> It should be close to the one just drawn, so its bell curve moves towards it and becomes narrower. And so on, until the day is complete.</p>',
+      { math() {
+          const p = sim(3, Q.ell), k = drawn.length, d = k && drawn[0][1];
+          return String.raw`<p><b>1. Average and standard deviation</b> of the $n = 5$ readings:</p>$$m = \frac1n \sum_i y_i = ${MID.toFixed(1)}$$ $$\sigma_f = \sqrt{\frac{\sum_i (y_i - m)^2}{n-1}} = ${Q.sf.toFixed(1)}$$
+<p><b>2. How alike two times are.</b> 1 for the same time, close to 0 for times far apart:</p>$$\rho(t, t') = \exp\!\left(-\frac{(t-t')^2}{2\ell^2}\right)$$<p>For 3 hours apart and $\ell = 4$ h: $\;\rho = e^{-3^2/(2\cdot 4^2)} = ${p.toFixed(3)}$.</p>
+<p><b>3. First temperature.</b> $z_1$ is a random number from the standard bell curve, $z_1 \sim \mathcal N(0, 1)$:</p>$$f(t_1) = m + \sigma_f\, z_1$$
+<p><b>4. Second temperature,</b> with a new random number $z_2$:</p>$$\begin{aligned}f(t_2) &= \text{centre} + \text{width} \times z_2\\ \text{centre} &= m + \rho\,\big(f(t_1) - m\big)\\ \text{width} &= \sigma_f \sqrt{1 - \rho^2}\end{aligned}$$` + (k ? String.raw`<div class="now"><p>With your first pick, ${d.toFixed(1)} °C:</p>$$\begin{aligned}\text{centre} &= ${MID.toFixed(1)} + ${p.toFixed(3)} \times (${d.toFixed(1)} - ${MID.toFixed(1)})\\ &= ${(MID + p * (d - MID)).toFixed(1)}\\ \text{width} &= ${Q.sf.toFixed(1)} \times \sqrt{1 - ${p.toFixed(3)}^2} = ${(Q.sf * Math.sqrt(1 - p * p)).toFixed(1)}\end{aligned}$$</div>` : '') + String.raw`<p>Why $\sqrt{1-\rho^2}$? It keeps the total spread at $\sigma_f$: $\;\rho^2\sigma_f^2 + (1-\rho^2)\,\sigma_f^2 = \sigma_f^2$.</p>
+<p><b>5. Every later temperature.</b> The same equation, with all earlier temperatures $\mathbf f$ together:</p>$$\begin{aligned}f(t) &= \text{centre} + \text{width} \times z\\ \text{centre} &= m + \mathbf r^{\mathsf T} R^{-1} (\mathbf f - m)\\ \text{width} &= \sigma_f \sqrt{1 - \mathbf r^{\mathsf T} R^{-1} \mathbf r}\end{aligned}$$
+<p>$\mathbf r$ lists how alike $t$ is to each earlier time, $r_i = \rho(t, t_i)$. The table $R$ lists how alike the earlier times are to each other, $R_{ij} = \rho(t_i, t_j)$. Earlier temperatures partly repeat each other, and $R^{-1}$ makes sure nothing is counted twice. With one earlier time, $R = 1$ and $\mathbf r = \rho$, and this is equation 4.</p>`;
+        },
+        sl: [], leg: ['dot', 'temp', 'bell'], drag: null,
+        text: '<h3>Draw one possible day</h3><p>First, describe the day with your readings: their <b>average</b> is 14.8 °C and they are typically <b>3.9 °C</b> away from it (the standard deviation). Now draw a day, <b>one temperature at a time</b>. Each one is a random pick from a bell curve.</p><p><b>First temperature (0:00).</b> Nothing is drawn yet, so the bell curve is 14.8 ± 3.9 °C.</p><p><b>Next temperature (3:00).</b> It should be close to the one just drawn, so its bell curve moves towards it and becomes narrower. And so on, every 3 hours. Then fill in the times between in the same way.</p>',
         draw() {
           const k = drawn.length, t = HOURS[k], b = k < 9 ? nextBell(drawn, t) : null;
           let s = frame() + avgLine('none') + dots(FIVE, 4), num;
-          if (k === 9) s += inside(line(days(drawn, Q.ell, Q.sf, 0, 1)[0].map((v, i) => [G.x(GT[i]), G.y(v)]), 'var(--accent)', 2));
-          else if (k > 1) s += inside(line(drawn.map(q => [G.x(q[0]), G.y(q[1])]), 'var(--accent)', 1, 'opacity=".4"'));
+          if (filled) { const p = days(drawn, Q.ell, Q.sf, 0, 1)[0].slice(0, filled).map((v, i) => [G.x(GT[i]), G.y(v)]); s += inside( p.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.3" fill="var(--accent)"/>`).join('')); }
           if (b) {
             const dir = t > 20 ? -1 : 1, wd = dir * G.w * 0.085, P = Array.from({ length: 61 }, (_, i) => { const z = -3 + i / 10; return [G.x(t) + wd * Math.exp(-z * z / 2), G.y(b.m + b.s * z)]; });
             s += inside(`<path d="M${G.x(t)} ${G.y(b.m - 3 * b.s)}${esc(P).replace('M', 'L')}L${G.x(t)} ${G.y(b.m + 3 * b.s)}Z" fill="var(--warm)" opacity=".2"/>` + line(P, 'var(--warm)', 2) + `<line x1="${G.x(t)}" x2="${G.x(t)}" y1="${G.y(b.m - 3 * b.s)}" y2="${G.y(b.m + 3 * b.s)}" stroke="var(--warm)" stroke-width="1.5"/>`);
           }
           s += drawn.map(q => `<circle cx="${G.x(q[0]).toFixed(1)}" cy="${G.y(q[1]).toFixed(1)}" r="5.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`).join('');
           if (k === 0) num = `<p class="big">Bell curve for 0:00: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b><br>Press the button to pick a temperature from it.</p>`;
-          else if (k === 1) { const c = sim(3, Q.ell), d = drawn[0][1] - MID; num = `<p class="big">Picked for 0:00: <b>${deg(drawn[0][1])}</b><br>Bell curve for 3:00: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b></p><p class="small">How it is found: temperatures 3 hours apart are alike by ${c.toFixed(2)} (1 = the same, 0 = nothing in common).<br>Centre: ${MID.toFixed(1)} ${d < 0 ? '−' : '+'} ${c.toFixed(2)} × ${Math.abs(d).toFixed(1)} = ${b.m.toFixed(1)}<br>Width: ${Q.sf.toFixed(1)} × √(1 − ${c.toFixed(2)}²) = ${b.s.toFixed(1)}</p>`; }
+          else if (k === 1) { num = `<p class="big">Picked for 0:00: <b>${deg(drawn[0][1])}</b><br>Bell curve for 3:00: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b></p><p class="small">The bell curve moved towards the first temperature and became narrower. Equation 4 in the math panel shows how.</p>`; }
           else if (b) num = `<p class="big">Picked for ${hm(HOURS[k - 1])}: <b>${deg(drawn[k - 1][1])}</b><br>Bell curve for ${hm(t)}: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b></p><p class="small">The same rule, now using all the temperatures picked so far.</p>`;
-          else num = '<p class="big"><b>One possible day is complete.</b></p><p class="small">The smooth line is made the same way, with a temperature picked every 15 minutes. It does not pass through your readings, because we have not used them for that yet.</p>';
+          else if (filled < GT.length) { const q = nextBell(drawn, 13.5); num = `<p class="big">You have a temperature every 3 hours. <b>What about the times between?</b></p><p class="small">They are picked in the same way. A time between two dots is close to both, so its bell curve is very narrow: at 13:30 it is ${q.m.toFixed(1)} ± ${q.s.toFixed(1)} °C.</p>`; }
+          else num = '<p class="big"><b>One possible day is complete:</b> 97 temperatures, one every 15 minutes.</p><p class="small">Neighbours are so alike that the dots form a smooth curve. Nobody drew a curve; it is only dots close together. It does not pass through your readings, because we have not used them for that yet.</p>';
           return [s, num];
         },
-        btn: () => drawn.length < 9 ? [['Pick the ' + (drawn.length ? 'next' : 'first') + ' temperature', () => pick(), true], ['Finish the day', () => { while (drawn.length < 9) pick(); }]] : [['Draw another day', () => { drawn = []; seed++; }, true]] },
-      { sl: ['ell', 'sf'], leg: ['dot', 'day', 'ask'], drag: null,
+        btn: () => drawn.length < 9 ? [['Pick the ' + (drawn.length ? 'next' : 'first') + ' temperature', () => pick(), true], ['Pick the rest of the day', () => { while (drawn.length < 9) pick(); }]] : filled < GT.length ? [['Pick one every 15 minutes', () => fillIn(), true]] : [['Draw another day', () => { drawn = []; filled = 0; seed++; }, true]] },
+      { math: () => String.raw`<p>All 97 temperatures of one day can be picked at once. Collect them in a list $\mathbf f$, and take 97 independent random numbers $\mathbf z$:</p>$$\mathbf f = m + \sigma_f\, L\, \mathbf z, \qquad L L^{\mathsf T} = R$$
+<p>$R$ is the table from step 2, $R_{ij} = \rho(t_i, t_j)$, now for all 97 times. $L$ is a triangular table (the Cholesky factor of $R$). Its row $k$ holds the centre and the width of the $k$-th pick, as in step 2. The temperatures then have the spread and the likeness we asked for:</p>$$\operatorname{cov}(\mathbf f) = \sigma_f^2\, L\, \underbrace{\operatorname{cov}(\mathbf z)}_{=\,I}\, L^{\mathsf T} = \sigma_f^2 R$$
+<p>In short, $\mathbf f \sim \mathcal N(m,\, \sigma_f^2 R)$. A rule that gives such a bell curve for any set of times is called a <b>Gaussian process</b>.</p><div class="now"><p>At any single time $R_{ii} = 1$, so the days give</p>$$f(t) = ${MID.toFixed(1)} \pm ${Q.sf.toFixed(1)}$$</div>`,
+        sl: ['ell', 'sf'], leg: ['dot', 'day', 'ask'], drag: null,
         text: '<h3>Imagine many possible days</h3><p>Draw many days in this way. Each thin line is one of them. They stay around the average of 14.8 °C and change <b>smoothly</b>. They do not have to pass through your readings yet.</p><p>Look along the orange line. At 14:00 the days are at many temperatures: <b>14.8 ± 3.9 °C</b>. That is all the ± means: <b>how much the possible days disagree.</b></p><p>Move ℓ to see days that change faster or more slowly.</p>',
         draw() { const F = days([], Q.ell, Q.sf, 0); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, MID, Q.sf)) + dots(FIVE, 4) + tag(MID, Q.sf), between(MID, Q.sf) + '<p class="small">With only five readings, 14.8 and 3.9 are rough values, and ℓ = 4 h is a first guess. Step 7 shows how the readings can choose σ<sub>f</sub> and ℓ.</p>']; },
         btn: () => [['Imagine other days', () => { seed++; }]] },
-      { sl: ['ts'], leg: ['dot', 'left', 'ask'], drag: 'ts',
+      { math() {
+          const p = sim(Q.ts - 17, Q.ell), y = 20.3;
+          return String.raw`<p>This is equation 4 of step 2. The reading $y_1$ at $t_1 = \text{17:00}$ takes the place of the first pick, and $\rho = \rho(t, t_1)$:</p>$$\begin{aligned}\mu(t) &= m + \rho\,(y_1 - m)\\ \sigma(t) &= \sigma_f \sqrt{1 - \rho^2}\end{aligned}$$
+<div class="now"><p>For ${hm(Q.ts)}, which is ${Math.abs(Q.ts - 17)} h away, $\rho = ${p.toFixed(3)}$:</p>$$\begin{aligned}\mu &= ${MID.toFixed(1)} + ${p.toFixed(3)} \times (20.3 - ${MID.toFixed(1)})\\ &= ${(MID + p * (y - MID)).toFixed(1)}\\ \sigma &= ${Q.sf.toFixed(1)} \times \sqrt{1 - ${p.toFixed(3)}^2} = ${(Q.sf * Math.sqrt(1 - p * p)).toFixed(1)}\end{aligned}$$</div>
+<p>To bend a line $f$ from step 3 so that it passes through the reading:</p>$$f_{\text{new}}(t) = f(t) + \rho(t, t_1)\,\big(y_1 - f(t_1)\big)$$
+<p>At $t_1$ itself $\rho = 1$, so $f_{\text{new}}(t_1) = y_1$. Far away $\rho \approx 0$ and the line stays as it was.</p>`;
+        },
+        sl: ['ts'], leg: ['dot', 'left', 'ask'], drag: 'ts',
         text: '<h3>Use one reading</h3><p>At 17:00 you read 20.3 °C. Throw away every day that does not pass through that point. These are days that remain.</p><p class="small">(To save work, the computer does not wait for lucky days. It bends each line so that it passes through the reading, which gives exactly the same kind of days.)</p><p>At 17:00 they all agree. At 14:00 they still agree quite well, because a smooth day cannot change much in three hours: most of them are warm. The average has moved up and the spread has become smaller.</p><p>Now move the time to 3:00. There the days disagree as much as before. A reading tells you a lot about nearby times and almost nothing about times far away.</p>',
         draw() { const D = [ORDER[0]], F = days(D, Q.ell, Q.sf, 0), q = model(D, Q.ell, Q.sf, 0).at(Q.ts); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, q.m, q.s)) + dots(D) + tag(q.m, q.s), between(q.m, q.s)]; },
         btn: () => [['Show other days that agree', () => { seed++; }]] },
-      { sl: ['ts'], leg: ['dot', 'mean'], drag: 'ts',
+      { math() {
+          const D = ORDER.slice(0, Q.n), q = model(D, Q.ell, Q.sf, 0).at(Q.ts), rr = D.map(d => sim(Q.ts - d[0], Q.ell)), e = D.reduce((a, d, i) => a + q.w[i] * rr[i], 0);
+          return String.raw`<p>This is equation 5 of step 2, with the readings $\mathbf y$ in place of the earlier picks:</p>$$\begin{aligned}\mu(t) &= m + \mathbf r^{\mathsf T} R^{-1} (\mathbf y - m)\\ \sigma(t) &= \sigma_f \sqrt{1 - \mathbf r^{\mathsf T} R^{-1} \mathbf r}\end{aligned}$$
+<p>Here $r_i = \rho(t, t_i)$ and $R_{ij} = \rho(t_i, t_j)$. The equation for $\sigma$ contains only times, not the temperatures you read.</p>
+<div class="now"><p>For ${hm(Q.ts)}, with ${Q.n === 1 ? 'the reading at 17:00' : 'the readings at ' + D.map(d => hm(d[0])).join(', ')}:</p>$$\mathbf r = ${vec(rr.map(v => v.toFixed(2)))}, \quad \mathbf y - m = ${vec(D.map(d => (d[1] - MID).toFixed(1)))}$$ $$R = ${vec(D.map(a => D.map(b => sim(a[0] - b[0], Q.ell).toFixed(2)).join(' & ')))}$$ $$\begin{aligned}\mu &= ${MID.toFixed(1)} ${q.m < MID ? '-' : '+'} ${Math.abs(q.m - MID).toFixed(1)} = ${q.m.toFixed(1)}\\ \sigma &= ${Q.sf.toFixed(1)} \times \sqrt{1 - ${e.toFixed(3)}} = ${q.s.toFixed(1)}\end{aligned}$$</div>`;
+        },
+        sl: ['ts'], leg: ['dot', 'mean'], drag: 'ts',
         text: '<h3>Use all the readings</h3><p>Do the same with the other readings, one after another. Each one throws away more days, and the days that are left agree more and more.</p><p>The thick line is the <b>average</b> of the days that are left: this is the prediction. The band is how much they still <b>disagree</b>: this is the ±. It is narrow near a reading and wide where nobody looked for a long time.</p><p>That is Gaussian process regression.</p>',
         draw() {
           const D = ORDER.slice(0, Q.n), M = model(D, Q.ell, Q.sf, 0), q = M.at(Q.ts), F = days(D, Q.ell, Q.sf, 0);
@@ -1063,14 +1114,24 @@ plt.show()</pre></div>
           return [frame() + avgLine(true) + inside(dayLines(F, .25) + curve(M) + real() + guide(G.t, G.t + G.h) + spread([], q.m, q.s)) + dots(D) + tag(q.m, q.s), table(['Reading used', '°C', `Prediction for ${hm(Q.ts)} (°C)`], rows) + (Q.real ? `<p class="big">What really happened at ${hm(Q.ts)}: <b>${deg(day(Q.ts))}</b></p>` : '')];
         },
         btn: () => [Q.n < 5 ? ['Add the next reading', () => { Q.n++; }, true] : ['Start again', () => { Q.n = 1; Q.real = false; }], ...(Q.n === 5 ? [[Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }, !Q.real]] : [])] },
-      { sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; MID = mean(CHEAP); Q.sf = dist(CHEAP); },
+      { math: () => String.raw`<p>A reading is now the real temperature plus a random error:</p>$$y_i = f(t_i) + \varepsilon_i, \qquad \varepsilon_i \sim \mathcal N(0, \sigma_n^2)$$
+<p>The errors of different readings have nothing to do with each other, so only the diagonal of $R$ changes ($I$ has 1 on the diagonal and 0 elsewhere):</p>$$R \;\longrightarrow\; R + \frac{\sigma_n^2}{\sigma_f^2}\, I$$
+<p>Everything else in the equations of step 5 stays the same.</p><div class="now"><p>With the present settings the number added to the diagonal is</p>$$\frac{\sigma_n^2}{\sigma_f^2} = \frac{${Q.sn.toFixed(2)}^2}{${Q.sf.toFixed(2)}^2} = ${(Q.sn * Q.sn / Q.sf / Q.sf).toFixed(3)}$$</div>`,
+        sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; MID = mean(CHEAP); Q.sf = dist(CHEAP); },
         text: '<h3>What if the thermometer is not perfect?</h3><p>So far the days had to pass exactly through the readings. These twelve readings come from a <b>cheap thermometer</b> that is wrong by about 1 °C each time. Days that hit all of them exactly must swing wildly.</p><p>The fix: keep a day if it passes <b>close</b> to the readings. How close is set by σ<sub>n</sub>, the error of the thermometer. With σ<sub>n</sub> = 1 °C the line calms down and misses each reading a little.</p>',
         draw() {
           const M = model(CHEAP, Q.ell, Q.sf, Q.sn), f = CHEAP.map(q => M.at(q[0]).m), miss = Math.sqrt(CHEAP.reduce((a, q, i) => a + (q[1] - f[i]) ** 2, 0) / CHEAP.length);
           return [frame() + inside(curve(M) + real() + CHEAP.map((q, i) => `<line x1="${G.x(q[0])}" x2="${G.x(q[0])}" y1="${G.y(q[1])}" y2="${G.y(f[i])}" stroke="var(--warm)" stroke-width="3"/>`).join('')) + dots(CHEAP, 3.6), `<p class="big">The line typically misses a reading by <b>${miss.toFixed(1)} °C</b> (orange).</p>`];
         },
         btn: () => [['σ<sub>n</sub> = 0', () => { Q.sn = 0; }], ['σ<sub>n</sub> = 1 °C', () => { Q.sn = 1; }, true], [Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }]] },
-      { sl: ['ell', 'sf', 'sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.ell = 1; Q.sf = dist(CHEAP); Q.sn = 0.5; MID = mean(CHEAP); },
+      { math() {
+          const M = model(CHEAP, Q.ell, Q.sf, Q.sn), a = -0.5 * M.y.reduce((o, v, i) => o + v * M.al[i], 0), c = -0.5 * CHEAP.length * Math.log(2 * Math.PI), b = M.lml - a - c;
+          return String.raw`<p>The possible days give the $n = 12$ readings a bell curve too, $\mathbf y \sim \mathcal N(m, K)$ with</p>$$K = \sigma_f^2 R + \sigma_n^2 I$$
+<p>The score is the logarithm of its height at the readings you really got:</p>$$\begin{aligned}\log p(\mathbf y) =\; &\underbrace{-\tfrac12 (\mathbf y - m)^{\mathsf T} K^{-1} (\mathbf y - m)}_{\text{do the days fit the readings?}}\\ &\underbrace{-\,\tfrac12 \log \det K}_{\text{too many different days?}}\\ &-\, \tfrac n2 \log 2\pi\end{aligned}$$
+<p>The first part is low if the days miss the readings. The second is low if the settings allow almost anything. The best $\ell$, $\sigma_f$ and $\sigma_n$ balance the two; the button climbs to the highest score.</p>
+<div class="now"><p>With the present settings:</p>$$\log p(\mathbf y) = ${a.toFixed(1)} ${b < 0 ? '-' : '+'} ${Math.abs(b).toFixed(1)} - ${Math.abs(c).toFixed(1)} \approx ${M.lml.toFixed(1)}$$</div>`;
+        },
+        sl: ['ell', 'sf', 'sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.ell = 1; Q.sf = dist(CHEAP); Q.sn = 0.5; MID = mean(CHEAP); },
         text: '<h3>Who chooses the settings?</h3><p>So far we guessed how slowly days change (ℓ = 4 h), and used rough values for how far they go from the average (σ<sub>f</sub>) and for the error of the thermometer (σ<sub>n</sub>). The readings can choose all three.</p><p>Imagine days with some settings and see <b>how often they match your readings</b>. If the days change too fast or too slowly, almost none of them match. Keep the settings that match most often. The more readings you have, the better this works. The lower plot shows this score for every ℓ.</p>',
         draw() {
           const M = model(CHEAP, Q.ell, Q.sf, Q.sn); let s = frame(true);
@@ -1082,8 +1143,15 @@ plt.show()</pre></div>
           return [s, `<p class="big">Score: <b>${fmt(M.lml, 1)}</b></p>`];
         },
         btn: () => [[Q.fit ? 'Stop' : 'Let the readings choose', () => { Q.fit ? Q.fit = null : fitStory(); }, true], [Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }]] },
-      { sl: ['gap'], leg: ['days'], drag: 'a',
-        text: '<h3>The arithmetic, if you want it</h3><p>The computer does not draw millions of days. It needs one number, the one from step 2: how <b>alike</b> the temperatures at two times are, from 1 (same time) to 0 (far apart).</p><p>Each blue dot is one possible day: across is its temperature at the later time, up is its temperature at 14:00. For close times the dots form a narrow slope; for far times, a round cloud.</p><p>A reading leaves only the days on a vertical line. Their average and spread follow from that one number. With more readings the same rule is applied to all of them together.</p>',
+      { math() {
+          const p = sim(Q.gap, Q.ell);
+          return String.raw`<p>Call the later time $t_1$. Before any reading, the two temperatures form this cloud, with $\rho = ${p.toFixed(3)}$:</p>$$\begin{pmatrix} f(t_1)\\ f(t_*) \end{pmatrix} \sim \mathcal N\!\left(m,\; \sigma_f^2 \begin{pmatrix} 1 & \rho\\ \rho & 1 \end{pmatrix}\right)$$
+<p>Split $f(t_*)$ into a part that follows $f(t_1)$ and a rest $e$:</p>$$f(t_*) - m = \rho\,\big(f(t_1) - m\big) + e$$
+<p>The rest has nothing to do with $f(t_1)$, because their covariance is zero:</p>$$\begin{aligned}\operatorname{cov}\big(e, f(t_1)\big) &= \rho\,\sigma_f^2 - \rho\,\sigma_f^2 = 0\\ \operatorname{var}(e) &= \sigma_f^2 - \rho^2\sigma_f^2 = \sigma_f^2\,(1 - \rho^2)\end{aligned}$$
+<p>So a reading $f(t_1) = y_1$ fixes the first part and leaves $e$ as it was. That is the equation of step 4:</p>$$\begin{aligned}\mu &= m + \rho\,(y_1 - m)\\ \sigma &= \sigma_f \sqrt{1 - \rho^2}\end{aligned}$$`;
+        },
+        sl: ['gap'], leg: ['days'], drag: 'a',
+        text: '<h3>Why the equation works</h3><p>Where does the equation for one reading come from? Take only two times, 14:00 and a later one, and look at many possible days. What matters is how <b>alike</b> the two times are: the ρ of step 2.</p><p>Each blue dot is one possible day: across is its temperature at the later time, up is its temperature at 14:00. For close times the dots form a narrow slope; for far times, a round cloud.</p><p>A reading leaves only the days on a vertical line. Their average and spread follow from that one number. With more readings the same rule is applied to all of them together.</p>',
         draw() {
           const W = Q.W, H = Math.round(Math.max(320, Math.min(W * 0.72, 520))), side = Math.min(H - 64, W - 60), l = (W - side) / 2 + 14, t = 16, x = v => l + (v + 2) / 34 * side, y = v => t + (32 - v) / 34 * side, rho = sim(Q.gap, Q.ell), sr = Math.sqrt(1 - rho * rho), later = hm(14 + Q.gap > 24 ? 14 + Q.gap - 24 : 14 + Q.gap);
           G = { x0: v => (v - l) / side * 34 - 2 };
@@ -1118,6 +1186,7 @@ plt.show()</pre></div>
       const S7 = ST[Q.i], [svg, num] = S7.draw(), H = Number((Q.i === 7 ? Math.round(Math.max(320, Math.min(Q.W * 0.72, 520))) : Math.round(Math.max(300, Q.W * 0.58))));
       box.innerHTML = `<svg viewBox="0 0 ${Q.W} ${H}" role="img" aria-label="Plot for step ${Q.i + 1}: ${['the readings and the time to predict', 'drawing one possible day, one temperature at a time', 'possible days before any reading', 'days that agree with one reading', 'average and spread of the days that agree with the readings', 'prediction from imperfect readings', 'choosing the settings', 'temperatures at two times'][Q.i]}">${svg}</svg>`;
       $('stnum').innerHTML = num;
+      const M = buttons ? S7.math() : mathNow; if (M !== mathNow) { mathNow = M; $('stmath').innerHTML = '<h4>The math of this step</h4>' + mt(M); }
       $('stleg').innerHTML = S7.leg.map(k => LEG[k]).join('') + (Q.real ? LEG.real : '');
       document.querySelectorAll('#stsl input').forEach(e => { const k = e.dataset.k; if (document.activeElement !== e || Q.fit) e.value = Q[k]; e.previousElementSibling.textContent = SL[k][4](Q[k]); });
       if (buttons) {
@@ -1125,7 +1194,7 @@ plt.show()</pre></div>
       }
     }
     function step(i) {
-      Q.fit = null; Q.i = i; Object.assign(Q, START); drawn = []; MID = mean(FIVE); if (ST[i].set) ST[i].set();
+      Q.fit = null; Q.i = i; Object.assign(Q, START); drawn = []; filled = 0; MID = mean(FIVE); if (ST[i].set) ST[i].set();
       document.querySelectorAll('#story .steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.st === i));
       $('sttext').innerHTML = ST[i].text;
       $('stsl').innerHTML = ST[i].sl.map(k => `<label><span>${SL[k][0]}</span> <output></output><input type="range" data-k="${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
