@@ -14,9 +14,9 @@
 <style>
 /* VOICE: a researcher's page that reads like a well-set journal article: calm, exact, generous air
    IDEA: the page behaves like a paper: title block, abstract, then the work told through its own Figure 1s
-   PICTURE: the two Figure 1s from the Nature Physics and PRL papers, large, with full captions
+   PICTURE: the two Figure 1s from the Nature Physics and PRL papers, small, opening at full size
    COLOUR and TYPE: white paper, ink, one ultramarine accent, cool grey; night is the same page on deep ink. Spectral + Inter
-   LAYOUT: slim header, abstract-like hero, wide figure breaking out, margin notes beside the text, compact CV sections, footer contact */
+   LAYOUT: slim header, hero, then short sections: papers and current work in one row, one-line publications, small explainer tiles */
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --ink: #14110f; --muted: #5d6170; --line: #e4e5eb; --zone: #f4f5f9;
@@ -28,13 +28,13 @@
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 76px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16.5px/1.6 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 h1, h2, h3 { font-family: Spectral, Georgia, serif; font-weight: 500; line-height: 1.12; margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(42px, 6vw, 60px); letter-spacing: -0.01em; }
-h2 { font-size: clamp(28px, 3.4vw, 36px); }
+h1 { font-size: clamp(38px, 4.6vw, 52px); letter-spacing: -0.01em; }
+h2 { font-size: clamp(25px, 2.6vw, 30px); }
 h3 { font-size: 23px; }
 p { margin: 0 0 14px; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 max(4vw, 18px); }
@@ -50,11 +50,11 @@ p { margin: 0 0 14px; }
 .nav a:hover { color: var(--ink); background: var(--zone); text-decoration: none; }
 
 /* hero */
-.hero { padding: clamp(36px, 5vw, 64px) 0 clamp(28px, 4vw, 44px); }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px 64px; align-items: center; }
-.role { color: var(--muted); font-size: 18px; margin: 14px 0 22px; }
-.lede { font-family: Spectral, Georgia, serif; font-size: clamp(21px, 2.3vw, 25px); line-height: 1.45; max-width: 34em; margin: 0; }
-.links { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: 26px; }
+.hero { padding: clamp(22px, 2.6vw, 34px) 0 clamp(20px, 2.4vw, 30px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 24px 64px; align-items: center; }
+.role { color: var(--muted); font-size: 16.5px; margin: 8px 0 14px; }
+.lede { font-family: Spectral, Georgia, serif; font-size: clamp(19px, 2vw, 23px); line-height: 1.42; max-width: 34em; margin: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 14px; }
 .links a { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ink); font-size: 15.5px; }
 .links a:hover { color: var(--accent); text-decoration: none; }
 .links svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
@@ -64,10 +64,10 @@ p { margin: 0 0 14px; }
 .hero-sim figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
 
 /* sections */
-.band { padding: clamp(40px, 6vw, 76px) 0; border-top: 1px solid var(--line); }
+.band { padding: clamp(24px, 2.8vw, 36px) 0; border-top: 1px solid var(--line); }
 .band.zone { background: var(--zone); }
-.sec-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 48px; margin-bottom: 26px; align-items: baseline; }
-.sec-head p { color: var(--muted); margin: 0; max-width: 40em; }
+.sec-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; margin-bottom: 14px; align-items: baseline; }
+.sec-head p { color: var(--muted); margin: 0; font-size: 15px; }
 details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary h2 { margin: 0; }
@@ -80,50 +80,33 @@ details.fold > summary:hover .fold-hint, details.fold > summary:focus-visible .f
 details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
 details.fold[open] > .fold-body { margin-top: 28px; }
 .fold-lede { color: var(--muted); margin: 0 0 26px; max-width: 46em; }
-.band:has(> .wrap > details.fold:not([open])) { padding: 34px 0; }
+.band:has(> .wrap > details.fold:not([open])) { padding: 16px 0; }
 @media (prefers-reduced-motion: reduce) { .fold-hint, .fold-hint::after { transition: none; } }
 
-/* research features */
-.feature + .feature { margin-top: clamp(56px, 8vw, 96px); }
-.meta-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px 48px; }
-.margin { font-size: 14.5px; color: var(--muted); }
-.margin .venue { font-family: Spectral, Georgia, serif; font-style: italic; font-size: 19px; color: var(--ink); display: block; margin-bottom: 2px; }
-.margin ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
-.feature h3 { font-size: clamp(25px, 2.8vw, 31px); margin-bottom: 14px; }
-.feature .summary { max-width: 42em; }
-figure { margin: 22px 0 26px; }
-.plate { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: clamp(10px, 2vw, 22px); }
-.plate img { display: block; width: 100%; height: auto; }
-figcaption { font-size: 14.5px; color: var(--muted); margin-top: 12px; line-height: 1.55; max-width: 62em; }
-figcaption b { color: var(--ink); font-weight: 600; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 22px 0 6px; }
-.stats div { padding: 14px 16px 14px 0; }
-.stats div + div { padding-left: 16px; border-left: 1px solid var(--line); }
-.stats b { display: block; font-family: Spectral, Georgia, serif; font-weight: 500; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; white-space: nowrap; }
-.stats span { font-size: 14px; color: var(--muted); }
-.narrow-fig { max-width: 600px; }
-.side-fig { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px 48px; align-items: start; margin-top: 26px; }
-.side-fig figure { margin: 0; }
-.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.pills a { font-size: 14px; padding: 6px 13px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.pills a:hover { text-decoration: none; filter: brightness(0.97); }
-.now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: clamp(48px, 6vw, 72px); }
-.now article { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; background: var(--bg); }
-.now .when { font-size: 13.5px; color: var(--accent); font-weight: 500; }
-.now h4 { font-family: Spectral, Georgia, serif; font-weight: 500; font-size: 21px; margin: 4px 0 8px; line-height: 1.25; }
-.now p { font-size: 15.5px; color: var(--muted); margin: 0; }
+/* research: two papers and current work in one row */
+.work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; margin-top: 18px; }
+.plate { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px; transition: border-color .2s; }
+.plate:hover { border-color: var(--accent); }
+.plate img { display: block; width: 100%; height: auto; aspect-ratio: 19 / 10; object-fit: contain; }
+.plate.top-crop img { object-fit: cover; object-position: top; }
+.venue { font-family: Spectral, Georgia, serif; font-style: italic; font-size: 15.5px; color: var(--muted); margin: 12px 0 2px; }
+.work h3 { font-size: 20px; line-height: 1.25; }
+.work h3 a { color: var(--ink); }
+.work h3 a:hover { color: var(--accent); text-decoration: none; }
+.more { display: flex; gap: 18px; margin: 8px 0 0; font-size: 15px; }
+.now { border-left: 1px solid var(--line); padding-left: 32px; }
+.now .venue { margin-top: 0; }
+.now h3 { margin-top: 6px; }
+.now p:not(.venue) { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 4px 0 16px; }
 
 /* publications */
 .pubs { list-style: none; margin: 0; padding: 0; }
-.pubs li { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 48px; padding: 20px 0; border-top: 1px solid var(--line); }
-.pubs li:last-child { border-bottom: 1px solid var(--line); }
-.pubs .yr { font-family: Spectral, Georgia, serif; font-size: 19px; }
-.pubs .yr span { display: block; font-family: Inter, sans-serif; font-size: 14px; font-style: italic; color: var(--muted); }
-.pubs .t { font-family: Spectral, Georgia, serif; font-size: 20px; line-height: 1.35; color: var(--ink); }
+.pubs li { padding: 11px 0; border-top: 1px solid var(--line); }
+.pubs li:last-child { padding-bottom: 0; }
+.pubs .t { font-family: Spectral, Georgia, serif; font-size: 18px; line-height: 1.35; color: var(--ink); }
 .pubs a.t:hover { color: var(--accent); }
-.pubs .au { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.pubs .au { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 2px; }
 .pubs .au b { color: var(--ink); font-weight: 600; }
-.pubs .note { font-size: 14px; color: var(--muted); margin-top: 4px; }
 
 /* experience timeline */
 .tl { list-style: none; margin: 0; padding: 0; }
@@ -134,23 +117,16 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .tl ul { margin: 0; padding-left: 1.1em; font-size: 15.5px; display: grid; gap: 4px; }
 
 /* explainers */
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
-.card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--ink); background: var(--bg); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: var(--ink); background: var(--bg); transition: transform .2s, box-shadow .2s, border-color .2s; }
 .card:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 14px 30px -18px rgba(29, 43, 216, .45); }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
-.card svg { display: block; width: 100%; height: auto; }
-.card .body { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.card h3 { font-size: 23px; }
-.card p { font-size: 15.5px; color: var(--muted); margin: 0; }
-.card .go { margin-top: auto; padding-top: 8px; color: var(--accent); font-weight: 500; font-size: 15px; }
-.group { font-size: 26px; margin: 0 0 18px; }
-.group + p.groupnote { color: var(--muted); margin: -10px 0 20px; font-size: 15.5px; }
-.group.cs { margin-top: 48px; }
-.card.wide { flex-direction: row; margin-bottom: 0; }
-.card.wide svg, .card.wide > img { width: 46%; flex: none; }
-.card.wide > img { display: block; height: auto; aspect-ratio: 400 / 190; object-fit: cover; align-self: center; }
-.card.wide + .card.wide, .cards + .card.wide { margin-top: 22px; }
-@media (max-width: 760px) { .card.wide { flex-direction: column; } .card.wide svg, .card.wide > img { width: 100%; } }
+.card > svg, .card > img { display: block; width: 100%; height: auto; aspect-ratio: 400 / 164; object-fit: cover; }
+.card > svg > text[x="200"] { display: none; }   /* the caption line inside each drawing is too small to read at tile size */
+.card .body { padding: 11px 14px 14px; }
+.card .tag { font-size: 12.5px; color: var(--accent); font-weight: 500; }
+.card h3 { font-size: 18px; line-height: 1.25; margin: 1px 0 4px; }
+.card p { font-size: 14px; line-height: 1.45; color: var(--muted); margin: 0; }
 
 /* CV grid */
 .cv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 44px; }
@@ -163,12 +139,12 @@ figcaption b { color: var(--ink); font-weight: 600; }
 .eq { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
 
 /* footer */
-footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40px; }
+footer { border-top: 1px solid var(--line); padding: 26px 0 24px; }
 .contact { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; }
 .contact p { margin: 0 0 6px; font-size: 15.5px; }
 .contact .k { color: var(--muted); font-size: 14px; display: block; }
-.fine { color: var(--muted); font-size: 13.5px; margin-top: 40px; }
-.social { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 36px; }
+.fine { color: var(--muted); font-size: 13.5px; margin: 18px 0 0; }
+.social { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 18px; }
 .social .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: 500 15px/1 Inter, -apple-system, sans-serif; cursor: pointer; transition: border-color .2s, color .2s; }
 .social .pill:hover { border-color: var(--accent); text-decoration: none; }
 .social .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -181,19 +157,25 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 @media (prefers-reduced-motion: reduce) { .social .pill { transition: none; } }
 
 @media (max-width: 900px) {
-  .hero .wrap, .sec-head, .meta-grid, .pubs li, .tl > li, .contact { grid-template-columns: minmax(0, 1fr); }
-  .hero-sim { max-width: 460px; }
-  .side-fig { grid-template-columns: minmax(0, 1fr); }
-  .side-fig figure { max-width: 520px; }
+  .sec-head, .tl > li, .contact { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 240px); gap: 24px 32px; }
+  .work { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .now { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .now p:last-child { margin-bottom: 0; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
   body { font-size: 16px; }
   .top .wrap { height: auto; padding-top: 10px; padding-bottom: 6px; flex-direction: column; align-items: flex-start; gap: 2px; }
   .nav { width: 100%; margin-left: -11px; }
-  .stats { grid-template-columns: minmax(0, 1fr); }
-  .stats div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
-  .now, .cards, .cv { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap, .work, .cv { grid-template-columns: minmax(0, 1fr); }
+  .hero-canvas { aspect-ratio: 2.2; }
+  .hero-canvas canvas { height: auto; aspect-ratio: 1; }
+  .cards { gap: 12px; }
+  .card .body { padding: 8px 11px 11px; }
+  .card h3 { font-size: 16px; margin-bottom: 0; }
+  .card p { display: none; }
 }
 </style>
 </head>
@@ -235,60 +217,31 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
 
 <section class="band" id="research" aria-labelledby="research-h">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 id="research-h">Research</h2>
-    </div>
-
-    <article class="feature">
-      <div class="meta-grid">
-        <div class="margin">
-          <span class="venue">Nature Physics</span>22, 374 (2026)
-        </div>
-        <div>
-          <h3>How much entropy does a blinking quantum dot produce when it forgets?</h3>
-        </div>
-      </div>
-      <figure>
+    <h2 id="research-h">Research</h2>
+    <div class="work">
+      <article>
         <a class="plate" href="assets/fig1-quantum-dot.jpg" aria-label="Open Figure 1 of the Nature Physics paper at full size">
           <picture><source srcset="assets/fig1-quantum-dot.webp" type="image/webp"><img src="assets/fig1-quantum-dot.jpg" width="2200" height="875" alt="Figure 1: the optical setup with a 405 nm laser, a shuttered 1,500 nm pulsed laser and an EM-CCD camera imaging blinking quantum dots; the energy diagram of carrier trapping; and two equilibrium hidden-state distributions whose KL divergence gives the entropy production."></picture>
         </a>
-      </figure>
-      <div class="meta-grid">
-        <div></div>
-        <div>
-          <div class="pills" style="margin-top:0"><a href="https://doi.org/10.1038/s41567-026-03177-8">Read the paper</a><a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems">Stanford News story</a></div>
-        </div>
-      </div>
-    </article>
-
-    <article class="feature">
-      <div class="meta-grid">
-        <div class="margin">
-          <span class="venue">Physical Review Letters</span>137, 078101 (2026)
-        </div>
-        <div>
-          <h3>Measuring, then minimizing, the energy lost in a phase transition</h3>
-          <figure class="narrow-fig">
-            <a class="plate" href="assets/fig1-liquid-crystal.jpg" aria-label="Open Figure 1 of the Physical Review Letters paper at full size">
-              <picture><source srcset="assets/fig1-liquid-crystal.webp" type="image/webp"><img src="assets/fig1-liquid-crystal.jpg" width="1200" height="1781" loading="lazy" alt="Figure 1: a liquid crystal cell between crossed polarizers with applied voltage and measured current; the Mexican-hat free-energy landscape above threshold; and polarized-microscope images and simulations showing topological defects forming and annihilating during a voltage ramp."></picture>
-            </a>
-          </figure>
-          <div class="pills" style="margin-top:0"><a href="https://doi.org/10.1103/z9nd-rprp">Read the paper</a><a href="https://www6.slac.stanford.edu/news/2026-09-08-make-computers-more-energy-efficient-slac-researchers-follow-heat">SLAC News story</a></div>
-        </div>
-      </div>
-    </article>
-
-    <div class="now">
-      <article>
-        <div class="when">Since July 2026</div>
-        <h4>Closed-loop dissipation minimization for ferroelectric devices</h4>
-        <p>Simulating ferroelectric switching with equivalent circuits, extracting the dissipation, and building a closed-loop Bayesian optimization of the switching protocol.</p>
+        <p class="venue">Nature Physics 22, 374 (2026)</p>
+        <h3><a href="https://doi.org/10.1038/s41567-026-03177-8">How much entropy does a blinking quantum dot produce when it forgets?</a></h3>
+        <p class="more"><a href="https://doi.org/10.1038/s41567-026-03177-8">Paper</a><a href="https://news.stanford.edu/stories/2026/02/energy-dissipation-measurement-technique-nanosystems">Stanford News</a></p>
       </article>
       <article>
-        <div class="when">Since January 2026</div>
-        <h4>Control of colloidal active matter</h4>
-        <p>A microscopy and electrical-control setup for Quincke rollers, light-induced pattern formation, and the electrothermal hydrodynamics behind it.</p>
+        <a class="plate top-crop" href="assets/fig1-liquid-crystal.jpg" aria-label="Open Figure 1 of the Physical Review Letters paper at full size">
+          <picture><source srcset="assets/fig1-liquid-crystal.webp" type="image/webp"><img src="assets/fig1-liquid-crystal.jpg" width="1200" height="1781" loading="lazy" alt="Figure 1: a liquid crystal cell between crossed polarizers with applied voltage and measured current; the Mexican-hat free-energy landscape above threshold; and polarized-microscope images and simulations showing topological defects forming and annihilating during a voltage ramp."></picture>
+        </a>
+        <p class="venue">Physical Review Letters 137, 078101 (2026)</p>
+        <h3><a href="https://doi.org/10.1103/z9nd-rprp">Measuring, then minimizing, the energy lost in a phase transition</a></h3>
+        <p class="more"><a href="https://doi.org/10.1103/z9nd-rprp">Paper</a><a href="https://www6.slac.stanford.edu/news/2026-09-08-make-computers-more-energy-efficient-slac-researchers-follow-heat">SLAC News</a></p>
       </article>
+      <div class="now">
+        <p class="venue">Working on now</p>
+        <h3>Closed-loop dissipation minimization for ferroelectric devices</h3>
+        <p>Bayesian optimization of the switching protocol, with equivalent-circuit simulations of the dissipation. Since July 2026.</p>
+        <h3>Control of colloidal active matter</h3>
+        <p>Quincke rollers under a microscope: light-induced patterns and the electrothermal flows behind them. Since January 2026.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -297,35 +250,26 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   <div class="wrap">
     <div class="sec-head">
       <h2 id="pub-h">Publications</h2>
-      <p>Selected papers. The full list is on <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en">Google Scholar</a>. * marks equal contribution.</p>
+      <p>Selected papers; the full list is on <a href="https://scholar.google.com/citations?user=ZdDCaDQAAAAJ&amp;hl=en">Google Scholar</a>. * equal contribution.</p>
     </div>
     <ol class="pubs">
       <li>
-        <div class="yr">2026<span>Nature Physics 22, 374</span></div>
-        <div>
-          <a class="t" href="https://doi.org/10.1038/s41567-026-03177-8">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</a>
-          <div class="au"><b>Y. Shen</b>*, C. Chen*, H. Ma, A. P. Saunders, C. Heide, F. Liu, G. M. Rotskoff, J. Shi, A. M. Lindenberg</div>
-        </div>
+        <a class="t" href="https://doi.org/10.1038/s41567-026-03177-8">Non-equilibrium entropy production and information dissipation in a non-Markovian quantum dot</a>
+        <div class="au"><i>Nature Physics</i> 22, 374 (2026) · <b>Y. Shen</b>*, C. Chen*, H. Ma, A. P. Saunders, C. Heide, F. Liu, G. M. Rotskoff, J. Shi, A. M. Lindenberg</div>
       </li>
       <li>
-        <div class="yr">2026<span>Physical Review Letters 137, 078101</span></div>
-        <div>
-          <a class="t" href="https://doi.org/10.1103/z9nd-rprp">Quantifying and minimizing dissipation in a nonequilibrium phase transition</a>
-          <div class="au"><b>Y. Shen</b>, Z. Jiang*, Y. Huang*, B. M. Cleary, Y. Jiang, G. M. Rotskoff, A. M. Lindenberg</div>
-        </div>
+        <a class="t" href="https://doi.org/10.1103/z9nd-rprp">Quantifying and minimizing dissipation in a nonequilibrium phase transition</a>
+        <div class="au"><i>Physical Review Letters</i> 137, 078101 (2026) · <b>Y. Shen</b>, Z. Jiang*, Y. Huang*, B. M. Cleary, Y. Jiang, G. M. Rotskoff, A. M. Lindenberg</div>
       </li>
       <li>
-        <div class="yr">2024<span>Nature Materials 23, 1063</span></div>
-        <div>
-          <span class="t">Solution-phase single-particle spectroscopy for probing multi-polaronic dynamics in quantum emitters at femtosecond resolution</span>
-          <div class="au">J. Shi*, <b>Y. Shen</b>*, F. Pan*, W. Sun, A. Mangu, C. Shi, A. McKeown-Green, P. Moradifar, M. G. Bawendi, W. E. Moerner, J. A. Dionne, F. Liu, A. M. Lindenberg</div>
-        </div>
+        <span class="t">Solution-phase single-particle spectroscopy for probing multi-polaronic dynamics in quantum emitters at femtosecond resolution</span>
+        <div class="au"><i>Nature Materials</i> 23, 1063 (2024) · J. Shi*, <b>Y. Shen</b>*, F. Pan*, W. Sun, A. Mangu, C. Shi, A. McKeown-Green, P. Moradifar, M. G. Bawendi, W. E. Moerner, J. A. Dionne, F. Liu, A. M. Lindenberg</div>
+      </li>
+      <li>
+        <span class="t">Talk: Dissipation and defect formation in a non-equilibrium phase transition</span>
+        <div class="au">Materials Research Society (MRS) Spring Meeting &amp; Exhibit, Hawaii, 2026</div>
       </li>
     </ol>
-    <div class="sec-head" style="margin: 40px 0 0">
-      <h3>Talks</h3>
-      <p><span style="color:var(--ink)">Dissipation and defect formation in a non-equilibrium phase transition.</span> Materials Research Society (MRS) Spring Meeting &amp; Exhibit, Hawaii, 2026.</p>
-    </div>
   </div>
 </section>
 
@@ -356,11 +300,11 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
   <div class="wrap">
     <div class="sec-head">
       <h2 id="ex-h">Interactive explainers</h2>
-      <p>Live simulations and hands-on tours I built with the help of AI to see how these systems really work. Everything runs in your browser.</p>
+      <p>Live simulations and hands-on tours, built with the help of AI. Everything runs in your browser.</p>
     </div>
-    <h3 class="group" id="ex-phys">Physical science</h3>
-    <a class="card wide" href="phase-separation/" id="llps">
-        <svg viewBox="0 0 400 190" role="img" aria-label="Droplets of one liquid in another, and the phase diagram with the two-phase dome">
+    <div class="cards">
+      <a class="card" href="phase-separation/" id="llps">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 190" role="img" aria-label="Droplets of one liquid in another, and the phase diagram with the two-phase dome">
           <rect width="400" height="190" fill="#f4f5f9"/>
           <rect x="20" y="18" width="170" height="140" rx="10" fill="#f4f5fc" stroke="#e4e5eb"/>
           <g fill="#1d2bd8" opacity=".9"><circle cx="48" cy="46" r="11"/><circle cx="88" cy="40" r="8"/><circle cx="128" cy="50" r="12"/><circle cx="162" cy="40" r="6"/><circle cx="44" cy="88" r="8"/><circle cx="76" cy="104" r="14"/><circle cx="118" cy="96" r="9"/><circle cx="156" cy="84" r="10"/><circle cx="150" cy="128" r="8"/><circle cx="110" cy="136" r="11"/><circle cx="50" cy="134" r="7"/><circle cx="170" cy="112" r="5"/></g>
@@ -372,14 +316,10 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
           <circle cx="269.6" cy="131.5" r="5" fill="#14110f" stroke="#fff" stroke-width="2"/>
           <text x="200" y="178" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">Cahn–Hilliard · binodal and spinodal · coarsening</text>
         </svg>
-        <div class="body">
-          <h3>Liquid–liquid phase separation</h3>
-          <p>A mixture cooled below its critical temperature splits into droplets that slowly merge and grow, like oil in water or protein condensates in a cell. Change the temperature and composition, stir it, and follow it on the phase diagram.</p>
-          <span class="go">Open the demo →</span>
-        </div>
+        <div class="body"><span class="tag">Physics</span><h3>Liquid–liquid phase separation</h3><p>Cool a mixture, stir it, and watch droplets form and merge.</p></div>
       </a>
-    <a class="card wide" href="ferroelectric/">
-        <svg viewBox="0 0 400 190" role="img" aria-label="A capacitor: metal electrodes with free charge, thin dielectric layers, and a ferroelectric with bound surface charge and a polarization arrow">
+      <a class="card" href="ferroelectric/">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 190" role="img" aria-label="A capacitor: metal electrodes with free charge, thin dielectric layers, and a ferroelectric with bound surface charge and a polarization arrow">
           <rect width="400" height="190" fill="#fbfaf6"/>
           <rect x="24" y="30" width="44" height="120" fill="#c8c8c2"/><rect x="332" y="30" width="44" height="120" fill="#c8c8c2"/>
           <rect x="68" y="30" width="22" height="120" fill="#efe6c8"/><rect x="310" y="30" width="22" height="120" fill="#efe6c8"/>
@@ -393,32 +333,30 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
           <path d="M46 30V14h308v16" fill="none" stroke="#5d6170" stroke-width="1.5"/><path d="M194 6v16M206 10v8" stroke="#14110f" stroke-width="2.5"/>
           <text x="200" y="184" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">free charge · bound charge · field in every layer</text>
         </svg>
-        <div class="body">
-          <h3>Charges in a ferroelectric capacitor</h3>
-          <p>A one-dimensional metal / dielectric / ferroelectric / dielectric / metal stack under a voltage. Drag the voltage, the layer thicknesses, the permittivities or the Landau coefficients and watch the free charge on the electrodes, the bound charge on the ferroelectric, the field strength in every layer and the polarization respond, with the equations behind them.</p>
-          <span class="go">Open the demo →</span>
-        </div>
+        <div class="body"><span class="tag">Physics</span><h3>Charges in a ferroelectric capacitor</h3><p>Change the voltage and the layers; see charge, field and polarization respond.</p></div>
       </a>
-    <a class="card wide" href="liquid-crystal/">
+      <a class="card" href="liquid-crystal/">
         <img src="assets/lc-texture.jpg" width="800" height="380" loading="lazy" alt="Simulated view of a liquid crystal between crossed polarizers: dark four-armed brushes meeting at topological defects.">
-        <div class="body">
-          <h3>Topological defects in a liquid crystal</h3>
-          <p>The three-dimensional director simulation from my liquid crystal work, running live. Ramp a voltage past threshold and watch the molecules tip over, choose their direction region by region and leave defects behind, seen between crossed polarizers. Change the ramp speed and the material, and build up the Kibble–Zurek scaling and the energy dissipated per cycle run by run.</p>
-          <span class="go">Open the demo →</span>
-        </div>
+        <div class="body"><span class="tag">Physics</span><h3>Topological defects in a liquid crystal</h3><p>Ramp a voltage and watch defects form between crossed polarizers.</p></div>
       </a>
-    <a class="card wide" href="turing/">
+      <a class="card" href="turing/">
         <img src="assets/turing-pattern.jpg" width="800" height="380" loading="lazy" alt="Simulated two-dimensional Turing pattern from the Brusselator reaction-diffusion equations: warm activator stripes and spots on a deep indigo inhibitor background.">
-        <div class="body">
-          <h3>Turing patterns in reaction–diffusion</h3>
-          <p>A live Brusselator reaction–diffusion simulation that stays on screen while you scroll. A seven-step guided story drives it: equal diffusion smooths everything, a faster inhibitor grows rings, a wavelength is chosen, stripes appear near threshold and spots deeper in. Then drag across the stability phase diagram and watch λ(k) and Λ* respond.</p>
-          <span class="go">Open the demo →</span>
-        </div>
+        <div class="body"><span class="tag">Physics</span><h3>Turing patterns</h3><p>How two reacting chemicals turn a uniform state into stripes and spots.</p></div>
       </a>
-    <h3 class="group cs" id="ex-cs">Computer science</h3>
-    <div class="cards">
+      <a class="card" href="gaussian-process/">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 190" role="img" aria-label="Gaussian process fit: measured points, the mean curve, its uncertainty band and random functions drawn from it">
+          <rect width="400" height="190" fill="#f4f5f9"/>
+          <path d="M24.0 55.6 L28.0 60.3 L31.9 64.5 L35.9 68.0 L39.8 70.5 L43.8 71.7 L47.7 70.6 L51.7 66.1 L55.6 60.2 L59.6 54.7 L63.6 50.3 L67.5 47.0 L71.5 44.8 L75.4 43.5 L79.4 42.5 L83.3 41.3 L87.3 40.3 L91.2 40.2 L95.2 41.4 L99.1 44.1 L103.1 48.1 L107.1 52.6 L111.0 55.7 L115.0 56.8 L118.9 57.1 L122.9 57.0 L126.8 56.8 L130.8 56.8 L134.7 57.3 L138.7 58.3 L142.7 60.2 L146.6 62.9 L150.6 66.5 L154.5 70.9 L158.5 76.1 L162.4 81.9 L166.4 87.9 L170.3 94.0 L174.3 99.8 L178.2 104.8 L182.2 108.6 L186.2 109.9 L190.1 108.0 L194.1 105.3 L198.0 102.9 L202.0 101.2 L205.9 100.1 L209.9 98.5 L213.8 94.2 L217.8 87.3 L221.8 79.3 L225.7 70.8 L229.7 62.1 L233.6 53.5 L237.6 45.3 L241.5 37.7 L245.5 30.8 L249.4 24.7 L253.4 19.5 L257.3 15.3 L261.3 12.1 L265.3 10.0 L269.2 8.8 L273.2 8.8 L277.1 9.8 L281.1 11.8 L285.0 14.8 L289.0 18.7 L292.9 23.4 L296.9 28.8 L300.9 34.7 L304.8 40.7 L308.8 46.4 L312.7 50.2 L316.7 50.0 L320.6 49.4 L324.6 49.9 L328.5 51.9 L332.5 55.4 L336.4 60.1 L340.4 65.5 L344.4 70.0 L348.3 69.8 L352.3 66.9 L356.2 63.0 L360.2 58.4 L364.1 53.4 L368.1 48.3 L372.0 43.2 L376.0 38.4 L376.0 134.8 L372.0 129.0 L368.1 122.4 L364.1 115.1 L360.2 107.3 L356.2 99.2 L352.3 91.0 L348.3 83.4 L344.4 78.0 L340.4 76.8 L336.4 76.5 L332.5 75.4 L328.5 73.2 L324.6 70.0 L320.6 65.9 L316.7 61.4 L312.7 58.1 L308.8 59.7 L304.8 64.3 L300.9 70.2 L296.9 76.9 L292.9 84.0 L289.0 91.2 L285.0 98.3 L281.1 105.0 L277.1 111.1 L273.2 116.5 L269.2 120.9 L265.3 124.5 L261.3 127.0 L257.3 128.5 L253.4 128.9 L249.4 128.4 L245.5 127.1 L241.5 124.9 L237.6 122.2 L233.6 119.0 L229.7 115.7 L225.7 112.3 L221.8 109.2 L217.8 106.7 L213.8 105.4 L209.9 106.4 L205.9 110.1 L202.0 113.7 L198.0 116.3 L194.1 117.5 L190.1 117.6 L186.2 117.8 L182.2 120.2 L178.2 124.1 L174.3 128.4 L170.3 132.4 L166.4 135.7 L162.4 138.2 L158.5 139.4 L154.5 139.4 L150.6 137.9 L146.6 134.8 L142.7 130.3 L138.7 124.3 L134.7 117.1 L130.8 108.9 L126.8 100.0 L122.9 90.7 L118.9 81.5 L115.0 72.8 L111.0 65.4 L107.1 60.5 L103.1 58.0 L99.1 56.0 L95.2 54.0 L91.2 52.1 L87.3 50.5 L83.3 49.8 L79.4 50.6 L75.4 53.2 L71.5 57.1 L67.5 61.3 L63.6 65.6 L59.6 69.3 L55.6 72.5 L51.7 75.2 L47.7 79.0 L43.8 85.8 L39.8 94.0 L35.9 102.7 L31.9 111.2 L28.0 119.3 L24.0 126.9 Z" fill="#1d2bd8" opacity=".12"/>
+          <path d="M24.0 73.4 L28.0 75.0 L31.9 76.2 L35.9 76.7 L39.8 76.4 L43.8 75.2 L47.7 72.7 L51.7 68.4 L55.6 63.2 L59.6 58.4 L63.6 54.1 L67.5 50.6 L71.5 47.9 L75.4 45.9 L79.4 44.5 L83.3 43.4 L87.3 42.9 L91.2 43.2 L95.2 44.6 L99.1 47.1 L103.1 50.6 L107.1 54.6 L111.0 58.1 L115.0 60.8 L118.9 63.2 L122.9 65.4 L126.8 67.6 L130.8 69.8 L134.7 72.2 L138.7 74.8 L142.7 77.7 L146.6 80.9 L150.6 84.3 L154.5 88.0 L158.5 91.9 L162.4 95.9 L166.4 99.9 L170.3 103.6 L174.3 106.9 L178.2 109.6 L182.2 111.5 L186.2 111.9 L190.1 110.4 L194.1 108.3 L198.0 106.2 L202.0 104.3 L205.9 102.6 L209.9 100.5 L213.8 97.0 L217.8 92.2 L221.8 86.8 L225.7 81.2 L229.7 75.5 L233.6 69.9 L237.6 64.5 L241.5 59.5 L245.5 54.8 L249.4 50.6 L253.4 46.9 L257.3 43.6 L261.3 40.8 L265.3 38.6 L269.2 36.9 L273.2 35.7 L277.1 35.1 L281.1 35.1 L285.0 35.7 L289.0 36.8 L292.9 38.6 L296.9 40.8 L300.9 43.6 L304.8 46.6 L308.8 49.8 L312.7 52.2 L316.7 52.8 L320.6 53.5 L324.6 55.0 L328.5 57.3 L332.5 60.4 L336.4 64.2 L340.4 68.4 L344.4 72.0 L348.3 73.2 L352.3 73.0 L356.2 72.0 L360.2 70.6 L364.1 68.8 L368.1 66.8 L372.0 64.7 L376.0 62.5 L376.0 110.7 L372.0 107.6 L368.1 103.9 L364.1 99.7 L360.2 95.1 L356.2 90.1 L352.3 85.0 L348.3 80.0 L344.4 76.0 L340.4 74.0 L336.4 72.4 L332.5 70.4 L328.5 67.9 L324.6 65.0 L320.6 61.8 L316.7 58.5 L312.7 56.1 L308.8 56.4 L304.8 58.4 L300.9 61.3 L296.9 64.9 L292.9 68.8 L289.0 73.1 L285.0 77.4 L281.1 81.7 L277.1 85.8 L273.2 89.5 L269.2 92.9 L265.3 95.8 L261.3 98.3 L257.3 100.2 L253.4 101.6 L249.4 102.5 L245.5 103.0 L241.5 103.1 L237.6 103.0 L233.6 102.7 L229.7 102.3 L225.7 101.9 L221.8 101.8 L217.8 101.9 L213.8 102.6 L209.9 104.5 L205.9 107.6 L202.0 110.6 L198.0 112.9 L194.1 114.4 L190.1 115.2 L186.2 115.8 L182.2 117.3 L178.2 119.3 L174.3 121.2 L170.3 122.8 L166.4 123.8 L162.4 124.1 L158.5 123.6 L154.5 122.3 L150.6 120.0 L146.6 116.8 L142.7 112.7 L138.7 107.8 L134.7 102.2 L130.8 95.9 L126.8 89.2 L122.9 82.3 L118.9 75.4 L115.0 68.8 L111.0 63.0 L107.1 58.5 L103.1 55.5 L99.1 53.0 L95.2 50.9 L91.2 49.1 L87.3 48.0 L83.3 47.7 L79.4 48.6 L75.4 50.8 L71.5 54.0 L67.5 57.8 L63.6 61.7 L59.6 65.7 L55.6 69.4 L51.7 72.9 L47.7 76.9 L43.8 82.3 L39.8 88.2 L35.9 94.0 L31.9 99.5 L28.0 104.6 L24.0 109.0 Z" fill="#1d2bd8" opacity=".14"/>
+          <path d="M24.0 54.8 L28.0 62.8 L31.9 69.1 L35.9 73.6 L39.8 76.2 L43.8 76.9 L47.7 76.2 L51.7 74.1 L55.6 71.0 L59.6 66.8 L63.6 62.3 L67.5 57.7 L71.5 53.2 L75.4 49.3 L79.4 46.2 L83.3 44.2 L87.3 43.3 L91.2 43.7 L95.2 45.3 L99.1 48.0 L103.1 51.7 L107.1 56.0 L111.0 60.6 L115.0 65.4 L118.9 70.0 L122.9 74.2 L126.8 77.7 L130.8 80.7 L134.7 83.2 L138.7 85.2 L142.7 87.0 L146.6 88.6 L150.6 90.3 L154.5 92.2 L158.5 94.5 L162.4 97.0 L166.4 100.1 L170.3 103.1 L174.3 106.4 L178.2 109.6 L182.2 112.3 L186.2 114.4 L190.1 115.8 L194.1 116.1 L198.0 115.1 L202.0 113.0 L205.9 109.4 L209.9 104.5 L213.8 98.4 L217.8 91.1 L221.8 83.1 L225.7 74.5 L229.7 65.5 L233.6 56.5 L237.6 47.8 L241.5 39.9 L245.5 32.7 L249.4 27.0 L253.4 22.4 L257.3 19.4 L261.3 18.1 L265.3 18.2 L269.2 19.7 L273.2 22.3 L277.1 26.0 L281.1 30.2 L285.0 34.7 L289.0 39.0 L292.9 43.3 L296.9 47.1 L300.9 50.2 L304.8 52.9 L308.8 54.9 L312.7 56.6 L316.7 57.9 L320.6 59.4 L324.6 60.8 L328.5 62.5 L332.5 64.6 L336.4 67.4 L340.4 70.4 L344.4 73.8 L348.3 77.4 L352.3 80.8 L356.2 84.0 L360.2 86.6 L364.1 88.5 L368.1 89.6 L372.0 89.7 L376.0 89.1" fill="none" stroke="#c2410c" stroke-width="1.3" opacity=".8"/><path d="M24.0 101.8 L28.0 99.0 L31.9 95.3 L35.9 90.8 L39.8 86.0 L43.8 81.0 L47.7 75.9 L51.7 70.9 L55.6 66.0 L59.6 61.5 L63.6 57.4 L67.5 53.6 L71.5 50.4 L75.4 47.7 L79.4 45.8 L83.3 44.6 L87.3 44.4 L91.2 44.9 L95.2 46.4 L99.1 48.5 L103.1 51.1 L107.1 54.0 L111.0 57.1 L115.0 60.2 L118.9 63.1 L122.9 65.8 L126.8 68.5 L130.8 71.0 L134.7 73.4 L138.7 76.2 L142.7 79.3 L146.6 82.9 L150.6 86.8 L154.5 91.0 L158.5 95.3 L162.4 99.7 L166.4 103.6 L170.3 107.0 L174.3 109.5 L178.2 111.0 L182.2 111.5 L186.2 111.1 L190.1 109.9 L194.1 108.2 L198.0 106.2 L202.0 104.1 L205.9 102.3 L209.9 101.0 L213.8 100.0 L217.8 99.6 L221.8 99.8 L225.7 100.3 L229.7 100.7 L233.6 101.1 L237.6 101.2 L241.5 100.8 L245.5 99.9 L249.4 98.2 L253.4 95.9 L257.3 93.0 L261.3 89.5 L265.3 85.6 L269.2 81.5 L273.2 77.3 L277.1 73.2 L281.1 69.2 L285.0 65.7 L289.0 62.5 L292.9 60.0 L296.9 58.1 L300.9 56.7 L304.8 56.0 L308.8 56.0 L312.7 56.4 L316.7 57.3 L320.6 58.5 L324.6 60.3 L328.5 62.2 L332.5 64.6 L336.4 67.2 L340.4 70.0 L344.4 72.9 L348.3 75.9 L352.3 78.7 L356.2 81.1 L360.2 83.0 L364.1 84.1 L368.1 84.2 L372.0 83.4 L376.0 81.3" fill="none" stroke="#0f766e" stroke-width="1.3" opacity=".8"/><path d="M24.0 73.0 L28.0 72.2 L31.9 72.0 L35.9 72.2 L39.8 72.5 L43.8 72.5 L47.7 72.1 L51.7 71.0 L55.6 69.1 L59.6 66.3 L63.6 62.8 L67.5 58.6 L71.5 54.2 L75.4 50.0 L79.4 46.4 L83.3 43.8 L87.3 42.5 L91.2 42.5 L95.2 44.0 L99.1 46.8 L103.1 50.7 L107.1 55.2 L111.0 60.1 L115.0 65.0 L118.9 69.7 L122.9 73.8 L126.8 77.5 L130.8 80.6 L134.7 83.3 L138.7 85.7 L142.7 88.1 L146.6 90.6 L150.6 93.2 L154.5 96.1 L158.5 99.1 L162.4 102.3 L166.4 105.4 L170.3 108.3 L174.3 110.9 L178.2 113.0 L182.2 114.5 L186.2 115.3 L190.1 115.5 L194.1 114.7 L198.0 113.1 L202.0 110.9 L205.9 107.9 L209.9 104.2 L213.8 100.1 L217.8 95.5 L221.8 90.7 L225.7 86.0 L229.7 81.6 L233.6 77.6 L237.6 74.3 L241.5 72.0 L245.5 70.4 L249.4 69.6 L253.4 69.7 L257.3 70.4 L261.3 71.4 L265.3 72.6 L269.2 73.3 L273.2 73.8 L277.1 73.7 L281.1 72.9 L285.0 71.4 L289.0 69.1 L292.9 66.4 L296.9 63.3 L300.9 60.1 L304.8 57.2 L308.8 54.4 L312.7 52.5 L316.7 51.3 L320.6 51.2 L324.6 52.0 L328.5 54.2 L332.5 57.3 L336.4 61.4 L340.4 66.4 L344.4 72.2 L348.3 78.4 L352.3 84.8 L356.2 91.2 L360.2 97.2 L364.1 102.5 L368.1 106.8 L372.0 109.9 L376.0 111.5" fill="none" stroke="#7c3aed" stroke-width="1.3" opacity=".8"/>
+          <path d="M24.0 91.2 L28.0 89.8 L31.9 87.8 L35.9 85.3 L39.8 82.3 L43.8 78.7 L47.7 74.8 L51.7 70.6 L55.6 66.3 L59.6 62.0 L63.6 57.9 L67.5 54.2 L71.5 50.9 L75.4 48.4 L79.4 46.5 L83.3 45.5 L87.3 45.4 L91.2 46.2 L95.2 47.7 L99.1 50.0 L103.1 53.0 L107.1 56.6 L111.0 60.5 L115.0 64.8 L118.9 69.3 L122.9 73.8 L126.8 78.4 L130.8 82.9 L134.7 87.2 L138.7 91.3 L142.7 95.2 L146.6 98.8 L150.6 102.2 L154.5 105.2 L158.5 107.8 L162.4 110.0 L166.4 111.8 L170.3 113.2 L174.3 114.1 L178.2 114.5 L182.2 114.4 L186.2 113.8 L190.1 112.8 L194.1 111.4 L198.0 109.6 L202.0 107.4 L205.9 105.1 L209.9 102.5 L213.8 99.8 L217.8 97.0 L221.8 94.3 L225.7 91.5 L229.7 88.9 L233.6 86.3 L237.6 83.8 L241.5 81.3 L245.5 78.9 L249.4 76.6 L253.4 74.2 L257.3 71.9 L261.3 69.5 L265.3 67.2 L269.2 64.9 L273.2 62.6 L277.1 60.4 L281.1 58.4 L285.0 56.5 L289.0 55.0 L292.9 53.7 L296.9 52.9 L300.9 52.4 L304.8 52.5 L308.8 53.1 L312.7 54.2 L316.7 55.7 L320.6 57.7 L324.6 60.0 L328.5 62.6 L332.5 65.4 L336.4 68.3 L340.4 71.2 L344.4 74.0 L348.3 76.6 L352.3 79.0 L356.2 81.1 L360.2 82.8 L364.1 84.3 L368.1 85.4 L372.0 86.1 L376.0 86.6" fill="none" stroke="#1d2bd8" stroke-width="2.6"/>
+          <g fill="#14110f" stroke="#f4f5f9" stroke-width="2"><circle cx="48.6" cy="74.0" r="4.5"/><circle cx="80.3" cy="46.0" r="4.5"/><circle cx="108.5" cy="58.0" r="4.5"/><circle cx="185.9" cy="114.0" r="4.5"/><circle cx="210.6" cy="102.0" r="4.5"/><circle cx="312.6" cy="54.0" r="4.5"/><circle cx="344.3" cy="74.0" r="4.5"/></g>
+          <text x="200" y="178" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">kernel · posterior mean and variance · marginal likelihood</text>
+        </svg>
+        <div class="body"><span class="tag">Machine learning</span><h3>Gaussian process regression</h3><p>Predict a whole day's temperature from five readings, step by step.</p></div>
+      </a>
       <a class="card" href="llm/">
-        <svg viewBox="0 0 400 170" role="img" aria-label="Tokens flowing through twelve transformer blocks to a next-token prediction">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 170" role="img" aria-label="Tokens flowing through twelve transformer blocks to a next-token prediction">
           <rect width="400" height="170" fill="#0c1016"/>
           <g font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#e6edf3">
             <rect x="18" y="20" width="44" height="22" rx="5" fill="#1a222d" stroke="#58a6ff"/><text x="40" y="35" text-anchor="middle">The</text>
@@ -442,14 +380,10 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
           </g>
           <text x="200" y="160" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#8b98a8">12 transformer blocks · 124M parameters</text>
         </svg>
-        <div class="body">
-          <h3>Inside a large language model</h3>
-          <p>A 13-step animated tour through the real GPT-2 small: tokens, embeddings, attention heads, MLP neurons, the residual stream, the logit lens and sampling. Every number comes from the real model, precomputed for six example sentences.</p>
-          <span class="go">Open the tour →</span>
-        </div>
+        <div class="body"><span class="tag">Machine learning</span><h3>Inside a large language model</h3><p>A 13-step tour through the real GPT-2 small.</p></div>
       </a>
       <a class="card" href="bitcoin/">
-        <svg viewBox="0 0 400 170" role="img" aria-label="Three blocks linked by their hashes">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 170" role="img" aria-label="Three blocks linked by their hashes">
           <rect width="400" height="170" fill="#fbf7f1"/>
           <g font-family="ui-monospace, Menlo, monospace" font-size="9.5">
             <g transform="translate(16,40)"><rect width="104" height="80" rx="8" fill="#fff" stroke="#f7931a" stroke-width="2"/><text x="10" y="20" fill="#1a1a1a" font-weight="700">Block 1</text><text x="10" y="38" fill="#6b7280">prev 0000…6f</text><text x="10" y="54" fill="#6b7280">nonce 2083236893</text><text x="10" y="70" fill="#2e7d32">hash 0000…a3</text></g>
@@ -460,32 +394,10 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
           <circle cx="200" cy="22" r="12" fill="#f7931a"/><text x="200" y="27" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="#fff">₿</text>
           <text x="200" y="152" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#6b7280">SHA-256 · secp256k1 signatures · proof-of-work</text>
         </svg>
-        <div class="body">
-          <h3>Bitcoin, inside out</h3>
-          <p>A 12-step tour from SHA-256 to the 21-million cap, with real cryptography written from scratch: keys and addresses, signatures, Merkle trees, live proof-of-work, forks and double-spend attacks on a small working blockchain.</p>
-          <span class="go">Open the tour →</span>
-        </div>
+        <div class="body"><span class="tag">Computer science</span><h3>Bitcoin, inside out</h3><p>From SHA-256 to double-spend attacks, on a small working blockchain.</p></div>
       </a>
-    </div>
-    <a class="card wide" href="gaussian-process/">
-        <svg viewBox="0 0 400 190" role="img" aria-label="Gaussian process fit: measured points, the mean curve, its uncertainty band and random functions drawn from it">
-          <rect width="400" height="190" fill="#f4f5f9"/>
-          <path d="M24.0 55.6 L28.0 60.3 L31.9 64.5 L35.9 68.0 L39.8 70.5 L43.8 71.7 L47.7 70.6 L51.7 66.1 L55.6 60.2 L59.6 54.7 L63.6 50.3 L67.5 47.0 L71.5 44.8 L75.4 43.5 L79.4 42.5 L83.3 41.3 L87.3 40.3 L91.2 40.2 L95.2 41.4 L99.1 44.1 L103.1 48.1 L107.1 52.6 L111.0 55.7 L115.0 56.8 L118.9 57.1 L122.9 57.0 L126.8 56.8 L130.8 56.8 L134.7 57.3 L138.7 58.3 L142.7 60.2 L146.6 62.9 L150.6 66.5 L154.5 70.9 L158.5 76.1 L162.4 81.9 L166.4 87.9 L170.3 94.0 L174.3 99.8 L178.2 104.8 L182.2 108.6 L186.2 109.9 L190.1 108.0 L194.1 105.3 L198.0 102.9 L202.0 101.2 L205.9 100.1 L209.9 98.5 L213.8 94.2 L217.8 87.3 L221.8 79.3 L225.7 70.8 L229.7 62.1 L233.6 53.5 L237.6 45.3 L241.5 37.7 L245.5 30.8 L249.4 24.7 L253.4 19.5 L257.3 15.3 L261.3 12.1 L265.3 10.0 L269.2 8.8 L273.2 8.8 L277.1 9.8 L281.1 11.8 L285.0 14.8 L289.0 18.7 L292.9 23.4 L296.9 28.8 L300.9 34.7 L304.8 40.7 L308.8 46.4 L312.7 50.2 L316.7 50.0 L320.6 49.4 L324.6 49.9 L328.5 51.9 L332.5 55.4 L336.4 60.1 L340.4 65.5 L344.4 70.0 L348.3 69.8 L352.3 66.9 L356.2 63.0 L360.2 58.4 L364.1 53.4 L368.1 48.3 L372.0 43.2 L376.0 38.4 L376.0 134.8 L372.0 129.0 L368.1 122.4 L364.1 115.1 L360.2 107.3 L356.2 99.2 L352.3 91.0 L348.3 83.4 L344.4 78.0 L340.4 76.8 L336.4 76.5 L332.5 75.4 L328.5 73.2 L324.6 70.0 L320.6 65.9 L316.7 61.4 L312.7 58.1 L308.8 59.7 L304.8 64.3 L300.9 70.2 L296.9 76.9 L292.9 84.0 L289.0 91.2 L285.0 98.3 L281.1 105.0 L277.1 111.1 L273.2 116.5 L269.2 120.9 L265.3 124.5 L261.3 127.0 L257.3 128.5 L253.4 128.9 L249.4 128.4 L245.5 127.1 L241.5 124.9 L237.6 122.2 L233.6 119.0 L229.7 115.7 L225.7 112.3 L221.8 109.2 L217.8 106.7 L213.8 105.4 L209.9 106.4 L205.9 110.1 L202.0 113.7 L198.0 116.3 L194.1 117.5 L190.1 117.6 L186.2 117.8 L182.2 120.2 L178.2 124.1 L174.3 128.4 L170.3 132.4 L166.4 135.7 L162.4 138.2 L158.5 139.4 L154.5 139.4 L150.6 137.9 L146.6 134.8 L142.7 130.3 L138.7 124.3 L134.7 117.1 L130.8 108.9 L126.8 100.0 L122.9 90.7 L118.9 81.5 L115.0 72.8 L111.0 65.4 L107.1 60.5 L103.1 58.0 L99.1 56.0 L95.2 54.0 L91.2 52.1 L87.3 50.5 L83.3 49.8 L79.4 50.6 L75.4 53.2 L71.5 57.1 L67.5 61.3 L63.6 65.6 L59.6 69.3 L55.6 72.5 L51.7 75.2 L47.7 79.0 L43.8 85.8 L39.8 94.0 L35.9 102.7 L31.9 111.2 L28.0 119.3 L24.0 126.9 Z" fill="#1d2bd8" opacity=".12"/>
-          <path d="M24.0 73.4 L28.0 75.0 L31.9 76.2 L35.9 76.7 L39.8 76.4 L43.8 75.2 L47.7 72.7 L51.7 68.4 L55.6 63.2 L59.6 58.4 L63.6 54.1 L67.5 50.6 L71.5 47.9 L75.4 45.9 L79.4 44.5 L83.3 43.4 L87.3 42.9 L91.2 43.2 L95.2 44.6 L99.1 47.1 L103.1 50.6 L107.1 54.6 L111.0 58.1 L115.0 60.8 L118.9 63.2 L122.9 65.4 L126.8 67.6 L130.8 69.8 L134.7 72.2 L138.7 74.8 L142.7 77.7 L146.6 80.9 L150.6 84.3 L154.5 88.0 L158.5 91.9 L162.4 95.9 L166.4 99.9 L170.3 103.6 L174.3 106.9 L178.2 109.6 L182.2 111.5 L186.2 111.9 L190.1 110.4 L194.1 108.3 L198.0 106.2 L202.0 104.3 L205.9 102.6 L209.9 100.5 L213.8 97.0 L217.8 92.2 L221.8 86.8 L225.7 81.2 L229.7 75.5 L233.6 69.9 L237.6 64.5 L241.5 59.5 L245.5 54.8 L249.4 50.6 L253.4 46.9 L257.3 43.6 L261.3 40.8 L265.3 38.6 L269.2 36.9 L273.2 35.7 L277.1 35.1 L281.1 35.1 L285.0 35.7 L289.0 36.8 L292.9 38.6 L296.9 40.8 L300.9 43.6 L304.8 46.6 L308.8 49.8 L312.7 52.2 L316.7 52.8 L320.6 53.5 L324.6 55.0 L328.5 57.3 L332.5 60.4 L336.4 64.2 L340.4 68.4 L344.4 72.0 L348.3 73.2 L352.3 73.0 L356.2 72.0 L360.2 70.6 L364.1 68.8 L368.1 66.8 L372.0 64.7 L376.0 62.5 L376.0 110.7 L372.0 107.6 L368.1 103.9 L364.1 99.7 L360.2 95.1 L356.2 90.1 L352.3 85.0 L348.3 80.0 L344.4 76.0 L340.4 74.0 L336.4 72.4 L332.5 70.4 L328.5 67.9 L324.6 65.0 L320.6 61.8 L316.7 58.5 L312.7 56.1 L308.8 56.4 L304.8 58.4 L300.9 61.3 L296.9 64.9 L292.9 68.8 L289.0 73.1 L285.0 77.4 L281.1 81.7 L277.1 85.8 L273.2 89.5 L269.2 92.9 L265.3 95.8 L261.3 98.3 L257.3 100.2 L253.4 101.6 L249.4 102.5 L245.5 103.0 L241.5 103.1 L237.6 103.0 L233.6 102.7 L229.7 102.3 L225.7 101.9 L221.8 101.8 L217.8 101.9 L213.8 102.6 L209.9 104.5 L205.9 107.6 L202.0 110.6 L198.0 112.9 L194.1 114.4 L190.1 115.2 L186.2 115.8 L182.2 117.3 L178.2 119.3 L174.3 121.2 L170.3 122.8 L166.4 123.8 L162.4 124.1 L158.5 123.6 L154.5 122.3 L150.6 120.0 L146.6 116.8 L142.7 112.7 L138.7 107.8 L134.7 102.2 L130.8 95.9 L126.8 89.2 L122.9 82.3 L118.9 75.4 L115.0 68.8 L111.0 63.0 L107.1 58.5 L103.1 55.5 L99.1 53.0 L95.2 50.9 L91.2 49.1 L87.3 48.0 L83.3 47.7 L79.4 48.6 L75.4 50.8 L71.5 54.0 L67.5 57.8 L63.6 61.7 L59.6 65.7 L55.6 69.4 L51.7 72.9 L47.7 76.9 L43.8 82.3 L39.8 88.2 L35.9 94.0 L31.9 99.5 L28.0 104.6 L24.0 109.0 Z" fill="#1d2bd8" opacity=".14"/>
-          <path d="M24.0 54.8 L28.0 62.8 L31.9 69.1 L35.9 73.6 L39.8 76.2 L43.8 76.9 L47.7 76.2 L51.7 74.1 L55.6 71.0 L59.6 66.8 L63.6 62.3 L67.5 57.7 L71.5 53.2 L75.4 49.3 L79.4 46.2 L83.3 44.2 L87.3 43.3 L91.2 43.7 L95.2 45.3 L99.1 48.0 L103.1 51.7 L107.1 56.0 L111.0 60.6 L115.0 65.4 L118.9 70.0 L122.9 74.2 L126.8 77.7 L130.8 80.7 L134.7 83.2 L138.7 85.2 L142.7 87.0 L146.6 88.6 L150.6 90.3 L154.5 92.2 L158.5 94.5 L162.4 97.0 L166.4 100.1 L170.3 103.1 L174.3 106.4 L178.2 109.6 L182.2 112.3 L186.2 114.4 L190.1 115.8 L194.1 116.1 L198.0 115.1 L202.0 113.0 L205.9 109.4 L209.9 104.5 L213.8 98.4 L217.8 91.1 L221.8 83.1 L225.7 74.5 L229.7 65.5 L233.6 56.5 L237.6 47.8 L241.5 39.9 L245.5 32.7 L249.4 27.0 L253.4 22.4 L257.3 19.4 L261.3 18.1 L265.3 18.2 L269.2 19.7 L273.2 22.3 L277.1 26.0 L281.1 30.2 L285.0 34.7 L289.0 39.0 L292.9 43.3 L296.9 47.1 L300.9 50.2 L304.8 52.9 L308.8 54.9 L312.7 56.6 L316.7 57.9 L320.6 59.4 L324.6 60.8 L328.5 62.5 L332.5 64.6 L336.4 67.4 L340.4 70.4 L344.4 73.8 L348.3 77.4 L352.3 80.8 L356.2 84.0 L360.2 86.6 L364.1 88.5 L368.1 89.6 L372.0 89.7 L376.0 89.1" fill="none" stroke="#c2410c" stroke-width="1.3" opacity=".8"/><path d="M24.0 101.8 L28.0 99.0 L31.9 95.3 L35.9 90.8 L39.8 86.0 L43.8 81.0 L47.7 75.9 L51.7 70.9 L55.6 66.0 L59.6 61.5 L63.6 57.4 L67.5 53.6 L71.5 50.4 L75.4 47.7 L79.4 45.8 L83.3 44.6 L87.3 44.4 L91.2 44.9 L95.2 46.4 L99.1 48.5 L103.1 51.1 L107.1 54.0 L111.0 57.1 L115.0 60.2 L118.9 63.1 L122.9 65.8 L126.8 68.5 L130.8 71.0 L134.7 73.4 L138.7 76.2 L142.7 79.3 L146.6 82.9 L150.6 86.8 L154.5 91.0 L158.5 95.3 L162.4 99.7 L166.4 103.6 L170.3 107.0 L174.3 109.5 L178.2 111.0 L182.2 111.5 L186.2 111.1 L190.1 109.9 L194.1 108.2 L198.0 106.2 L202.0 104.1 L205.9 102.3 L209.9 101.0 L213.8 100.0 L217.8 99.6 L221.8 99.8 L225.7 100.3 L229.7 100.7 L233.6 101.1 L237.6 101.2 L241.5 100.8 L245.5 99.9 L249.4 98.2 L253.4 95.9 L257.3 93.0 L261.3 89.5 L265.3 85.6 L269.2 81.5 L273.2 77.3 L277.1 73.2 L281.1 69.2 L285.0 65.7 L289.0 62.5 L292.9 60.0 L296.9 58.1 L300.9 56.7 L304.8 56.0 L308.8 56.0 L312.7 56.4 L316.7 57.3 L320.6 58.5 L324.6 60.3 L328.5 62.2 L332.5 64.6 L336.4 67.2 L340.4 70.0 L344.4 72.9 L348.3 75.9 L352.3 78.7 L356.2 81.1 L360.2 83.0 L364.1 84.1 L368.1 84.2 L372.0 83.4 L376.0 81.3" fill="none" stroke="#0f766e" stroke-width="1.3" opacity=".8"/><path d="M24.0 73.0 L28.0 72.2 L31.9 72.0 L35.9 72.2 L39.8 72.5 L43.8 72.5 L47.7 72.1 L51.7 71.0 L55.6 69.1 L59.6 66.3 L63.6 62.8 L67.5 58.6 L71.5 54.2 L75.4 50.0 L79.4 46.4 L83.3 43.8 L87.3 42.5 L91.2 42.5 L95.2 44.0 L99.1 46.8 L103.1 50.7 L107.1 55.2 L111.0 60.1 L115.0 65.0 L118.9 69.7 L122.9 73.8 L126.8 77.5 L130.8 80.6 L134.7 83.3 L138.7 85.7 L142.7 88.1 L146.6 90.6 L150.6 93.2 L154.5 96.1 L158.5 99.1 L162.4 102.3 L166.4 105.4 L170.3 108.3 L174.3 110.9 L178.2 113.0 L182.2 114.5 L186.2 115.3 L190.1 115.5 L194.1 114.7 L198.0 113.1 L202.0 110.9 L205.9 107.9 L209.9 104.2 L213.8 100.1 L217.8 95.5 L221.8 90.7 L225.7 86.0 L229.7 81.6 L233.6 77.6 L237.6 74.3 L241.5 72.0 L245.5 70.4 L249.4 69.6 L253.4 69.7 L257.3 70.4 L261.3 71.4 L265.3 72.6 L269.2 73.3 L273.2 73.8 L277.1 73.7 L281.1 72.9 L285.0 71.4 L289.0 69.1 L292.9 66.4 L296.9 63.3 L300.9 60.1 L304.8 57.2 L308.8 54.4 L312.7 52.5 L316.7 51.3 L320.6 51.2 L324.6 52.0 L328.5 54.2 L332.5 57.3 L336.4 61.4 L340.4 66.4 L344.4 72.2 L348.3 78.4 L352.3 84.8 L356.2 91.2 L360.2 97.2 L364.1 102.5 L368.1 106.8 L372.0 109.9 L376.0 111.5" fill="none" stroke="#7c3aed" stroke-width="1.3" opacity=".8"/>
-          <path d="M24.0 91.2 L28.0 89.8 L31.9 87.8 L35.9 85.3 L39.8 82.3 L43.8 78.7 L47.7 74.8 L51.7 70.6 L55.6 66.3 L59.6 62.0 L63.6 57.9 L67.5 54.2 L71.5 50.9 L75.4 48.4 L79.4 46.5 L83.3 45.5 L87.3 45.4 L91.2 46.2 L95.2 47.7 L99.1 50.0 L103.1 53.0 L107.1 56.6 L111.0 60.5 L115.0 64.8 L118.9 69.3 L122.9 73.8 L126.8 78.4 L130.8 82.9 L134.7 87.2 L138.7 91.3 L142.7 95.2 L146.6 98.8 L150.6 102.2 L154.5 105.2 L158.5 107.8 L162.4 110.0 L166.4 111.8 L170.3 113.2 L174.3 114.1 L178.2 114.5 L182.2 114.4 L186.2 113.8 L190.1 112.8 L194.1 111.4 L198.0 109.6 L202.0 107.4 L205.9 105.1 L209.9 102.5 L213.8 99.8 L217.8 97.0 L221.8 94.3 L225.7 91.5 L229.7 88.9 L233.6 86.3 L237.6 83.8 L241.5 81.3 L245.5 78.9 L249.4 76.6 L253.4 74.2 L257.3 71.9 L261.3 69.5 L265.3 67.2 L269.2 64.9 L273.2 62.6 L277.1 60.4 L281.1 58.4 L285.0 56.5 L289.0 55.0 L292.9 53.7 L296.9 52.9 L300.9 52.4 L304.8 52.5 L308.8 53.1 L312.7 54.2 L316.7 55.7 L320.6 57.7 L324.6 60.0 L328.5 62.6 L332.5 65.4 L336.4 68.3 L340.4 71.2 L344.4 74.0 L348.3 76.6 L352.3 79.0 L356.2 81.1 L360.2 82.8 L364.1 84.3 L368.1 85.4 L372.0 86.1 L376.0 86.6" fill="none" stroke="#1d2bd8" stroke-width="2.6"/>
-          <g fill="#14110f" stroke="#f4f5f9" stroke-width="2"><circle cx="48.6" cy="74.0" r="4.5"/><circle cx="80.3" cy="46.0" r="4.5"/><circle cx="108.5" cy="58.0" r="4.5"/><circle cx="185.9" cy="114.0" r="4.5"/><circle cx="210.6" cy="102.0" r="4.5"/><circle cx="312.6" cy="54.0" r="4.5"/><circle cx="344.3" cy="74.0" r="4.5"/></g>
-          <text x="200" y="178" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#5d6170">kernel · posterior mean and variance · marginal likelihood</text>
-        </svg>
-        <div class="body">
-          <h3>Gaussian process regression</h3>
-          <p>The model inside Bayesian optimization, built step by step: random functions from a prior, conditioning on measurements, noise, and fitting the length scale by climbing the marginal likelihood. Then fit a two-input landscape, read off which input matters, and let Bayesian optimization choose where to measure next.</p>
-          <span class="go">Open the demo →</span>
-        </div>
-      </a>
-    <h3 class="group cs" id="ex-life">Life science</h3>
-    <a class="card wide" href="cell/">
-        <svg viewBox="0 0 400 190" role="img" aria-label="Cross-section of an animal cell: pink cytoplasm inside a dotted membrane, a purple nucleus with a dark nucleolus, blue rough ER wrapped around it, a teal Golgi stack, orange mitochondria and small vesicles">
+      <a class="card" href="cell/">
+        <svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 190" role="img" aria-label="Cross-section of an animal cell: pink cytoplasm inside a dotted membrane, a purple nucleus with a dark nucleolus, blue rough ER wrapped around it, a teal Golgi stack, orange mitochondria and small vesicles">
           <rect width="400" height="190" fill="#fdf0f4"/>
           <ellipse cx="200" cy="88" rx="176" ry="74" fill="#fde4ec" stroke="#f8c2d4" stroke-width="7"/>
           <ellipse cx="200" cy="88" rx="179" ry="77" fill="none" stroke="#e0457b" stroke-width="2.6" stroke-dasharray=".1 4.5" stroke-linecap="round"/>
@@ -501,12 +413,9 @@ footer { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 64px) 0 40
           <circle cx="134" cy="148" r="8" fill="#e6d6fc" stroke="#8f55e0" stroke-width="2"/>
           <text x="200" y="182" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="#6e5868">细胞核 nucleus · 内质网 ER · 高尔基体 Golgi · 线粒体 mitochondria</text>
         </svg>
-        <div class="body">
-          <h3>Inside the cell · 细胞的内部结构</h3>
-          <p>An animated cross-section of an animal cell in Chinese and English. Tap any of seventeen structures, from chromatin to microtubules and microfilaments, for what it does, its membrane type and a key number, then play a secreted protein's journey from gene to ribosome, ER, Golgi and out through the membrane.</p>
-          <span class="go">Open the demo →</span>
-        </div>
+        <div class="body"><span class="tag">Biology</span><h3>Inside the cell <span style="white-space:nowrap">细胞的内部结构</span></h3><p>Tap seventeen structures of an animal cell, in Chinese and English.</p></div>
       </a>
+    </div>
   </div>
 </section>
 

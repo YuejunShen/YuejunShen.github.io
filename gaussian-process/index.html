@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gaussian Process Regression</title>
-<meta name="description" content="An interactive explainer of Gaussian process regression: priors over functions, conditioning on data, noise, fitting the hyperparameters by maximising the marginal likelihood, and plotting the fitted landscape in two dimensions with Bayesian optimization.">
+<meta name="description" content="Gaussian process regression explained with one concrete example: predict the temperature over a whole day from five thermometer readings, one step at a time, then play with your own data and a two-input landscape with Bayesian optimization.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f4f5fc'/%3E%3Cpath d='M6 40 C18 10 30 14 34 30 S50 52 58 22 L58 38 C50 62 32 44 30 38 S18 30 6 54Z' fill='%23c9cdf7'/%3E%3Cpath d='M6 47 C18 20 30 22 32 34 S50 56 58 30' fill='none' stroke='%231d2bd8' stroke-width='4'/%3E%3Ccircle cx='20' cy='27' r='4' fill='%2314110f'/%3E%3Ccircle cx='44' cy='45' r='4' fill='%2314110f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,6 +87,33 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px s
 .bars span.fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
 .stat { font-size: 14.5px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 
+.story { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+#stbox { cursor: default; touch-action: pan-y; }
+#stbox.drag { cursor: ew-resize; }
+#stbox svg { display: block; width: 100%; height: auto; }
+#stbox text { font-family: Inter, sans-serif; fill: var(--muted); }
+#stbox text.k { fill: var(--ink); font-weight: 500; }
+.story .ctl h3 { font-size: 24px; margin-bottom: 8px; }
+.story .ctl p { margin: 0 0 10px; font-size: 15.5px; }
+.story .ctl .sliders { margin: 8px 0 10px; }
+.story .big { background: var(--accent-soft); border-radius: 10px; padding: 9px 14px; font-variant-numeric: tabular-nums; }
+.story table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 0 0 10px; }
+.story th { text-align: right; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.story td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.story th:first-child, .story td:first-child { text-align: left; padding-left: 0; }
+.story tr.sum td { font-weight: 600; border-bottom: 0; }
+.legend i.ask { width: 10px; height: 10px; border: 2.5px solid var(--warm); border-radius: 50%; }
+.pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.pager button { font: inherit; font-size: 14.5px; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.pager button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.pager button:disabled { visibility: hidden; }
+.dict { border-collapse: collapse; width: 100%; font-size: 15px; }
+.dict th { text-align: left; font-size: 14px; font-weight: 600; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line); }
+.dict td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dict td:nth-child(2) { font-family: Spectral, Georgia, serif; font-size: 17px; }
+details.more { margin-top: 18px; }
+details.more > summary { cursor: pointer; color: var(--accent); font-weight: 500; padding: 4px 0; }
+details.more > *:not(summary) { margin-top: 14px; }
 section.text { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
 section.text > p { max-width: 50em; }
 .eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 30px; }
@@ -105,6 +132,10 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
 @media (max-width: 860px) {
   .lab, .lab2 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "steps" "plot" "ctl"; }
   .lab2 { grid-template-areas: "plot" "ctl"; }
+  .story .steps button { padding: 0 11px; }
+  .story .steps { gap: 6px; }
+  .story .steps button span { display: none; }
+  .story .steps button b { margin: 0; }
   #c1box { aspect-ratio: 4 / 3; }
   .eqs, .cols { grid-template-columns: minmax(0, 1fr); }
 }
@@ -116,8 +147,78 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
 <main class="wrap">
 <header class="intro">
   <h1>Gaussian process regression</h1>
-  <p class="lede">A Gaussian process turns a handful of noisy measurements into a best guess for the whole function, together with an honest error bar everywhere. It is the model inside Bayesian optimization. Here you can build one step by step, fit it to data, and draw the landscape it predicts.</p>
+  <p class="lede">You read a thermometer five times in a day. What was the temperature at all the other times, and how sure can you be? A Gaussian process answers both questions. Here is how, in seven small steps with real numbers.</p>
 </header>
+
+<div class="lab story" id="story">
+  <div class="steps" role="tablist" aria-label="The story in seven steps">
+    <button role="tab" data-st="0"><b>1</b><span>The question</span></button>
+    <button role="tab" data-st="1"><b>2</b><span>Alike</span></button>
+    <button role="tab" data-st="2"><b>3</b><span>One number</span></button>
+    <button role="tab" data-st="3"><b>4</b><span>Two numbers</span></button>
+    <button role="tab" data-st="4"><b>5</b><span>All readings</span></button>
+    <button role="tab" data-st="5"><b>6</b><span>Noise</span></button>
+    <button role="tab" data-st="6"><b>7</b><span>Choosing the settings</span></button>
+  </div>
+  <div class="plotcol">
+    <div class="canvas" id="stbox"></div>
+    <div class="legend" id="stleg"></div>
+  </div>
+  <div class="ctl">
+    <div id="sttext" aria-live="polite"></div>
+    <div class="sliders" id="stsl"></div>
+    <div id="stnum"></div>
+    <div class="btnrow" id="stbtn"></div>
+    <div class="pager"><button type="button" id="stprev">← Back</button><button type="button" class="primary" id="stnext">Next →</button></div>
+  </div>
+</div>
+
+<section class="text">
+  <h2>The same story in symbols</h2>
+  <table class="dict">
+    <tr><th>In the thermometer example</th><th>In the textbooks</th><th>What it is called</th></tr>
+    <tr><td>The times you looked and what you read (known, fixed)</td><td><i>x<sub>i</sub></i>, <i>y<sub>i</sub></i></td><td>data, training points</td></tr>
+    <tr><td>A time when nobody looked</td><td><i>x</i><sub>*</sub></td><td>test point, prediction point</td></tr>
+    <tr><td>“Nearby times are alike”</td><td><i>k</i>(<i>x</i>, <i>x</i>′) = σ<sub>f</sub><sup>2</sup> exp(−(<i>x</i> − <i>x</i>′)<sup>2</sup>/2ℓ<sup>2</sup>)</td><td>kernel, or covariance function</td></tr>
+    <tr><td>How far the temperature swings around 15 °C; for how many hours it stays alike; the thermometer’s error</td><td>σ<sub>f</sub>, ℓ, σ<sub>n</sub></td><td>hyperparameters</td></tr>
+    <tr><td>What you would guess before reading anything</td><td><i>f</i> ~ GP(<i>m</i>, <i>k</i>)</td><td>prior</td></tr>
+    <tr><td>The guess and its error bar after the readings</td><td><i>μ</i>(<i>x</i><sub>*</sub>) ± <i>σ</i>(<i>x</i><sub>*</sub>)</td><td>posterior mean and standard deviation</td></tr>
+    <tr><td>How probable your readings are for given settings</td><td>log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>)</td><td>log marginal likelihood</td></tr>
+  </table>
+  <details class="more"><summary>Show the full formulas</summary>
+  <div class="eqs">
+    <div class="eq">
+      <h3>1. A prior over functions</h3>
+      <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
+      <p>Write y for the readings minus the usual value (15 °C above). At any set of inputs, the values of f follow one joint bell curve, like the hill in step 4 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
+      <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
+      <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
+    </div>
+    <div class="eq">
+      <h3>2. Condition on the measurements</h3>
+      <p class="m"><i>μ</i>(<i>x</i>) = <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>y</b></p>
+      <p class="m"><i>σ</i><sup>2</sup>(<i>x</i>) = <i>k</i>(<i>x</i>, <i>x</i>) − <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>k</b><sub>*</sub></p>
+      <p>K is the kernel between the n measured inputs, <b>k</b><sub>*</sub> between them and the new input x. Conditioning a Gaussian on part of itself gives another Gaussian, so the whole fit is these two lines of linear algebra. The mean is a weighted sum of the measurements; the variance is the prior's minus what the data explain.</p>
+    </div>
+    <div class="eq">
+      <h3>3. Computing it (Cholesky)</h3>
+      <p class="m"><i>L L</i><sup>T</sup> = <i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>, &nbsp; <b>α</b> = <i>L</i><sup>−T</sup><i>L</i><sup>−1</sup><b>y</b></p>
+      <p class="m"><i>μ</i> = <b>k</b><sub>*</sub><sup>T</sup><b>α</b>, &nbsp; <b>v</b> = <i>L</i><sup>−1</sup><b>k</b><sub>*</sub>, &nbsp; <i>σ</i><sup>2</sup> = <i>k</i><sub>**</sub> − <b>v</b><sup>T</sup><b>v</b></p>
+      <p>Factor once, O(n<sup>3</sup>); every prediction then costs O(n<sup>2</sup>). This page does exactly this in your browser. The random functions are <i>μ</i> + <i>L</i><sub>*</sub><b>z</b> with <b>z</b> standard normal and <i>L</i><sub>*</sub> the Cholesky factor of the posterior covariance on a grid.</p>
+    </div>
+    <div class="eq">
+      <h3>4. Fit the hyperparameters</h3>
+      <p class="m">log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>) = −½ <b>y</b><sup>T</sup><b>α</b> − Σ<sub><i>i</i></sub> log <i>L</i><sub><i>ii</i></sub> − (<i>n</i>/2) log 2π</p>
+      <p>The probability of the measured data under the prior, with f integrated out. The first term rewards fitting the data, the second penalises a flexible model (a short ℓ or a large σ<sub>f</sub> spreads probability over many functions). Maximising it picks ℓ, σ<sub>f</sub> and σ<sub>n</sub> with no separate validation set: an automatic Occam's razor.</p>
+    </div>
+  </div>
+  </details>
+</section>
+
+<section class="text" style="margin-bottom:18px">
+  <h2>Play with your own points</h2>
+  <p>The same model with nothing hidden: add points, change the kernel and its settings, and watch the curve. The coloured lines are functions the model still considers possible.</p>
+</section>
 
 <div class="lab" id="lab1">
   <div class="steps" role="tablist" aria-label="Steps">
@@ -166,38 +267,8 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
 </div>
 
 <section class="text">
-  <h2>How it works</h2>
-  <div class="eqs">
-    <div class="eq">
-      <h3>1. A prior over functions</h3>
-      <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
-      <p>At any set of inputs, the values of f are jointly Gaussian. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
-      <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
-      <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
-    </div>
-    <div class="eq">
-      <h3>2. Condition on the measurements</h3>
-      <p class="m"><i>μ</i>(<i>x</i>) = <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>y</b></p>
-      <p class="m"><i>σ</i><sup>2</sup>(<i>x</i>) = <i>k</i>(<i>x</i>, <i>x</i>) − <b>k</b><sub>*</sub><sup>T</sup>(<i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>)<sup>−1</sup><b>k</b><sub>*</sub></p>
-      <p>K is the kernel between the n measured inputs, <b>k</b><sub>*</sub> between them and the new input x. Conditioning a Gaussian on part of itself gives another Gaussian, so the whole fit is these two lines of linear algebra. The mean is a weighted sum of the measurements; the variance is the prior's minus what the data explain.</p>
-    </div>
-    <div class="eq">
-      <h3>3. Computing it (Cholesky)</h3>
-      <p class="m"><i>L L</i><sup>T</sup> = <i>K</i> + σ<sub>n</sub><sup>2</sup><i>I</i>, &nbsp; <b>α</b> = <i>L</i><sup>−T</sup><i>L</i><sup>−1</sup><b>y</b></p>
-      <p class="m"><i>μ</i> = <b>k</b><sub>*</sub><sup>T</sup><b>α</b>, &nbsp; <b>v</b> = <i>L</i><sup>−1</sup><b>k</b><sub>*</sub>, &nbsp; <i>σ</i><sup>2</sup> = <i>k</i><sub>**</sub> − <b>v</b><sup>T</sup><b>v</b></p>
-      <p>Factor once, O(n<sup>3</sup>); every prediction then costs O(n<sup>2</sup>). This page does exactly this in your browser. The random functions are <i>μ</i> + <i>L</i><sub>*</sub><b>z</b> with <b>z</b> standard normal and <i>L</i><sub>*</sub> the Cholesky factor of the posterior covariance on a grid.</p>
-    </div>
-    <div class="eq">
-      <h3>4. Fit the hyperparameters</h3>
-      <p class="m">log <i>p</i>(<b>y</b> | ℓ, σ<sub>f</sub>, σ<sub>n</sub>) = −½ <b>y</b><sup>T</sup><b>α</b> − Σ<sub><i>i</i></sub> log <i>L</i><sub><i>ii</i></sub> − (<i>n</i>/2) log 2π</p>
-      <p>The probability of the measured data under the prior, with f integrated out. The first term rewards fitting the data, the second penalises a flexible model (a short ℓ or a large σ<sub>f</sub> spreads probability over many functions). Maximising it picks ℓ, σ<sub>f</sub> and σ<sub>n</sub> with no separate validation set: an automatic Occam's razor.</p>
-    </div>
-  </div>
-</section>
-
-<section class="text">
   <h2>From a fit to a landscape: two inputs</h2>
-  <p>Real problems have several inputs, for example the voltages that shape a pulse. The kernel then gets one length scale per input (automatic relevance determination): a short ℓ<sub>i</sub> means the output changes quickly along input i, so 1/ℓ<sub>i</sub> measures how sensitive the output is to it. The landscape is just the GP mean evaluated on a grid, plotted as a map; its standard deviation shows where the map is a guess. Below, a hidden function with a curved valley is measured with noise. Fit the GP, look at the landscape, then let Bayesian optimization pick where to measure next.</p>
+  <p>Temperature depended on one input, time. With two inputs, say the oven temperature and the baking time of a cake, nothing changes except the distance: two recipes are alike when both inputs are close. Each input gets its own ℓ, and a short ℓ<sub>i</sub> means the result is sensitive to input i. Predict at every point of a grid, colour the predictions, and you have a landscape. With eight inputs the model works the same way, but a map can only show a flat slice through it. Below, a hidden function with a curved valley is measured with noise. Fit the GP, look at the landscape, then let Bayesian optimization pick where to measure next.</p>
 </section>
 
 <div class="lab lab2" id="lab2">
@@ -238,7 +309,7 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
 </div>
 
 <section class="text">
-  <h2>Fit and plot it yourself</h2>
+  <details class="more" style="margin-top:0"><summary>Python code: fit and plot it yourself</summary>
   <p>The same steps in Python with scikit-learn: fit (which maximises the log marginal likelihood), read the fitted length scales, predict on a grid and draw the mean and its uncertainty. With more than two inputs, choose a plane through the best point, for example spanned by two principal directions of the good measurements, and evaluate the GP on a grid in that plane.</p>
   <div class="code"><button type="button" id="copy">Copy</button><pre id="pycode">import numpy as np
 import matplotlib.pyplot as plt
@@ -269,10 +340,8 @@ fig.colorbar(im, ax=b, label="GP standard deviation")
 for ax in (a, b):
     ax.set(xlabel="input 1", ylabel="input 2", aspect="equal")
 plt.show()</pre></div>
-</section>
-
-<section class="text">
-  <h2>Things to try</h2>
+  </details>
+  <details class="more" style="margin-top:8px"><summary>Six things to try</summary>
   <div class="cols">
     <ul>
       <li><b>Leave a gap.</b> Put points only at both ends. The band balloons in the middle: the GP knows what it does not know.</li>
@@ -285,6 +354,7 @@ plt.show()</pre></div>
       <li><b>Overfit on purpose.</b> In step 3, set σ<sub>n</sub> to its minimum and ℓ short. The mean threads every point and the log marginal likelihood drops.</li>
     </ul>
   </div>
+  </details>
 </section>
 <footer><a href="../">← Yuejun Shen</a></footer>
 </main>
@@ -629,24 +699,24 @@ plt.show()</pre></div>
 
   // ---- narrated steps
   const STEPS = [
-    { text: '<b>A distribution over functions.</b> Before any data, a Gaussian process says: the value of the function at every x is Gaussian, with mean 0 and spread σ<sub>f</sub>, and values at nearby x are strongly correlated. Each coloured curve is one random function drawn from this prior; the band holds 68 % and 95 % of them. Change ℓ or the kernel and watch how wiggly the functions become.',
+    { text: '<b>A distribution over functions.</b> Before any data, the value at every x is a bell curve around 0 with width σ<sub>f</sub>, and nearby values are alike. Each coloured line is one function that fits this description, like one possible day. The bands hold 68 % and 95 % of them. Change ℓ or the kernel and watch how wiggly the functions become.',
       set: () => { S.mode = 'prior'; S.pts = []; S.showTrue = false; S.kern = 'rbf'; S.ls = 1; S.sf = 1; S.sn = 0.1; S.ns = 5; } },
-    { text: '<b>Condition on data.</b> Keep only the functions that pass through the four measured points. For Gaussians this has an exact answer: again a Gaussian, with the mean (thick line) and variance (band) in the formulas below. Near a point the band pinches to almost nothing; far from all points it relaxes back to the prior. Drag a point and watch everything follow.',
+    { text: '<b>Condition on data.</b> Keep only the functions that pass through the four measured points. Their average is the thick line and their spread is the band. Near a point the band pinches to almost nothing; far from all points it relaxes back to the prior. Drag a point and watch everything follow.',
       set: () => { S.mode = 'post'; S.pts = [{ x: 1.4, y: 0.8 }, { x: 3.6, y: -0.7 }, { x: 6.1, y: 1.2 }, { x: 8.6, y: -0.3 }]; S.showTrue = false; S.kern = 'rbf'; S.ls = 1; S.sf = 1; S.sn = 0.01; S.ns = 5; } },
     { text: '<b>Real measurements are noisy.</b> Here are 18 noisy measurements of the dashed function. With σ<sub>n</sub> tiny and ℓ short, the GP must thread every point and the mean wiggles: it is fitting the noise. Raise σ<sub>n</sub> and the GP treats the scatter as noise; the mean smooths out. Raise it too far and the GP ignores the data.',
       set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.01; S.ns = 3; } },
-    { text: '<b>Let the data choose ℓ, σ<sub>f</sub> and σ<sub>n</sub>.</b> The fit maximises the log marginal likelihood: how probable the measured data are under the GP, with every possible function averaged over. It trades fitting the data against the model\'s flexibility. The map on the right is that likelihood over ℓ and σ<sub>n</sub>; the white path is the optimiser climbing it. Here it settles at ℓ ≈ 1.2 and σ<sub>n</sub> ≈ 0.08: a smooth curve, with the rest of the scatter put down to noise.',
+    { text: '<b>Let the data choose ℓ, σ<sub>f</sub> and σ<sub>n</sub>.</b> The fit looks for the settings that make the measured data most probable (step 7 of the story). The map on the right is that likelihood over ℓ and σ<sub>n</sub>; the white path is the optimiser climbing it. Here it settles at ℓ ≈ 1.2 and σ<sub>n</sub> ≈ 0.08: a smooth curve, with the rest of the scatter put down to noise.',
       set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.15; S.ns = 3; }, after: () => startFit() },
     { text: '<b>Your turn.</b> Click to add measurements, drag them, right-click or shift-click to delete. Try a gap between two clusters, or the rough Matérn 1/2 kernel. Click the likelihood map to restart the fit from anywhere and watch the path find the peak.',
       set: () => { S.mode = 'post'; S.ns = 3; } },
   ];
   function goStep(i) {
     stopFit(); S.step = i;
-    document.querySelectorAll('.steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.step === i));
+    document.querySelectorAll('#lab1 .steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.step === i));
     $('narr').innerHTML = STEPS[i].text; STEPS[i].set(); S.path = S.pts.length ? [[S.ls, S.sn]] : []; changed();
     if (STEPS[i].after) setTimeout(() => { if (S.step === i) STEPS[i].after(); }, reduce ? 0 : 500);
   }
-  document.querySelectorAll('.steps button').forEach(b => b.addEventListener('click', () => goStep(+b.dataset.step)));
+  document.querySelectorAll('#lab1 .steps button').forEach(b => b.addEventListener('click', () => goStep(+b.dataset.step)));
 
   // ---- loop
   let lastT = performance.now();
@@ -842,6 +912,212 @@ plt.show()</pre></div>
   reset2();
   new ResizeObserver(() => draw2()).observe($('c2box'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw2(); S.heatDirty = true; drawKernel(); });
+
+  // =====================================================================
+  // The story: one day's temperature from a few thermometer readings
+  // =====================================================================
+  {
+    const USUAL = 15;                                                    // °C, the level the temperature swings around
+    const day = t => 15 + 5.2 * Math.sin(2 * Math.PI * (t - 9) / 24) + 0.8 * Math.sin(2 * Math.PI * (t - 2) / 12);   // the example day
+    const FIVE = [[3, 10.2], [8, 13.7], [11, 16.8], [17, 20.3], [22, 13.0]];   // day(t), rounded to 0.1
+    const CHEAP = [[1.5, 9.3], [4, 10.5], [6.5, 14.1], [8, 14.3], [9.5, 13.5], [11, 16.8], [12.5, 17.9], [15.5, 20.9], [17, 18.7], [18.5, 19.0], [20.5, 15.7], [22.5, 13.8]];   // day(t) + 1 °C random error
+    const START = { ts: 14, ell: 4, sf: 5, sn: 0, gap: 3, a: 20.3, read: false, bumps: false, real: false };
+    const Q = { i: 0, ...START, fit: null, W: 720 };
+    const box = $('stbox'), sim = (d, l) => Math.exp(-d * d / (2 * l * l));
+    const hm = t => { const m = Math.round(t * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+    const sg = (v, d = 1) => (v.toFixed(d) == 0 ? '' : v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+    const deg = (v, d = 1) => fmt(v, d) + ' °C';
+    const r = rng(21), DAYS = Array.from({ length: 260 }, () => [gauss(r), gauss(r)]);   // pairs of random numbers: 260 imagined days
+
+    // exact arithmetic of the model: weights w = (K + sn² I)^-1 k*, prediction = usual + sum w (reading - usual)
+    function model(D, l, sf, sn) {
+      const n = D.length, K = new Float64Array(n * n);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) K[i * n + j] = sf * sf * sim(D[i][0] - D[j][0], l) + (i === j ? sn * sn + 1e-9 * sf * sf : 0);
+      const L = chol(K, n), y = D.map(q => q[1] - USUAL), al = bwd(L, n, fwd(L, n, y));
+      let lml = -0.5 * n * Math.log(2 * Math.PI); for (let i = 0; i < n; i++) lml -= 0.5 * y[i] * al[i] + Math.log(L[i * n + i]);
+      const at = t => {
+        const k = D.map(q => sf * sf * sim(t - q[0], l)), w = bwd(L, n, fwd(L, n, k));
+        let m = USUAL, v = sf * sf; for (let i = 0; i < n; i++) { m += w[i] * y[i]; v -= w[i] * k[i]; }
+        return { m, s: Math.sqrt(Math.max(v, 0)), w };
+      };
+      return { at, al, lml, y };
+    }
+
+    // ---------- drawing helpers (SVG in real pixels, so text keeps its size on a phone)
+    const T0 = 0, T1 = 30;
+    let G = {};
+    const esc = p => p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+    const line = (p, c, w = 2, x = '') => `<path d="${esc(p)}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+    const txt = (x, y, t, a = 'middle', c = '', z = 12) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-size="${z}" class="${c}">${t}</text>`;
+    const dot = (x, y, z = 6) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${z}" fill="var(--ink)" stroke="var(--bg)" stroke-width="${z / 3}"/>`;
+    const ring = (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="var(--bg)" stroke="var(--warm)" stroke-width="3"/>`;
+    const TS = Array.from({ length: 145 }, (_, i) => i / 6);
+
+    function frame(strip) {                                              // temperature against time, optional strip below
+      const W = Q.W, H = Math.round(Math.max(300, W * 0.58)), l = 40, rr = 12, t = 22, sh = strip ? Math.max(70, H * 0.22) : 0, b = 30, h = H - t - b - (strip ? sh + 46 : 0);
+      G = { W, H, l, w: W - l - rr, t, h, x: v => l + v / 24 * (W - l - rr), y: v => t + (T1 - v) / (T1 - T0) * h, st: t + h + 46, sh };
+      let o = '';
+      for (let v = 5; v <= 25; v += 5) o += `<line x1="${l}" x2="${W - rr}" y1="${G.y(v)}" y2="${G.y(v)}" stroke="var(--line)"/>` + txt(l - 7, G.y(v) + 4, v, 'end');
+      o += txt(l - 7, t - 8, '°C', 'end');
+      for (let v = 0; v <= 24; v += W < 430 ? 6 : 3) o += txt(Math.min(G.x(v), W - rr - 12), t + h + 16, hm(v));
+      return o;
+    }
+    const inside = s => `<clipPath id="stclip"><rect x="${G.l}" y="${G.t}" width="${G.w}" height="${G.h}"/></clipPath><g clip-path="url(#stclip)">${s}</g>`;
+    const guide = (y0, y1) => `<line x1="${G.x(Q.ts)}" x2="${G.x(Q.ts)}" y1="${y0}" y2="${y1}" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    const dots = (D, z) => D.map(q => dot(G.x(q[0]), G.y(q[1]), z)).join('');
+    function curve(M) {
+      const P = TS.map(t => [t, M.at(t)]), up = k => P.map(([t, q]) => [G.x(t), G.y(q.m + k * q.s)]), band = (k, o) => `<path d="${esc(up(k).concat(up(-k).reverse()))}Z" fill="var(--accent)" opacity="${o}"/>`;
+      return band(2, .1) + band(1, .14) + line(up(0), 'var(--accent)', 2.6);
+    }
+    const real = () => Q.real ? line(TS.map(t => [G.x(t), G.y(day(t))]), 'var(--muted)', 1.6, 'stroke-dasharray="5 4"') : '';
+    const askLabel = y => { const right = Q.ts < 17; return txt(G.x(Q.ts) + (right ? 13 : -13), y, hm(Q.ts) + ' ?', right ? 'start' : 'end', 'k', 13); };
+    const table = (head, rows, sum) => `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(q => `<tr>${q.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}${sum ? `<tr class="sum">${sum.map(c => `<td>${c}</td>`).join('')}</tr>` : ''}</table>`;
+    const LEG = { dot: '<span><i class="dot"></i>your readings (known)</span>', ask: '<span><i class="ask"></i>time you ask about</span>', mean: '<span><i></i>prediction</span><span><i class="band"></i>±1σ and ±2σ</span>', real: '<span><i class="true"></i>real temperature that day</span>', bump: '<span><i class="samp"></i>one bump per reading</span>', days: '<span><i class="dot" style="background:var(--accent);opacity:.5"></i>imagined days</span>' };
+
+    // ---------- sliders: [key, label, min, max, step, format]
+    const SL = {
+      ts: ['Time you ask about', 0, 24, 0.25, v => hm(v)],
+      ell: ['ℓ: hours over which temperatures stay alike', 0.5, 12, 0.1, v => v.toFixed(1) + ' h'],
+      sf: ['σ<sub>f</sub>: size of the swings around 15 °C', 1, 10, 0.1, v => '± ' + v.toFixed(1) + ' °C'],
+      sn: ['σ<sub>n</sub>: error of the thermometer', 0, 3, 0.05, v => '± ' + v.toFixed(2) + ' °C'],
+      gap: ['Time between the two moments', 0.25, 12, 0.25, v => v.toFixed(2).replace(/\.?0+$/, '') + ' h'],
+      a: ['Reading at the later moment', 5, 25, 0.1, v => v.toFixed(1) + ' °C'],
+    };
+
+    const ST = [
+      { sl: ['ts'], leg: ['dot', 'ask'], drag: 'ts',
+        text: '<h3>The question</h3><p>The five black dots are what you <b>measured</b>: a time and a temperature. They are known numbers and they will not change.</p><p>The orange ring is a time when nobody looked, 14:00. Its temperature is what we want to <b>predict</b>. There is no formula for a day’s temperature, so what can five readings tell us about 14:00?</p>',
+        draw() {
+          const s = frame() + `<rect x="${G.x(Q.ts) - 1}" y="${G.t}" width="2" height="${G.h}" fill="var(--warm)" opacity=".25"/>` + guide(G.t, G.t + G.h) + dots(FIVE) + ring(G.x(Q.ts), G.t + G.h) + askLabel(G.y(27));
+          return [s, table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading (°C)', ...FIVE.map(q => q[1].toFixed(1))]])];
+        } },
+      { sl: ['ts', 'ell'], leg: ['dot', 'ask'], drag: 'ts',
+        text: '<h3>Nearby times are alike</h3><p>The temperature at 14:00 is probably close to that at 15:00, and has little to do with that at 3:00. We turn this into a number, the <b>similarity</b>: 1 for the same moment, falling to 0 for moments far apart.</p><p>This rule is called the <b>kernel</b>. It is the main thing we assume. The length ℓ says how many hours “nearby” means.</p>',
+        draw() {
+          let s = frame(true); const y = v => G.st + G.sh * (1 - v), x0 = G.x(Q.ts);
+          s += guide(G.t, G.st + G.sh) + askLabel(G.y(27)) + dots(FIVE);
+          s += `<path d="${esc(TS.map(t => [G.x(t), y(sim(t - Q.ts, Q.ell))]))}L${G.x(24)} ${y(0)}L${G.l} ${y(0)}Z" fill="var(--warm)" opacity=".13"/>` + line(TS.map(t => [G.x(t), y(sim(t - Q.ts, Q.ell))]), 'var(--warm)', 2);
+          s += txt(G.l - 7, y(1) + 4, '1', 'end') + txt(G.l - 7, y(0), '0', 'end') + txt(G.l + 6, G.st - 10, 'similarity to ' + hm(Q.ts), 'start');
+          for (const q of FIVE) s += `<line x1="${G.x(q[0])}" x2="${G.x(q[0])}" y1="${y(0)}" y2="${y(sim(q[0] - Q.ts, Q.ell))}" stroke="var(--ink)" stroke-width="2"/><circle cx="${G.x(q[0])}" cy="${y(sim(q[0] - Q.ts, Q.ell))}" r="3.5" fill="var(--ink)"/>`;
+          s += ring(x0, y(1));
+          return [s, table(['Reading at', ...FIVE.map(q => hm(q[0]))], [['Hours away', ...FIVE.map(q => Math.abs(q[0] - Q.ts).toFixed(2).replace(/\.?0+$/, ''))], ['Similarity', ...FIVE.map(q => sim(q[0] - Q.ts, Q.ell).toFixed(2))]]) + '<p class="small">similarity = exp(−hours² / 2ℓ²)</p>'];
+        } },
+      { sl: ['sf'], leg: [], drag: null,
+        text: '<h3>One unknown number</h3><p>Suppose you had read nothing at all. What would you say about 14:00? “Around 15 °C, as usual here, give or take 5.”</p><p>That sentence is a <b>bell curve</b>: its centre is the usual temperature and its width σ<sub>f</sub> is how far the temperature normally swings. It does not say what the temperature is. It says which values are likely.</p>',
+        draw() {
+          const W = Q.W, H = Math.round(Math.max(300, W * 0.58)), l = 16, w = W - 32, b = 46, t = 26, h = H - b - t, x = v => l + (v + 5) / 40 * w, p = v => Math.exp(-0.5 * ((v - USUAL) / Q.sf) ** 2) / Q.sf, y = v => t + h - v * Math.max(3, Q.sf * 0.99) * h * 0.95;
+          const V = Array.from({ length: 241 }, (_, i) => -5 + i / 6), area = (a, c, o) => { const u = V.filter(v => v >= a && v <= c); return `<path d="${esc([[x(a), y(0)], [x(a), y(p(a))], ...u.map(v => [x(v), y(p(v))]), [x(c), y(p(c))], [x(c), y(0)]])}Z" fill="var(--accent)" opacity="${o}"/>`; };
+          const a = USUAL - Q.sf, c = USUAL + Q.sf;
+          let s = area(-5, 35, .08) + area(a, c, .2) + line(V.map(v => [x(v), y(p(v))]), 'var(--accent)', 2.6) + `<line x1="${l}" x2="${l + w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+          for (let v = 0; v <= 30; v += 5) s += txt(x(v), y(0) + 18, v);
+          s += txt(l + w / 2, y(0) + 38, 'temperature at 14:00 (°C)') + txt(l + 4, t - 4, '↑ more likely', 'start');
+          const ay = y(p(a)); s += `<line x1="${x(USUAL)}" x2="${x(c)}" y1="${ay}" y2="${ay}" stroke="var(--ink)" stroke-width="1.5"/>` + txt((x(USUAL) + x(c)) / 2, ay - 7, 'σ<tspan font-size="9" dy="3">f</tspan>', 'middle', 'k', 14) + `<line x1="${x(USUAL)}" x2="${x(USUAL)}" y1="${y(0)}" y2="${y(p(USUAL))}" stroke="var(--ink)" stroke-dasharray="3 4" opacity=".5"/>`;
+          return [s, `<p class="big">14:00 = <b>15.0 ± ${Q.sf.toFixed(1)} °C</b><br>About 2 days in 3 lie between ${deg(a)} and ${deg(c)}.</p>`];
+        } },
+      { sl: ['gap'], leg: ['days'], drag: 'a',
+        text: '<h3>Two unknown numbers</h3><p>Now take two moments, 14:00 and a later one. Each blue dot is one imagined day: across is the later temperature, up is the one at 14:00.</p><p>Moments close together are alike, so the dots form a narrow slope. Moments far apart have nothing to do with each other, and the cloud is round.</p><p><b>Now read the thermometer</b> at the later moment. That number is known, so only days on the vertical line remain possible. Look how they are spread: another bell curve, shifted and narrower.</p>',
+        draw() {
+          const W = Q.W, H = Math.round(Math.max(320, Math.min(W * 0.72, 520))), side = Math.min(H - 64, W - 60), l = (W - side) / 2 + 14, t = 16, x = v => l + (v + 2) / 34 * side, y = v => t + (32 - v) / 34 * side, rho = sim(Q.gap, Q.ell), sr = Math.sqrt(1 - rho * rho), later = hm(14 + Q.gap > 24 ? 14 + Q.gap - 24 : 14 + Q.gap);
+          G = { x0: v => (v - l) / side * 34 - 2 };
+          let s = `<rect x="${l}" y="${t}" width="${side}" height="${side}" fill="none" stroke="var(--line)"/>`;
+          for (let v = 0; v <= 30; v += 10) s += txt(x(v), t + side + 17, v) + txt(l - 7, y(v) + 4, v, 'end');
+          s += txt(l + side / 2, t + side + 36, `temperature at ${later} (°C)`) + `<g transform="translate(${l - 32},${t + side / 2}) rotate(-90)">${txt(0, 0, 'temperature at 14:00 (°C)')}</g>`;
+          const el = k => { const p = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI, u = k * Math.cos(a), v = k * Math.sin(a); p.push([x(15 + Q.sf * u), y(15 + Q.sf * (rho * u + sr * v))]); } return line(p, 'var(--accent)', 1.2, 'opacity=".55"'); };
+          s += `<clipPath id="stc4"><rect x="${l}" y="${t}" width="${side}" height="${side}"/></clipPath><g clip-path="url(#stc4)">` + el(1) + el(2);
+          for (const [u, v] of DAYS) { const X = 15 + Q.sf * u, near = !Q.read || Math.abs(X - Q.a) < 0.7; s += `<circle cx="${x(X).toFixed(1)}" cy="${y(15 + Q.sf * (rho * u + sr * v)).toFixed(1)}" r="3" fill="var(--accent)" opacity="${near ? .55 : .12}"/>`; }
+          const m = 15 + rho * (Q.a - 15), sd = Q.sf * sr;
+          if (Q.read) {
+            const hgt = side * 0.2, bell = []; for (let i = 0; i <= 80; i++) { const z = -3.5 + i / 80 * 7; bell.push([x(Q.a) + hgt * Math.exp(-z * z / 2), y(m + sd * z)]); }
+            s += `<line x1="${x(Q.a)}" x2="${x(Q.a)}" y1="${t}" y2="${t + side}" stroke="var(--ink)" stroke-width="2"/><path d="${esc(bell)}Z" fill="var(--warm)" opacity=".22"/>` + line(bell, 'var(--warm)', 2.4) + ring(x(Q.a), y(m));
+          }
+          s += '</g>';
+          return [s, Q.read
+            ? `<p class="big">You read ${deg(Q.a)} at ${later}: ${Math.abs(Q.a - 15).toFixed(1)} °C ${Q.a < 15 ? 'below' : 'above'} usual.<br>Similarity ${rho.toFixed(2)}, so 14:00 = 15 ${Q.a < 15 ? '−' : '+'} ${rho.toFixed(2)} × ${Math.abs(Q.a - 15).toFixed(1)}<br>= <b>${m.toFixed(1)} ± ${sd.toFixed(1)} °C</b> &nbsp;(before reading: 15.0 ± ${Q.sf.toFixed(1)})</p><p class="small">The width shrinks from σ<sub>f</sub> to σ<sub>f</sub>√(1 − similarity²). Drag the line to read something else.</p>`
+            : `<p class="big">Similarity of 14:00 and ${later}: <b>${rho.toFixed(2)}</b><br>14:00 = 15.0 ± ${Q.sf.toFixed(1)} °C, since nothing has been read yet.</p>`];
+        },
+        btn: () => [[Q.read ? 'Forget the reading' : 'Read the thermometer', () => { Q.read = !Q.read; }, !Q.read]] },
+      { sl: ['ts', 'ell'], leg: ['dot', 'mean', 'ask'], drag: 'ts',
+        text: '<h3>All five readings</h3><p>Five readings and 14:00 make six numbers that go together. Nobody can draw a hill in six dimensions, but the arithmetic is the same: keep only the days that match all five readings. The prediction is a <b>weighted sum of your readings</b>.</p><p>Do this for every time of the day and you get the whole curve, with its error bar. Close to a reading the band is narrow; far from all of them it opens up.</p>',
+        draw() {
+          const M = model(FIVE, Q.ell, Q.sf, 0), q = M.at(Q.ts);
+          let s = frame(), in_ = curve(M) + real();
+          if (Q.bumps) FIVE.forEach((d, i) => { in_ += line(TS.map(t => [G.x(t), G.y(USUAL + M.al[i] * Q.sf * Q.sf * sim(t - d[0], Q.ell))]), '#c2410c', 1.5); });
+          s += inside(in_ + guide(G.t, G.t + G.h)) + dots(FIVE) + ring(G.x(Q.ts), G.y(q.m)) + askLabel(G.y(27.5));
+          const rows = FIVE.map((d, i) => [hm(d[0]), sg(d[1] - USUAL), fmt(Math.abs(q.w[i]) < 0.005 ? 0 : q.w[i]), sg(q.w[i] * (d[1] - USUAL), 2)]);
+          return [s, table(['Reading', 'above usual', '× weight', '= adds (°C)'], rows, ['Sum', '', '', sg(q.m - USUAL, 2)]) + `<p class="big">${hm(Q.ts)} = 15 ${q.m < USUAL ? '−' : '+'} ${Math.abs(q.m - USUAL).toFixed(1)} = <b>${q.m.toFixed(1)} ± ${q.s.toFixed(1)} °C</b>${Q.real ? ` &nbsp;(real: ${day(Q.ts).toFixed(1)})` : ''}</p>` + (Q.bumps ? '<p class="small">Another way to see it: put one bump on each reading, with a height and sign chosen so that the bumps add up to all five readings. Their sum is the blue curve.</p>' : `<p class="small">The weights come from the similarities. ${Q.ts === 14 && Q.ell === 4 ? 'A negative one corrects for a neighbour: from 8:00 to 11:00 it was warming up, so 14:00 should be warmer still.' : 'They change with the time you ask about and with ℓ.'}</p>`)];
+        },
+        btn: () => [[Q.real ? 'Hide the real temperature' : 'Show the real temperature', () => { Q.real = !Q.real; }], [Q.bumps ? 'Hide the bumps' : 'Show it as a sum of bumps', () => { Q.bumps = !Q.bumps; }]] },
+      { sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; },
+        text: '<h3>Must the curve pass through the readings?</h3><p>Only if they are exact. Here are twelve readings from a <b>cheap thermometer</b> that is off by about 1 °C each time. Force the curve through all of them (σ<sub>n</sub> = 0) and it swings wildly in between.</p><p>Tell the model about the error by raising <b>σ<sub>n</sub></b>. The curve may then miss each reading a little, and it calms down. Too much σ<sub>n</sub>, and it stops listening to the readings.</p>',
+        draw() {
+          const M = model(CHEAP, Q.ell, Q.sf, Q.sn), f = CHEAP.map(q => M.at(q[0]).m), all = TS.map(t => M.at(t).m), miss = Math.sqrt(CHEAP.reduce((a, q, i) => a + (q[1] - f[i]) ** 2, 0) / CHEAP.length);
+          let s = frame();
+          s += inside(curve(M) + real() + CHEAP.map((q, i) => `<line x1="${G.x(q[0])}" x2="${G.x(q[0])}" y1="${G.y(q[1])}" y2="${G.y(f[i])}" stroke="var(--warm)" stroke-width="3"/>`).join('')) + dots(CHEAP, 3.6);
+          return [s, `<p class="big">Typical miss (orange): <b>${miss.toFixed(1)} °C</b><br>The curve runs from ${deg(Math.min(...all), 0)} to ${deg(Math.max(...all), 0)}.</p>`];
+        },
+        btn: () => [['σ<sub>n</sub> = 0', () => { Q.sn = 0; }], ['σ<sub>n</sub> = 1 °C', () => { Q.sn = 1; }], [Q.real ? 'Hide the real temperature' : 'Show the real temperature', () => { Q.real = !Q.real; }]] },
+      { sl: ['ell', 'sf', 'sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.ell = 1; Q.sf = 5; Q.sn = 0.5; },
+        text: '<h3>Who chooses ℓ, σ<sub>f</sub> and σ<sub>n</sub>?</h3><p>The readings do. Take one reading, 4 °C above usual. If swings were only ±0.5 °C, it would be nearly impossible. If they were ±40 °C, almost anything could happen and 4 would be nothing special. Swings of about ±4 °C make it most probable.</p><p>The same test works for all twelve readings together: try settings, and keep those under which <b>what you actually read</b> is most probable. The lower plot shows that score for every ℓ.</p>',
+        draw() {
+          const M = model(CHEAP, Q.ell, Q.sf, Q.sn); let s = frame(true);
+          s += inside(curve(M) + real()) + dots(CHEAP);
+          const X = l => G.l + Math.log(l / 0.5) / Math.log(24) * G.w, LS = Array.from({ length: 70 }, (_, i) => 0.5 * Math.pow(24, i / 69)), V = LS.map(l => model(CHEAP, l, Q.sf, Q.sn).lml), hi = Math.max(...V), lo = hi - 16, y = v => G.st + G.sh * (1 - (Math.max(v, lo) - lo) / (hi - lo));
+          s += `<line x1="${G.l}" x2="${G.l + G.w}" y1="${G.st + G.sh}" y2="${G.st + G.sh}" stroke="var(--line)"/>` + line(LS.map((l, i) => [X(l), y(V[i])]), 'var(--accent)', 2) + `<circle cx="${X(Q.ell)}" cy="${y(M.lml)}" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`;
+          for (const l of [0.5, 1, 2, 4, 8, 12]) s += txt(Math.min(X(l), G.l + G.w - 10), G.st + G.sh + 16, l + ' h');
+          s += txt(G.l + 6, G.st - 11, 'score for each ℓ (higher = readings more probable)', 'start', '', Q.W < 430 ? 11 : 12);
+          return [s, `<p class="big">Score (log probability): <b>${fmt(M.lml, 1)}</b></p>`];
+        },
+        btn: () => [[Q.fit ? 'Stop' : 'Let the readings choose', () => { Q.fit ? Q.fit = null : fitStory(); }, true], [Q.real ? 'Hide the real temperature' : 'Show the real temperature', () => { Q.real = !Q.real; }]] },
+    ];
+
+    function fitStory() {
+      const f = th => model(CHEAP, ...th.map(Math.exp)).lml;
+      const A = Q.fit = Adam([Q.ell, Q.sf, Math.max(Q.sn, 0.05)].map(Math.log), [0.5, 1, 0.05].map(Math.log), [12, 10, 3].map(Math.log), 0.05);
+      const go = n => { let done = false; for (let k = 0; k < n && !done; k++) done = adamStep(A, f); [Q.ell, Q.sf, Q.sn] = A.th.map(Math.exp); if (done) Q.fit = null; return done; };
+      if (reduce) { while (!go(50)); return; }
+      requestAnimationFrame(function step() { if (Q.fit !== A) return; const d = go(7); render(d); if (!d) requestAnimationFrame(step); });
+    }
+
+    function render(buttons = true) {
+      const S7 = ST[Q.i], [svg, num] = S7.draw(), H = Number((Q.i === 3 ? Math.round(Math.max(320, Math.min(Q.W * 0.72, 520))) : Math.round(Math.max(300, Q.W * 0.58))));
+      box.innerHTML = `<svg viewBox="0 0 ${Q.W} ${H}" role="img" aria-label="Plot for step ${Q.i + 1}: ${['the readings and the time to predict', 'similarity against time', 'bell curve of one temperature', 'temperatures at two moments', 'prediction from five readings', 'prediction from noisy readings', 'choosing the settings'][Q.i]}">${svg}</svg>`;
+      $('stnum').innerHTML = num;
+      $('stleg').innerHTML = S7.leg.map(k => LEG[k]).join('') + (Q.real && Q.i > 3 ? LEG.real : '') + (Q.bumps && Q.i === 4 ? LEG.bump : '');
+      document.querySelectorAll('#stsl input').forEach(e => { const k = e.dataset.k; if (document.activeElement !== e || Q.fit) e.value = Q[k]; e.previousElementSibling.textContent = SL[k][4](Q[k]); });
+      if (buttons) {
+        $('stbtn').innerHTML = (S7.btn ? S7.btn() : []).map(([t, , p], i) => `<button type="button" data-b="${i}" class="${p ? 'primary' : ''}">${t}</button>`).join('');
+      }
+    }
+    function step(i) {
+      Q.fit = null; Q.i = i; Object.assign(Q, START); if (ST[i].set) ST[i].set();
+      document.querySelectorAll('#story .steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.st === i));
+      $('sttext').innerHTML = ST[i].text;
+      $('stsl').innerHTML = ST[i].sl.map(k => `<label><span>${SL[k][0]}</span> <output></output><input type="range" data-k="${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
+      document.querySelectorAll('#stsl input').forEach(e => { e.value = Q[e.dataset.k]; });
+      $('stprev').disabled = i === 0; $('stnext').textContent = i === ST.length - 1 ? 'Try your own points ↓' : 'Next →';
+      box.classList.toggle('drag', !!ST[i].drag); render();
+    }
+    $('stsl').addEventListener('input', e => { Q.fit = null; Q[e.target.dataset.k] = +e.target.value; render(); });
+    $('stbtn').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ST[Q.i].btn()[+b.dataset.b][1](); render(); const n = $('stbtn').children[+b.dataset.b]; if (n) n.focus({ preventScroll: true }); });
+    document.querySelectorAll('#story .steps button').forEach(b => b.addEventListener('click', () => step(+b.dataset.st)));
+    $('stprev').addEventListener('click', () => step(Math.max(0, Q.i - 1)));
+    $('stnext').addEventListener('click', () => { if (Q.i === ST.length - 1) $('lab1').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); else { step(Q.i + 1); if ($('story').getBoundingClientRect().top < 0) $('story').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); } });
+    // drag on the plot: moves the time asked about, or the reading in step 4
+    let down = false;
+    const move = e => {
+      const k = ST[Q.i].drag; if (!k || (k === 'a' && !Q.read)) return;
+      const b = box.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * Q.W;
+      if (k === 'ts') Q.ts = Math.round(Math.min(24, Math.max(0, (px - G.l) / G.w * 24)) * 4) / 4; else Q.a = Math.round(Math.min(27, Math.max(3, G.x0(px))) * 10) / 10;
+      render();
+    };
+    box.addEventListener('pointerdown', e => { down = true; box.setPointerCapture(e.pointerId); move(e); });
+    box.addEventListener('pointermove', e => { if (down) move(e); });
+    ['pointerup', 'pointercancel'].forEach(v => box.addEventListener(v, () => { down = false; }));
+    new ResizeObserver(() => { const w = Math.round(box.clientWidth); if (w && w !== Q.W) { Q.W = w; render(); } }).observe(box);
+    Q.W = Math.round(box.clientWidth) || 720;
+    step(0);
+    window.__story = { Q, model, FIVE, CHEAP, step };
+  }
 
   $('copy').addEventListener('click', () => { navigator.clipboard.writeText($('pycode').innerText).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); }); });
 }
