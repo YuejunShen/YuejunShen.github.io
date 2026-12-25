@@ -153,14 +153,15 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
 </header>
 
 <div class="lab story" id="story">
-  <div class="steps" role="tablist" aria-label="The story in seven steps">
+  <div class="steps" role="tablist" aria-label="The story in eight steps">
     <button role="tab" data-st="0"><b>1</b><span>The question</span></button>
-    <button role="tab" data-st="1"><b>2</b><span>Possible days</span></button>
-    <button role="tab" data-st="2"><b>3</b><span>One reading</span></button>
-    <button role="tab" data-st="3"><b>4</b><span>All readings</span></button>
-    <button role="tab" data-st="4"><b>5</b><span>Imperfect readings</span></button>
-    <button role="tab" data-st="5"><b>6</b><span>The settings</span></button>
-    <button role="tab" data-st="6"><b>7</b><span>The arithmetic</span></button>
+    <button role="tab" data-st="1"><b>2</b><span>Draw one day</span></button>
+    <button role="tab" data-st="2"><b>3</b><span>Possible days</span></button>
+    <button role="tab" data-st="3"><b>4</b><span>One reading</span></button>
+    <button role="tab" data-st="4"><b>5</b><span>All readings</span></button>
+    <button role="tab" data-st="5"><b>6</b><span>Imperfect readings</span></button>
+    <button role="tab" data-st="6"><b>7</b><span>The settings</span></button>
+    <button role="tab" data-st="7"><b>8</b><span>The arithmetic</span></button>
   </div>
   <div class="plotcol">
     <div class="canvas" id="stbox"></div>
@@ -192,9 +193,11 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
     <div class="eq">
       <h3>1. A prior over functions</h3>
       <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
-      <p>Write y for the readings minus their average (14.8 °C in the story). At any set of inputs, the values of f follow one joint bell curve, like the cloud of dots in step 7 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
+      <p>Write y for the readings minus their average (14.8 °C in the story). At any set of inputs, the values of f follow one joint bell curve, like the cloud of dots in step 8 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
       <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
       <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
+      <p class="m"><i>f</i> = <i>m</i> + σ<sub>f</sub> <i>L</i><b>z</b>, &nbsp; <i>L L</i><sup>T</sup> = <i>K</i>/σ<sub>f</sub><sup>2</sup>, &nbsp; <b>z</b> ~ N(0, <i>I</i>)</p>
+      <p>One line at many times at once: draw one standard normal number per time and mix them with L. Row i of L contains the centre and the width of the i-th bell curve in step 2, given the values before it, so both ways give the same lines.</p>
     </div>
     <div class="eq">
       <h3>2. Condition on the measurements</h3>
@@ -707,7 +710,7 @@ plt.show()</pre></div>
       set: () => { S.mode = 'post'; S.pts = [{ x: 1.4, y: 0.8 }, { x: 3.6, y: -0.7 }, { x: 6.1, y: 1.2 }, { x: 8.6, y: -0.3 }]; S.showTrue = false; S.kern = 'rbf'; S.ls = 1; S.sf = 1; S.sn = 0.01; S.ns = 5; } },
     { text: '<b>Real measurements are noisy.</b> Here are 18 noisy measurements of the dashed function. With σ<sub>n</sub> tiny and ℓ short, the GP must thread every point and the mean wiggles: it is fitting the noise. Raise σ<sub>n</sub> and the GP treats the scatter as noise; the mean smooths out. Raise it too far and the GP ignores the data.',
       set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.01; S.ns = 3; } },
-    { text: '<b>Let the data choose ℓ, σ<sub>f</sub> and σ<sub>n</sub>.</b> The fit looks for the settings that make the measured data most probable (step 6 of the story). The map on the right is that likelihood over ℓ and σ<sub>n</sub>; the white path is the optimiser climbing it. Here it settles at ℓ ≈ 1.2 and σ<sub>n</sub> ≈ 0.08: a smooth curve, with the rest of the scatter put down to noise.',
+    { text: '<b>Let the data choose ℓ, σ<sub>f</sub> and σ<sub>n</sub>.</b> The fit looks for the settings that make the measured data most probable (step 7 of the story). The map on the right is that likelihood over ℓ and σ<sub>n</sub>; the white path is the optimiser climbing it. Here it settles at ℓ ≈ 1.2 and σ<sub>n</sub> ≈ 0.08: a smooth curve, with the rest of the scatter put down to noise.',
       set: () => { S.mode = 'post'; S.pts = exampleData(); S.showTrue = true; S.kern = 'rbf'; S.ls = 0.3; S.sf = 1; S.sn = 0.15; S.ns = 3; }, after: () => startFit() },
     { text: '<b>Your turn.</b> Click to add measurements, drag them, right-click or shift-click to delete. Try a gap between two clusters, or the rough Matérn 1/2 kernel. Click the likelihood map to restart the fit from anywhere and watch the path find the peak.',
       set: () => { S.mode = 'post'; S.ns = 3; } },
@@ -925,6 +928,8 @@ plt.show()</pre></div>
     const FIVE = [[3, 10.2], [8, 13.7], [11, 16.8], [17, 20.3], [22, 13.0]];   // day(t), rounded to 0.1
     const CHEAP = [[1.5, 9.3], [4, 10.5], [6.5, 14.1], [8, 14.3], [9.5, 13.5], [11, 16.8], [12.5, 17.9], [15.5, 20.9], [17, 18.7], [18.5, 19.0], [20.5, 15.7], [22.5, 13.8]];   // day(t) + 1 °C random error
     const START = { ts: 14, ell: 4, sf: dist(FIVE), sn: 0, gap: 3, a: 20.3, read: false, n: 1, real: false };
+    const HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];                       // step 2 draws one day at these times
+    let drawn = [];
     const ORDER = [3, 2, 1, 4, 0].map(i => FIVE[i]);                     // the order in which readings are added
     const Q = { i: 0, ...START, fit: null, W: 720 };
     const box = $('stbox'), sim = (d, l) => Math.exp(-d * d / (2 * l * l));
@@ -994,6 +999,9 @@ plt.show()</pre></div>
         return f.map((v, i) => { let o = MID + sf * v; for (let k = 0; k < m; k++) o += sf * sf * sim(GT[i] - D[k][0], l) * a[k]; return o; });
       });
     }
+    // one day drawn temperature by temperature: the bell curve for time t, given everything drawn so far
+    const nextBell = (D, t) => D.length ? model(D, Q.ell, Q.sf, 0).at(t) : { m: MID, s: Q.sf };
+    const pick = () => { const t = HOURS[drawn.length], b = nextBell(drawn, t); drawn.push([t, b.m + b.s * gauss(Math.random)]); };
     const dayLines = (F, o) => F.map(f => line(f.map((v, i) => [G.x(GT[i]), G.y(v)]), 'var(--accent)', 1.1, `opacity="${o}"`)).join('');
     // the spread at the time asked about: where each day crosses, and a bar of plus and minus one standard deviation
     function spread(F, m, sd) {
@@ -1003,7 +1011,7 @@ plt.show()</pre></div>
     const tag = (m, sd) => { const t = `${hm(Q.ts)}: ${m.toFixed(1)} ± ${sd.toFixed(1)} °C`, w = 148, x = Math.min(G.l + G.w - w, Math.max(G.l, G.x(Q.ts) - w / 2)); return `<rect x="${x}" y="${G.y(29.4)}" width="${w}" height="22" rx="6" fill="var(--bg)" stroke="var(--warm)"/>` + txt(x + w / 2, G.y(29.4) + 15.5, t, 'middle', 'k', 13); };
     const between = (m, sd) => `<p class="big">${hm(Q.ts)}: <b>${m.toFixed(1)} ± ${sd.toFixed(1)} °C</b><br>About 2 out of 3 of these days are between ${deg(m - sd)} and ${deg(m + sd)} at ${hm(Q.ts)}.</p>`;
     const table = (head, rows, sum) => `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(q => `<tr>${q.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}${sum ? `<tr class="sum">${sum.map(c => `<td>${c}</td>`).join('')}</tr>` : ''}</table>`;
-    const LEG = { dot: '<span><i class="dot"></i>your readings</span>', day: '<span><i style="border-top-width:1.5px;opacity:.6"></i>possible days</span>', left: '<span><i style="border-top-width:1.5px;opacity:.6"></i>days that agree with the reading</span>', ask: '<span><i class="ask"></i>their average and spread at the time you ask about</span>', mean: '<span><i></i>average of the days that agree</span><span><i class="band"></i>their spread, ± and 2 × ±</span>', real: '<span><i class="true"></i>what really happened</span>', days: '<span><i class="dot" style="background:var(--accent);opacity:.5"></i>possible days</span>' };
+    const LEG = { temp: '<span><i class="dot" style="background:var(--accent)"></i>temperatures picked so far</span>', bell: '<span><i class="band" style="background:color-mix(in srgb, var(--warm) 30%, transparent)"></i>bell curve for the next one</span>', dot: '<span><i class="dot"></i>your readings</span>', day: '<span><i style="border-top-width:1.5px;opacity:.6"></i>possible days</span>', left: '<span><i style="border-top-width:1.5px;opacity:.6"></i>days that agree with the reading</span>', ask: '<span><i class="ask"></i>their average and spread at the time you ask about</span>', mean: '<span><i></i>average of the days that agree</span><span><i class="band"></i>their spread, ± and 2 × ±</span>', real: '<span><i class="true"></i>what really happened</span>', days: '<span><i class="dot" style="background:var(--accent);opacity:.5"></i>possible days</span>' };
 
     // ---------- sliders: [key, label, min, max, step, format]
     const SL = {
@@ -1017,14 +1025,33 @@ plt.show()</pre></div>
 
     const ST = [
       { sl: [], leg: ['dot'], drag: null,
-        text: '<h3>The question</h3><p>All you have is five thermometer readings from one day, the black dots. What was the temperature at <b>14:00</b>, when nobody looked?</p><p>The plan: <b>imagine many possible days, and keep only the ones that agree with your readings.</b> The next three steps do exactly that.</p>',
+        text: '<h3>The question</h3><p>All you have is five thermometer readings from one day, the black dots. What was the temperature at <b>14:00</b>, when nobody looked?</p><p>The plan: <b>imagine many possible days, and keep only the ones that agree with your readings.</b> The next four steps do exactly that.</p>',
         draw: () => [frame() + guide(G.t, G.t + G.h) + dots(FIVE) + askLabel(G.y(27)), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading (°C)', ...FIVE.map(q => q[1].toFixed(1))]])] },
+      { sl: [], leg: ['dot', 'temp', 'bell'], drag: null,
+        text: '<h3>Draw one possible day</h3><p>First, describe the day with your readings: their <b>average</b> is 14.8 °C and they are typically <b>3.9 °C</b> away from it (the standard deviation). Now draw a day, <b>one temperature at a time</b>. Each one is a random pick from a bell curve.</p><p><b>First temperature (0:00).</b> Nothing is drawn yet, so the bell curve is 14.8 ± 3.9 °C.</p><p><b>Next temperature (3:00).</b> It should be close to the one just drawn, so its bell curve moves towards it and becomes narrower. And so on, until the day is complete.</p>',
+        draw() {
+          const k = drawn.length, t = HOURS[k], b = k < 9 ? nextBell(drawn, t) : null;
+          let s = frame() + avgLine('none') + dots(FIVE, 4), num;
+          if (k === 9) s += inside(line(days(drawn, Q.ell, Q.sf, 0, 1)[0].map((v, i) => [G.x(GT[i]), G.y(v)]), 'var(--accent)', 2));
+          else if (k > 1) s += inside(line(drawn.map(q => [G.x(q[0]), G.y(q[1])]), 'var(--accent)', 1, 'opacity=".4"'));
+          if (b) {
+            const dir = t > 20 ? -1 : 1, wd = dir * G.w * 0.085, P = Array.from({ length: 61 }, (_, i) => { const z = -3 + i / 10; return [G.x(t) + wd * Math.exp(-z * z / 2), G.y(b.m + b.s * z)]; });
+            s += inside(`<path d="M${G.x(t)} ${G.y(b.m - 3 * b.s)}${esc(P).replace('M', 'L')}L${G.x(t)} ${G.y(b.m + 3 * b.s)}Z" fill="var(--warm)" opacity=".2"/>` + line(P, 'var(--warm)', 2) + `<line x1="${G.x(t)}" x2="${G.x(t)}" y1="${G.y(b.m - 3 * b.s)}" y2="${G.y(b.m + 3 * b.s)}" stroke="var(--warm)" stroke-width="1.5"/>`);
+          }
+          s += drawn.map(q => `<circle cx="${G.x(q[0]).toFixed(1)}" cy="${G.y(q[1]).toFixed(1)}" r="5.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`).join('');
+          if (k === 0) num = `<p class="big">Bell curve for 0:00: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b><br>Press the button to pick a temperature from it.</p>`;
+          else if (k === 1) { const c = sim(3, Q.ell), d = drawn[0][1] - MID; num = `<p class="big">Picked for 0:00: <b>${deg(drawn[0][1])}</b><br>Bell curve for 3:00: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b></p><p class="small">How it is found: temperatures 3 hours apart are alike by ${c.toFixed(2)} (1 = the same, 0 = nothing in common).<br>Centre: ${MID.toFixed(1)} ${d < 0 ? '−' : '+'} ${c.toFixed(2)} × ${Math.abs(d).toFixed(1)} = ${b.m.toFixed(1)}<br>Width: ${Q.sf.toFixed(1)} × √(1 − ${c.toFixed(2)}²) = ${b.s.toFixed(1)}</p>`; }
+          else if (b) num = `<p class="big">Picked for ${hm(HOURS[k - 1])}: <b>${deg(drawn[k - 1][1])}</b><br>Bell curve for ${hm(t)}: <b>${b.m.toFixed(1)} ± ${b.s.toFixed(1)} °C</b></p><p class="small">The same rule, now using all the temperatures picked so far.</p>`;
+          else num = '<p class="big"><b>One possible day is complete.</b></p><p class="small">The smooth line is made the same way, with a temperature picked every 15 minutes. It does not pass through your readings, because we have not used them for that yet.</p>';
+          return [s, num];
+        },
+        btn: () => drawn.length < 9 ? [['Pick the ' + (drawn.length ? 'next' : 'first') + ' temperature', () => pick(), true], ['Finish the day', () => { while (drawn.length < 9) pick(); }]] : [['Draw another day', () => { drawn = []; seed++; }, true]] },
       { sl: ['ell', 'sf'], leg: ['dot', 'day', 'ask'], drag: null,
-        text: '<h3>Imagine possible days</h3><p>What does a possible day look like? We only have the readings, so we describe it with them. Their <b>average</b> is 14.8 °C, and they are typically <b>3.9 °C</b> away from it (the standard deviation).</p><p>Each thin line is one day that fits this description and changes <b>smoothly</b>, over hours and not minutes. It does not have to pass through your readings yet.</p><p>Look along the orange line. At 14:00 the days are at many temperatures: <b>14.8 ± 3.9 °C</b>. That is all the ± means: <b>how much the possible days disagree.</b></p>',
-        draw() { const F = days([], Q.ell, Q.sf, 0); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, MID, Q.sf)) + dots(FIVE, 4) + tag(MID, Q.sf), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading', ...FIVE.map(q => q[1].toFixed(1))], ['− average', ...FIVE.map(q => sg(q[1] - MID))]]) + `<p class="small">Average: ${MID.toFixed(1)} °C. Typical distance: ${dist(FIVE).toFixed(1)} °C. With only five readings these are rough values. For ℓ we start with a guess, 4 hours. Step 6 shows how the readings can choose σ<sub>f</sub> and ℓ.</p>`]; },
+        text: '<h3>Imagine many possible days</h3><p>Draw many days in this way. Each thin line is one of them. They stay around the average of 14.8 °C and change <b>smoothly</b>. They do not have to pass through your readings yet.</p><p>Look along the orange line. At 14:00 the days are at many temperatures: <b>14.8 ± 3.9 °C</b>. That is all the ± means: <b>how much the possible days disagree.</b></p><p>Move ℓ to see days that change faster or more slowly.</p>',
+        draw() { const F = days([], Q.ell, Q.sf, 0); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, MID, Q.sf)) + dots(FIVE, 4) + tag(MID, Q.sf), between(MID, Q.sf) + '<p class="small">With only five readings, 14.8 and 3.9 are rough values, and ℓ = 4 h is a first guess. Step 7 shows how the readings can choose σ<sub>f</sub> and ℓ.</p>']; },
         btn: () => [['Imagine other days', () => { seed++; }]] },
       { sl: ['ts'], leg: ['dot', 'left', 'ask'], drag: 'ts',
-        text: '<h3>Use one reading</h3><p>At 17:00 you read 20.3 °C. Throw away every day that does not pass through that point. These are days that remain.</p><p>At 17:00 they all agree. At 14:00 they still agree quite well, because a smooth day cannot change much in three hours: most of them are warm. The average has moved up and the spread has become smaller.</p><p>Now move the time to 3:00. There the days disagree as much as before. A reading tells you a lot about nearby times and almost nothing about times far away.</p>',
+        text: '<h3>Use one reading</h3><p>At 17:00 you read 20.3 °C. Throw away every day that does not pass through that point. These are days that remain.</p><p class="small">(To save work, the computer does not wait for lucky days. It bends each line so that it passes through the reading, which gives exactly the same kind of days.)</p><p>At 17:00 they all agree. At 14:00 they still agree quite well, because a smooth day cannot change much in three hours: most of them are warm. The average has moved up and the spread has become smaller.</p><p>Now move the time to 3:00. There the days disagree as much as before. A reading tells you a lot about nearby times and almost nothing about times far away.</p>',
         draw() { const D = [ORDER[0]], F = days(D, Q.ell, Q.sf, 0), q = model(D, Q.ell, Q.sf, 0).at(Q.ts); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, q.m, q.s)) + dots(D) + tag(q.m, q.s), between(q.m, q.s)]; },
         btn: () => [['Show other days that agree', () => { seed++; }]] },
       { sl: ['ts'], leg: ['dot', 'mean'], drag: 'ts',
@@ -1056,7 +1083,7 @@ plt.show()</pre></div>
         },
         btn: () => [[Q.fit ? 'Stop' : 'Let the readings choose', () => { Q.fit ? Q.fit = null : fitStory(); }, true], [Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }]] },
       { sl: ['gap'], leg: ['days'], drag: 'a',
-        text: '<h3>The arithmetic, if you want it</h3><p>The computer does not draw millions of days. It needs one number: how <b>alike</b> the temperatures at two times are, from 1 (same time) to 0 (far apart).</p><p>Each blue dot is one possible day: across is its temperature at the later time, up is its temperature at 14:00. For close times the dots form a narrow slope; for far times, a round cloud.</p><p>A reading leaves only the days on a vertical line. Their average and spread follow from that one number. With more readings the same rule is applied to all of them together.</p>',
+        text: '<h3>The arithmetic, if you want it</h3><p>The computer does not draw millions of days. It needs one number, the one from step 2: how <b>alike</b> the temperatures at two times are, from 1 (same time) to 0 (far apart).</p><p>Each blue dot is one possible day: across is its temperature at the later time, up is its temperature at 14:00. For close times the dots form a narrow slope; for far times, a round cloud.</p><p>A reading leaves only the days on a vertical line. Their average and spread follow from that one number. With more readings the same rule is applied to all of them together.</p>',
         draw() {
           const W = Q.W, H = Math.round(Math.max(320, Math.min(W * 0.72, 520))), side = Math.min(H - 64, W - 60), l = (W - side) / 2 + 14, t = 16, x = v => l + (v + 2) / 34 * side, y = v => t + (32 - v) / 34 * side, rho = sim(Q.gap, Q.ell), sr = Math.sqrt(1 - rho * rho), later = hm(14 + Q.gap > 24 ? 14 + Q.gap - 24 : 14 + Q.gap);
           G = { x0: v => (v - l) / side * 34 - 2 };
@@ -1088,8 +1115,8 @@ plt.show()</pre></div>
     }
 
     function render(buttons = true) {
-      const S7 = ST[Q.i], [svg, num] = S7.draw(), H = Number((Q.i === 6 ? Math.round(Math.max(320, Math.min(Q.W * 0.72, 520))) : Math.round(Math.max(300, Q.W * 0.58))));
-      box.innerHTML = `<svg viewBox="0 0 ${Q.W} ${H}" role="img" aria-label="Plot for step ${Q.i + 1}: ${['the readings and the time to predict', 'possible days before any reading', 'days that agree with one reading', 'average and spread of the days that agree with the readings', 'prediction from imperfect readings', 'choosing the settings', 'temperatures at two times'][Q.i]}">${svg}</svg>`;
+      const S7 = ST[Q.i], [svg, num] = S7.draw(), H = Number((Q.i === 7 ? Math.round(Math.max(320, Math.min(Q.W * 0.72, 520))) : Math.round(Math.max(300, Q.W * 0.58))));
+      box.innerHTML = `<svg viewBox="0 0 ${Q.W} ${H}" role="img" aria-label="Plot for step ${Q.i + 1}: ${['the readings and the time to predict', 'drawing one possible day, one temperature at a time', 'possible days before any reading', 'days that agree with one reading', 'average and spread of the days that agree with the readings', 'prediction from imperfect readings', 'choosing the settings', 'temperatures at two times'][Q.i]}">${svg}</svg>`;
       $('stnum').innerHTML = num;
       $('stleg').innerHTML = S7.leg.map(k => LEG[k]).join('') + (Q.real ? LEG.real : '');
       document.querySelectorAll('#stsl input').forEach(e => { const k = e.dataset.k; if (document.activeElement !== e || Q.fit) e.value = Q[k]; e.previousElementSibling.textContent = SL[k][4](Q[k]); });
@@ -1098,7 +1125,7 @@ plt.show()</pre></div>
       }
     }
     function step(i) {
-      Q.fit = null; Q.i = i; Object.assign(Q, START); MID = mean(FIVE); if (ST[i].set) ST[i].set();
+      Q.fit = null; Q.i = i; Object.assign(Q, START); drawn = []; MID = mean(FIVE); if (ST[i].set) ST[i].set();
       document.querySelectorAll('#story .steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.st === i));
       $('sttext').innerHTML = ST[i].text;
       $('stsl').innerHTML = ST[i].sl.map(k => `<label><span>${SL[k][0]}</span> <output></output><input type="range" data-k="${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
@@ -1125,7 +1152,7 @@ plt.show()</pre></div>
     new ResizeObserver(() => { const w = Math.round(box.clientWidth); if (w && w !== Q.W) { Q.W = w; render(); } }).observe(box);
     Q.W = Math.round(box.clientWidth) || 720;
     step(0);
-    window.__story = { Q, model, days, FIVE, ORDER, CHEAP, step };
+    window.__story = { nextBell, HOURS, Q, model, days, FIVE, ORDER, CHEAP, step };
   }
 
   $('copy').addEventListener('click', () => { navigator.clipboard.writeText($('pycode').innerText).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); }); });
