@@ -192,7 +192,7 @@ footer { margin: 40px 0 30px; color: var(--muted); font-size: 14px; }
     <div class="eq">
       <h3>1. A prior over functions</h3>
       <p class="m"><i>f</i> ~ GP(0, <i>k</i>), &nbsp; cov[<i>f</i>(<i>x</i>), <i>f</i>(<i>x</i>′)] = <i>k</i>(<i>x</i>, <i>x</i>′)</p>
-      <p>Write y for the readings minus the average (15 °C in the story). At any set of inputs, the values of f follow one joint bell curve, like the cloud of dots in step 7 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
+      <p>Write y for the readings minus their average (14.8 °C in the story). At any set of inputs, the values of f follow one joint bell curve, like the cloud of dots in step 7 with more directions. The kernel fills their covariance matrix. Nearby inputs get a large covariance, so the function is smooth on the scale ℓ; σ<sub>f</sub> sets how far it strays from zero.</p>
       <p class="m"><i>k</i>(<i>r</i>) = σ<sub>f</sub><sup>2</sup> exp(−<i>r</i><sup>2</sup>/2ℓ<sup>2</sup>) &nbsp; or &nbsp; σ<sub>f</sub><sup>2</sup>(1 + √5<i>r</i>/ℓ + 5<i>r</i><sup>2</sup>/3ℓ<sup>2</sup>) e<sup>−√5<i>r</i>/ℓ</sup></p>
       <p>Squared exponential: infinitely smooth. Matérn ν = 5/2, 3/2, 1/2: twice, once, never differentiable.</p>
     </div>
@@ -919,11 +919,12 @@ plt.show()</pre></div>
   // The story: one day's temperature from a few thermometer readings
   // =====================================================================
   {
-    const USUAL = 15;                                                    // °C, average for this time of year (given in step 1)
+    const mean = D => D.reduce((a, q) => a + q[1], 0) / D.length, dist = D => Math.sqrt(D.reduce((a, q) => a + (q[1] - mean(D)) ** 2, 0) / (D.length - 1));   // average and standard deviation of the readings
+    let MID = 14.8;                                                      // °C, average of the readings of the present step
     const day = t => 15 + 5.2 * Math.sin(2 * Math.PI * (t - 9) / 24) + 0.8 * Math.sin(2 * Math.PI * (t - 2) / 12);   // the example day
     const FIVE = [[3, 10.2], [8, 13.7], [11, 16.8], [17, 20.3], [22, 13.0]];   // day(t), rounded to 0.1
     const CHEAP = [[1.5, 9.3], [4, 10.5], [6.5, 14.1], [8, 14.3], [9.5, 13.5], [11, 16.8], [12.5, 17.9], [15.5, 20.9], [17, 18.7], [18.5, 19.0], [20.5, 15.7], [22.5, 13.8]];   // day(t) + 1 °C random error
-    const START = { ts: 14, ell: 4, sf: 5, sn: 0, gap: 3, a: 20.3, read: false, n: 1, real: false };
+    const START = { ts: 14, ell: 4, sf: dist(FIVE), sn: 0, gap: 3, a: 20.3, read: false, n: 1, real: false };
     const ORDER = [3, 2, 1, 4, 0].map(i => FIVE[i]);                     // the order in which readings are added
     const Q = { i: 0, ...START, fit: null, W: 720 };
     const box = $('stbox'), sim = (d, l) => Math.exp(-d * d / (2 * l * l));
@@ -936,11 +937,11 @@ plt.show()</pre></div>
     function model(D, l, sf, sn) {
       const n = D.length, K = new Float64Array(n * n);
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) K[i * n + j] = sf * sf * sim(D[i][0] - D[j][0], l) + (i === j ? sn * sn + 1e-9 * sf * sf : 0);
-      const L = chol(K, n), y = D.map(q => q[1] - USUAL), al = bwd(L, n, fwd(L, n, y));
+      const L = chol(K, n), y = D.map(q => q[1] - MID), al = bwd(L, n, fwd(L, n, y));
       let lml = -0.5 * n * Math.log(2 * Math.PI); for (let i = 0; i < n; i++) lml -= 0.5 * y[i] * al[i] + Math.log(L[i * n + i]);
       const at = t => {
         const k = D.map(q => sf * sf * sim(t - q[0], l)), w = bwd(L, n, fwd(L, n, k));
-        let m = USUAL, v = sf * sf; for (let i = 0; i < n; i++) { m += w[i] * y[i]; v -= w[i] * k[i]; }
+        let m = MID, v = sf * sf; for (let i = 0; i < n; i++) { m += w[i] * y[i]; v -= w[i] * k[i]; }
         return { m, s: Math.sqrt(Math.max(v, 0)), w };
       };
       return { at, al, lml, y };
@@ -973,7 +974,7 @@ plt.show()</pre></div>
       return band(2, .1) + band(1, .14) + line(up(0), 'var(--accent)', 2.6);
     }
     const real = () => Q.real ? line(TS.map(t => [G.x(t), G.y(day(t))]), 'var(--muted)', 1.6, 'stroke-dasharray="5 4"') : '';
-    const avgLine = left => `<line x1="${G.l}" x2="${G.l + G.w}" y1="${G.y(USUAL)}" y2="${G.y(USUAL)}" stroke="var(--muted)" stroke-width="1.5"/>` + txt(left ? G.l + 4 : G.l + G.w - 2, G.y(USUAL) - 7, left === 'none' ? '' : 'average 15 °C', left ? 'start' : 'end');
+    const avgLine = left => `<line x1="${G.l}" x2="${G.l + G.w}" y1="${G.y(MID)}" y2="${G.y(MID)}" stroke="var(--muted)" stroke-width="1.5"/>` + txt(left ? G.l + 4 : G.l + G.w - 2, G.y(MID) - 7, left === 'none' ? '' : `average ${MID.toFixed(1)} °C`, left ? 'start' : 'end');
     const askLabel = y => { const right = Q.ts < 17; return txt(G.x(Q.ts) + (right ? 13 : -13), y, hm(Q.ts) + ' ?', right ? 'start' : 'end', 'k', 13); };
     // Possible days: smooth random curves around the average. With readings, each curve is shifted so that it agrees with them
     // (Matheron's rule), which gives exact random draws of the days that remain possible.
@@ -988,9 +989,9 @@ plt.show()</pre></div>
       }
       const m = D.length; let L2; if (m) { const K = new Float64Array(m * m); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) K[i * m + j] = sf * sf * sim(D[i][0] - D[j][0], l) + (i === j ? sn * sn + 1e-6 * sf * sf : 0); L2 = chol(K, m); }
       return cache.F.map(({ f, e }) => {
-        if (!m) return f.map(v => USUAL + sf * v);
-        const a = bwd(L2, m, fwd(L2, m, D.map((q, i) => q[1] - USUAL - sf * f[Math.round(q[0] * 4)] - sn * e[i])));
-        return f.map((v, i) => { let o = USUAL + sf * v; for (let k = 0; k < m; k++) o += sf * sf * sim(GT[i] - D[k][0], l) * a[k]; return o; });
+        if (!m) return f.map(v => MID + sf * v);
+        const a = bwd(L2, m, fwd(L2, m, D.map((q, i) => q[1] - MID - sf * f[Math.round(q[0] * 4)] - sn * e[i])));
+        return f.map((v, i) => { let o = MID + sf * v; for (let k = 0; k < m; k++) o += sf * sf * sim(GT[i] - D[k][0], l) * a[k]; return o; });
       });
     }
     const dayLines = (F, o) => F.map(f => line(f.map((v, i) => [G.x(GT[i]), G.y(v)]), 'var(--accent)', 1.1, `opacity="${o}"`)).join('');
@@ -1016,11 +1017,11 @@ plt.show()</pre></div>
 
     const ST = [
       { sl: [], leg: ['dot'], drag: null,
-        text: '<h3>The question</h3><p>The black dots are five thermometer readings from one day. What was the temperature at <b>14:00</b>, when nobody looked?</p><p>You know one more thing, from past years: at this time of year the average is 15 °C.</p><p>The plan: <b>imagine many possible days, and keep only the ones that agree with your readings.</b> The next three steps do exactly that.</p>',
-        draw: () => [frame() + avgLine() + guide(G.t, G.t + G.h) + dots(FIVE) + askLabel(G.y(27)), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading (°C)', ...FIVE.map(q => q[1].toFixed(1))]])] },
-      { sl: ['ell', 'sf'], leg: ['day', 'ask'], drag: null,
-        text: '<h3>Imagine possible days</h3><p>Forget the readings for a moment. Each thin line is one possible day. We only ask two things of them: they stay around the average, usually within 5 °C, and they change <b>smoothly</b>, over hours and not minutes.</p><p>Now look along the orange line at 14:00. The days cross it at many temperatures. Their average is 15 °C and they are typically 5 °C away from it. We write this as <b>15 ± 5 °C</b>.</p><p>That is all the ± means: <b>how much the possible days disagree.</b></p>',
-        draw() { const F = days([], Q.ell, Q.sf, 0); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, USUAL, Q.sf)) + tag(USUAL, Q.sf), between(USUAL, Q.sf)]; },
+        text: '<h3>The question</h3><p>All you have is five thermometer readings from one day, the black dots. What was the temperature at <b>14:00</b>, when nobody looked?</p><p>The plan: <b>imagine many possible days, and keep only the ones that agree with your readings.</b> The next three steps do exactly that.</p>',
+        draw: () => [frame() + guide(G.t, G.t + G.h) + dots(FIVE) + askLabel(G.y(27)), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading (°C)', ...FIVE.map(q => q[1].toFixed(1))]])] },
+      { sl: ['ell', 'sf'], leg: ['dot', 'day', 'ask'], drag: null,
+        text: '<h3>Imagine possible days</h3><p>What does a possible day look like? We only have the readings, so we describe it with them. Their <b>average</b> is 14.8 °C, and they are typically <b>3.9 °C</b> away from it (the standard deviation).</p><p>Each thin line is one day that fits this description and changes <b>smoothly</b>, over hours and not minutes. It does not have to pass through your readings yet.</p><p>Look along the orange line. At 14:00 the days are at many temperatures: <b>14.8 ± 3.9 °C</b>. That is all the ± means: <b>how much the possible days disagree.</b></p>',
+        draw() { const F = days([], Q.ell, Q.sf, 0); return [frame() + avgLine('none') + inside(dayLines(F, .5) + guide(G.t, G.t + G.h) + spread(F, MID, Q.sf)) + dots(FIVE, 4) + tag(MID, Q.sf), table(['Time', ...FIVE.map(q => hm(q[0]))], [['Reading', ...FIVE.map(q => q[1].toFixed(1))], ['− average', ...FIVE.map(q => sg(q[1] - MID))]]) + `<p class="small">Average: ${MID.toFixed(1)} °C. Typical distance: ${dist(FIVE).toFixed(1)} °C. With only five readings these are rough values. For ℓ we start with a guess, 4 hours. Step 6 shows how the readings can choose σ<sub>f</sub> and ℓ.</p>`]; },
         btn: () => [['Imagine other days', () => { seed++; }]] },
       { sl: ['ts'], leg: ['dot', 'left', 'ask'], drag: 'ts',
         text: '<h3>Use one reading</h3><p>At 17:00 you read 20.3 °C. Throw away every day that does not pass through that point. These are days that remain.</p><p>At 17:00 they all agree. At 14:00 they still agree quite well, because a smooth day cannot change much in three hours: most of them are warm. The average has moved up and the spread has become smaller.</p><p>Now move the time to 3:00. There the days disagree as much as before. A reading tells you a lot about nearby times and almost nothing about times far away.</p>',
@@ -1030,20 +1031,20 @@ plt.show()</pre></div>
         text: '<h3>Use all the readings</h3><p>Do the same with the other readings, one after another. Each one throws away more days, and the days that are left agree more and more.</p><p>The thick line is the <b>average</b> of the days that are left: this is the prediction. The band is how much they still <b>disagree</b>: this is the ±. It is narrow near a reading and wide where nobody looked for a long time.</p><p>That is Gaussian process regression.</p>',
         draw() {
           const D = ORDER.slice(0, Q.n), M = model(D, Q.ell, Q.sf, 0), q = M.at(Q.ts), F = days(D, Q.ell, Q.sf, 0);
-          const rows = [['none', '', `15.0 ± ${Q.sf.toFixed(1)}`], ...D.map((d, i) => { const p = model(D.slice(0, i + 1), Q.ell, Q.sf, 0).at(Q.ts); return ['+ ' + hm(d[0]), d[1].toFixed(1), `${p.m.toFixed(1)} ± ${p.s.toFixed(1)}`]; })];
+          const rows = [['only the average', '', `${MID.toFixed(1)} ± ${Q.sf.toFixed(1)}`], ...D.map((d, i) => { const p = model(D.slice(0, i + 1), Q.ell, Q.sf, 0).at(Q.ts); return ['+ ' + hm(d[0]), d[1].toFixed(1), `${p.m.toFixed(1)} ± ${p.s.toFixed(1)}`]; })];
           rows[rows.length - 1] = rows[rows.length - 1].map(c => `<b>${c}</b>`);
           return [frame() + avgLine(true) + inside(dayLines(F, .25) + curve(M) + real() + guide(G.t, G.t + G.h) + spread([], q.m, q.s)) + dots(D) + tag(q.m, q.s), table(['Reading used', '°C', `Prediction for ${hm(Q.ts)} (°C)`], rows) + (Q.real ? `<p class="big">What really happened at ${hm(Q.ts)}: <b>${deg(day(Q.ts))}</b></p>` : '')];
         },
         btn: () => [Q.n < 5 ? ['Add the next reading', () => { Q.n++; }, true] : ['Start again', () => { Q.n = 1; Q.real = false; }], ...(Q.n === 5 ? [[Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }, !Q.real]] : [])] },
-      { sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; },
+      { sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; MID = mean(CHEAP); Q.sf = dist(CHEAP); },
         text: '<h3>What if the thermometer is not perfect?</h3><p>So far the days had to pass exactly through the readings. These twelve readings come from a <b>cheap thermometer</b> that is wrong by about 1 °C each time. Days that hit all of them exactly must swing wildly.</p><p>The fix: keep a day if it passes <b>close</b> to the readings. How close is set by σ<sub>n</sub>, the error of the thermometer. With σ<sub>n</sub> = 1 °C the line calms down and misses each reading a little.</p>',
         draw() {
           const M = model(CHEAP, Q.ell, Q.sf, Q.sn), f = CHEAP.map(q => M.at(q[0]).m), miss = Math.sqrt(CHEAP.reduce((a, q, i) => a + (q[1] - f[i]) ** 2, 0) / CHEAP.length);
           return [frame() + inside(curve(M) + real() + CHEAP.map((q, i) => `<line x1="${G.x(q[0])}" x2="${G.x(q[0])}" y1="${G.y(q[1])}" y2="${G.y(f[i])}" stroke="var(--warm)" stroke-width="3"/>`).join('')) + dots(CHEAP, 3.6), `<p class="big">The line typically misses a reading by <b>${miss.toFixed(1)} °C</b> (orange).</p>`];
         },
         btn: () => [['σ<sub>n</sub> = 0', () => { Q.sn = 0; }], ['σ<sub>n</sub> = 1 °C', () => { Q.sn = 1; }, true], [Q.real ? 'Hide what really happened' : 'Show what really happened', () => { Q.real = !Q.real; }]] },
-      { sl: ['ell', 'sf', 'sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.ell = 1; Q.sf = 5; Q.sn = 0.5; },
-        text: '<h3>Who chooses the settings?</h3><p>We chose three numbers: how slowly days change (ℓ), how far they go from the average (σ<sub>f</sub>) and the error of the thermometer (σ<sub>n</sub>). The readings can choose them for us.</p><p>Imagine days with some settings and see <b>how often they match your readings</b>. If the days change too fast or too slowly, almost none of them match. Keep the settings that match most often. The lower plot shows this score for every ℓ.</p>',
+      { sl: ['ell', 'sf', 'sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.ell = 1; Q.sf = dist(CHEAP); Q.sn = 0.5; MID = mean(CHEAP); },
+        text: '<h3>Who chooses the settings?</h3><p>So far we guessed how slowly days change (ℓ = 4 h), and used rough values for how far they go from the average (σ<sub>f</sub>) and for the error of the thermometer (σ<sub>n</sub>). The readings can choose all three.</p><p>Imagine days with some settings and see <b>how often they match your readings</b>. If the days change too fast or too slowly, almost none of them match. Keep the settings that match most often. The more readings you have, the better this works. The lower plot shows this score for every ℓ.</p>',
         draw() {
           const M = model(CHEAP, Q.ell, Q.sf, Q.sn); let s = frame(true);
           s += inside(curve(M) + real()) + dots(CHEAP);
@@ -1062,18 +1063,18 @@ plt.show()</pre></div>
           let s = `<rect x="${l}" y="${t}" width="${side}" height="${side}" fill="none" stroke="var(--line)"/>`;
           for (let v = 0; v <= 30; v += 10) s += txt(x(v), t + side + 17, v) + txt(l - 7, y(v) + 4, v, 'end');
           s += txt(l + side / 2, t + side + 36, `temperature at ${later} (°C)`) + `<g transform="translate(${l - 32},${t + side / 2}) rotate(-90)">${txt(0, 0, 'temperature at 14:00 (°C)')}</g>`;
-          const el = k => { const p = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI, u = k * Math.cos(a), v = k * Math.sin(a); p.push([x(15 + Q.sf * u), y(15 + Q.sf * (rho * u + sr * v))]); } return line(p, 'var(--accent)', 1.2, 'opacity=".55"'); };
+          const el = k => { const p = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI, u = k * Math.cos(a), v = k * Math.sin(a); p.push([x(MID + Q.sf * u), y(MID + Q.sf * (rho * u + sr * v))]); } return line(p, 'var(--accent)', 1.2, 'opacity=".55"'); };
           s += `<clipPath id="stc4"><rect x="${l}" y="${t}" width="${side}" height="${side}"/></clipPath><g clip-path="url(#stc4)">` + el(1) + el(2);
-          for (const [u, v] of DAYS) { const X = 15 + Q.sf * u, near = !Q.read || Math.abs(X - Q.a) < 0.7; s += `<circle cx="${x(X).toFixed(1)}" cy="${y(15 + Q.sf * (rho * u + sr * v)).toFixed(1)}" r="3" fill="var(--accent)" opacity="${near ? .55 : .12}"/>`; }
-          const m = 15 + rho * (Q.a - 15), sd = Q.sf * sr;
+          for (const [u, v] of DAYS) { const X = MID + Q.sf * u, near = !Q.read || Math.abs(X - Q.a) < 0.7; s += `<circle cx="${x(X).toFixed(1)}" cy="${y(MID + Q.sf * (rho * u + sr * v)).toFixed(1)}" r="3" fill="var(--accent)" opacity="${near ? .55 : .12}"/>`; }
+          const m = MID + rho * (Q.a - MID), sd = Q.sf * sr;
           if (Q.read) {
             const hgt = side * 0.2, bell = []; for (let i = 0; i <= 80; i++) { const z = -3.5 + i / 80 * 7; bell.push([x(Q.a) + hgt * Math.exp(-z * z / 2), y(m + sd * z)]); }
             s += `<line x1="${x(Q.a)}" x2="${x(Q.a)}" y1="${t}" y2="${t + side}" stroke="var(--ink)" stroke-width="2"/><path d="${esc(bell)}Z" fill="var(--warm)" opacity=".22"/>` + line(bell, 'var(--warm)', 2.4) + ring(x(Q.a), y(m));
           }
           s += '</g>';
           return [s, Q.read
-            ? `<p class="big">You read ${deg(Q.a)} at ${later}: ${Math.abs(Q.a - 15).toFixed(1)} °C ${Q.a < 15 ? 'below' : 'above'} average.<br><b>Prediction</b> = 15 ${Q.a < 15 ? '−' : '+'} ${rho.toFixed(2)} × ${Math.abs(Q.a - 15).toFixed(1)} = <b>${m.toFixed(1)} °C</b><br><b>±</b> = 5 × √(1 − ${rho.toFixed(2)}²) = <b>${sd.toFixed(1)} °C</b></p><p class="small">Drag the line to read a different temperature: the prediction moves, the ± stays the same.</p>`
-            : `<p class="big">14:00 and ${later} are alike: <b>${rho.toFixed(2)}</b><br>Nothing has been read yet, so 14:00 is 15.0 ± ${Q.sf.toFixed(1)} °C.</p>`];
+            ? `<p class="big">You read ${deg(Q.a)} at ${later}: ${Math.abs(Q.a - MID).toFixed(1)} °C ${Q.a < MID ? 'below' : 'above'} average.<br><b>Prediction</b> = ${MID.toFixed(1)} ${Q.a < MID ? '−' : '+'} ${rho.toFixed(2)} × ${Math.abs(Q.a - MID).toFixed(1)} = <b>${m.toFixed(1)} °C</b><br><b>±</b> = ${Q.sf.toFixed(1)} × √(1 − ${rho.toFixed(2)}²) = <b>${sd.toFixed(1)} °C</b></p><p class="small">Drag the line to read a different temperature: the prediction moves, the ± stays the same.</p>`
+            : `<p class="big">14:00 and ${later} are alike: <b>${rho.toFixed(2)}</b><br>Nothing has been read yet, so 14:00 is ${MID.toFixed(1)} ± ${Q.sf.toFixed(1)} °C.</p>`];
         },
         btn: () => [[Q.read ? 'Forget the reading' : 'Read the thermometer', () => { Q.read = !Q.read; }, !Q.read]] },
     ];
@@ -1097,7 +1098,7 @@ plt.show()</pre></div>
       }
     }
     function step(i) {
-      Q.fit = null; Q.i = i; Object.assign(Q, START); if (ST[i].set) ST[i].set();
+      Q.fit = null; Q.i = i; Object.assign(Q, START); MID = mean(FIVE); if (ST[i].set) ST[i].set();
       document.querySelectorAll('#story .steps button').forEach(b => b.setAttribute('aria-selected', +b.dataset.st === i));
       $('sttext').innerHTML = ST[i].text;
       $('stsl').innerHTML = ST[i].sl.map(k => `<label><span>${SL[k][0]}</span> <output></output><input type="range" data-k="${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"></label>`).join('');
