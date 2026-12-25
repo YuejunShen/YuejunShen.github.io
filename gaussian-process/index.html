@@ -101,7 +101,9 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px s
 .story th { text-align: right; font-weight: 500; color: var(--muted); padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .story td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--line); }
 .story th:first-child, .story td:first-child { text-align: left; padding-left: 0; }
+.story th { vertical-align: bottom; }
 .story tr.sum td { font-weight: 600; border-bottom: 0; }
+@media (max-width: 460px) { .story table { font-size: 12px; } .story th, .story td { padding-left: 3px; padding-right: 3px; } }
 .legend i.ask { width: 10px; height: 10px; border: 2.5px solid var(--warm); border-radius: 50%; }
 .pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
 .pager button { font: inherit; font-size: 14.5px; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
@@ -1044,8 +1046,9 @@ plt.show()</pre></div>
           let s = frame(), in_ = curve(M) + real();
           if (Q.bumps) FIVE.forEach((d, i) => { in_ += line(TS.map(t => [G.x(t), G.y(USUAL + M.al[i] * Q.sf * Q.sf * sim(t - d[0], Q.ell))]), '#c2410c', 1.5); });
           s += inside(in_ + guide(G.t, G.t + G.h)) + avgLine(true) + dots(FIVE) + ring(G.x(Q.ts), G.y(q.m)) + askLabel(G.y(27.5));
-          const rows = FIVE.map((d, i) => [hm(d[0]), d[1].toFixed(1), sg(d[1] - USUAL), fmt(Math.abs(q.w[i]) < 0.005 ? 0 : q.w[i]), sg(q.w[i] * (d[1] - USUAL), 2)]);
-          return [s, table(['Time', 'Reading', '− 15', '× weight', '= adds'], rows, ['Sum', '', '', '', sg(q.m - USUAL, 2)]) + `<p class="big">${hm(Q.ts)} = 15 ${q.m < USUAL ? '−' : '+'} ${Math.abs(q.m - USUAL).toFixed(1)} = <b>${q.m.toFixed(1)} ± ${q.s.toFixed(1)} °C</b>${Q.real ? ` &nbsp;(real: ${day(Q.ts).toFixed(1)})` : ''}</p>` + (Q.bumps ? '<p class="small">Another way to see it: put one bump on each reading, with a height and sign chosen so that the bumps add up to all five readings. Their sum is the blue curve.</p>' : `<p class="small">The weights come from the similarities. ${Q.ts === 14 && Q.ell === 4 ? 'A negative one corrects for a neighbour: from 8:00 to 11:00 it was warming up, so 14:00 should be warmer still.' : 'They change with the time you ask about and with ℓ.'}</p>`)];
+          const part = v => fmt(Math.abs(v) < 0.0005 ? 0 : v, 3);
+          const rows = FIVE.map((d, i) => [hm(d[0]), d[1].toFixed(1), sg(d[1] - USUAL), fmt(Math.abs(q.w[i]) < 0.005 ? 0 : q.w[i]), sg(q.w[i] * (d[1] - USUAL), 2), part(q.w[i] * sim(d[0] - Q.ts, Q.ell))]), known = FIVE.reduce((a, d, i) => a + q.w[i] * sim(d[0] - Q.ts, Q.ell), 0);
+          return [s, table(['Time', 'Reading', '− 15', '× weight', '= adds', 'similarity × weight'], rows, ['Sum', '', '', '', sg(q.m - USUAL, 2), part(known)]) + `<p class="big">${hm(Q.ts)} = 15 ${q.m < USUAL ? '−' : '+'} ${Math.abs(q.m - USUAL).toFixed(1)} = <b>${q.m.toFixed(1)} ± ${q.s.toFixed(1)} °C</b>${Q.real ? ` &nbsp;(real: ${day(Q.ts).toFixed(1)})` : ''}<br>± = 5 × √(1 − ${part(known)}) = ${q.s.toFixed(1)} °C</p><p class="small"><b>Where the ± comes from:</b> before any reading it is ± 5 °C. The last column is the part of that uncertainty (squared) each reading takes away. It depends on when you looked, not on what you read.</p>` + (Q.bumps ? '<p class="small">Another way to see it: put one bump on each reading, with a height and sign chosen so that the bumps add up to all five readings. Their sum is the blue curve.</p>' : `<p class="small">The weights come from the similarities. ${Q.ts === 14 && Q.ell === 4 ? 'A negative one corrects for a neighbour: from 8:00 to 11:00 it was warming up, so 14:00 should be warmer still.' : 'They change with the time you ask about and with ℓ.'}</p>`)];
         },
         btn: () => [[Q.real ? 'Hide the real temperature' : 'Show the real temperature', () => { Q.real = !Q.real; }], [Q.bumps ? 'Hide the bumps' : 'Show it as a sum of bumps', () => { Q.bumps = !Q.bumps; }]] },
       { sl: ['sn'], leg: ['dot', 'mean'], drag: null, set: () => { Q.sn = 0; },
